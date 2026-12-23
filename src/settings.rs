@@ -28,6 +28,51 @@ pub struct Settings {
     pub battery: Battery,
     pub desk: Desk,
     pub dock: Dock,
+    pub control: Control,
+    pub notch: Notch,
+}
+
+/// The small shape at the upper edge of the screen.
+#[derive(Serialize, Deserialize, Clone, PartialEq)]
+pub struct Notch {
+    pub on: bool,
+    /// "primary", or the name of one screen
+    pub monitor: String,
+    /// "hover" or "click"
+    pub open: String,
+    /// In percent.
+    pub scale: u32,
+    pub eyes: bool,
+    /// Shows a new song, a prayer and the like for a moment.
+    pub tell: bool,
+    /// The pages that the person took off.
+    pub hidden: Vec<String>,
+}
+
+/// Our own panel in the place of Windows' quick settings.
+#[derive(Serialize, Deserialize, Clone, PartialEq)]
+pub struct Control {
+    pub on: bool,
+    /// Of the tiles, as `#RRGGBB`.
+    pub color: String,
+    /// How much of what is behind the tiles they cover, in percent.
+    pub fill: u32,
+    pub blur: u32,
+    /// One box behind all the tiles, and how much it covers, in percent.
+    pub panel: bool,
+    pub cover: u32,
+    /// In percent.
+    pub scale: u32,
+    /// The controls that the person took off.
+    pub hidden: Vec<String>,
+}
+
+/// `#RRGGBB`, or what it says instead.
+fn color(text: &mut String, or: &str) {
+    let digits = text.strip_prefix('#').unwrap_or_default();
+    if digits.len() != 6 || !digits.bytes().all(|b| b.is_ascii_hexdigit()) {
+        *text = or.into();
+    }
 }
 
 #[derive(Serialize, Deserialize, Clone)]
@@ -195,6 +240,9 @@ pub struct Dock {
     pub edge: String,
     /// From the edge, or from the taskbar at that edge.
     pub offset: i32,
+    /// Where it was dragged to on each screen: its middle, as parts of the
+    /// width and the height. Then edge and offset say nothing.
+    pub places: HashMap<String, [f64; 2]>,
     pub size: u32,
     /// Between two icons.
     pub gap: u32,
@@ -262,7 +310,12 @@ impl Dock {
         if !self.on || self.edge != "bottom" || self.hide == "always" {
             return 0;
         }
-        self.offset.max(0) as u32 + self.size + (self.size + self.gap) * 45 / 100 + self.pad * 2
+        self.offset.max(0) as u32 + self.thick()
+    }
+
+    /// How high the row is with the box behind it.
+    pub fn thick(&self) -> u32 {
+        self.size + (self.size + self.gap) * 45 / 100 + self.pad * 2
     }
 }
 
@@ -327,12 +380,13 @@ impl Settings {
         t.button = t.button.clamp(16, 200);
         t.icon_small = t.icon_small.clamp(8, 96);
         t.button_small = t.button_small.clamp(16, 200);
-        for color in [&mut s.logo.start, &mut s.logo.search] {
-            let digits = color.strip_prefix('#').unwrap_or_default();
-            if digits.len() != 6 || !digits.bytes().all(|b| b.is_ascii_hexdigit()) {
-                color.clear();
-            }
+        for c in [&mut s.logo.start, &mut s.logo.search] {
+            color(c, "");
         }
+        let c = &mut s.control;
+        color(&mut c.color, "#223044");
+        (c.fill, c.blur, c.cover, c.scale) = (c.fill.min(100), c.blur.min(100), c.cover.min(100), c.scale.clamp(60, 180));
+        s.notch.scale = s.notch.scale.clamp(60, 180);
         s.explorer.effect = s.explorer.effect.min(4);
         let b = &mut s.battery;
         b.refresh_seconds = b.refresh_seconds.clamp(10, 3600);

@@ -153,7 +153,7 @@ impl Desk {
 }
 
 fn part(all: &settings::Settings) -> (settings::Desk, String, Value) {
-    (all.desk.clone(), all.lang.clone(), json!({ "monitor": all.dock.monitor, "height": all.dock.height() }))
+    (all.desk.clone(), all.lang.clone(), json!({ "monitor": all.dock.monitor, "height": all.dock.height(), "thick": all.dock.thick(), "places": all.dock.places }))
 }
 
 fn wall_json(shared: &Shared, label: &str, screen: Option<&Screen>) -> Value {

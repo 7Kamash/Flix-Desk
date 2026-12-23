@@ -1,0 +1,41 @@
+// The words and the drawings of Notchi.
+const TEXT = {
+  ar: {
+    home: 'الرئيسية', music: 'الموسيقى', timer: 'المؤقت', water: 'الماء', shelf: 'الرف', tasks: 'المهام', calendar: 'التقويم', prayers: 'الصلاة', control: 'التحكم', remind: 'التذكير', weather: 'الطقس', notes: 'الإشعارات',
+    idle: 'ما في شي شغال', next: 'الجاية', in: 'بعد {t}', now: 'هلأ', h: 'س', m: 'د',
+    focus: 'بومودورو', count: 'مؤقت', watch: 'ساعة إيقاف', 'p.focus': 'وقت التركيز', 'p.short': 'راحة قصيرة', 'p.long': 'راحة طويلة', start: 'ابدأ', pause: 'وقّف', reset: 'من الأول', lap: 'لفة', done: 'خلص الوقت', rest: 'خود راحة', back: 'رجاع للتركيز', min: 'د',
+    drunk: 'شربت', of: 'من {n} ل', ml: 'مل', every: 'ذكّرني كل', off: 'مطفي', drink: 'اشرب مي', undo: 'رجوع', goal: 'هدفك',
+    texts: 'نصوص', files: 'ملفات', noTexts: 'انسخ أي نص وبيظهر هون', noFiles: 'انسخ ملف أو اسحبه لهون', copied: 'انتسخ', clear: 'امسح الكل',
+    addTask: 'ضيف مهمة واضغط Enter', noTasks: 'ما في مهام', left: 'باقي {n}', all: 'خلصتهم كلهم',
+    today: 'اليوم', fajr: 'الفجر', sunrise: 'الشروق', dhuhr: 'الظهر', jumuah: 'الجمعة', asr: 'العصر', maghrib: 'المغرب', isha: 'العشاء', time: 'حان وقت صلاة {p}', city: 'اختر مدينتك', cityDo: 'اختارها',
+    brightness: 'السطوع', sound: 'الصوت', addRemind: 'شو بدك أذكّرك؟ اكتب واضغط Enter', noRemind: 'ما في تذكيرات', once: 'مرة وحدة', again: 'كل مرة',
+    feels: 'بتحسها {t}', humid: 'رطوبة', wind: 'رياح', noNet: 'ما قدر يجيب الطقس. بيجرّب مرة ثانية لحاله', wait: 'لحظة…',
+    allow: 'اسمح لنوتشي يعرض إشعاراتك', allowDo: 'اسمح', denied: 'مسكّر من إعدادات ويندوز', openSet: 'افتح الإعدادات', noNotes: 'ما في إشعارات', none: 'ما بتزبط على هالجهاز',
+    cover: 'الغلاف', settings: 'إعدادات نوتشي', lock: 'قفل الشاشة', capture: 'لقطة شاشة', quiet: 'عدم الإزعاج', wifi: 'Wi-Fi', bluetooth: 'بلوتوث', airplane: 'وضع الطيران',
+  },
+  en: {
+    home: 'Home', music: 'Music', timer: 'Timer', water: 'Water', shelf: 'Shelf', tasks: 'Tasks', calendar: 'Calendar', prayers: 'Prayers', control: 'Controls', remind: 'Reminders', weather: 'Weather', notes: 'Notifications',
+    idle: 'Nothing is playing', next: 'Next', in: 'in {t}', now: 'now', h: 'h', m: 'm',
+    focus: 'Pomodoro', count: 'Timer', watch: 'Stopwatch', 'p.focus': 'Time to focus', 'p.short': 'Short break', 'p.long': 'Long break', start: 'Start', pause: 'Pause', reset: 'Reset', lap: 'Lap', done: 'Time is up', rest: 'Take a break', back: 'Back to focus', min: 'min',
+    drunk: 'So far', of: 'of {n} L', ml: 'ml', every: 'Remind me every', off: 'Off', drink: 'Drink some water', undo: 'Undo', goal: 'Your goal',
+    texts: 'Texts', files: 'Files', noTexts: 'Copy any text and it shows up here', noFiles: 'Copy a file or drag it here', copied: 'Copied', clear: 'Clear all',
+    addTask: 'Add a task and press Enter', noTasks: 'No tasks', left: '{n} left', all: 'All done',
+    today: 'Today', fajr: 'Fajr', sunrise: 'Sunrise', dhuhr: 'Dhuhr', jumuah: 'Jumuah', asr: 'Asr', maghrib: 'Maghrib', isha: 'Isha', time: 'Time for {p} prayer', city: 'Choose your city', cityDo: 'Choose it',
+    brightness: 'Brightness', sound: 'Sound', addRemind: 'What should I remind you of? Press Enter', noRemind: 'No reminders', once: 'Once', again: 'Every time',
+    feels: 'Feels like {t}', humid: 'Humidity', wind: 'Wind', noNet: "Couldn't get the weather. It tries again by itself", wait: 'One moment…',
+    allow: 'Let Notchi show your notifications', allowDo: 'Allow', denied: "Turned off in Windows' settings", openSet: 'Open settings', noNotes: 'No notifications', none: "Doesn't work on this computer",
+    cover: 'Cover', settings: "Notchi's settings", lock: 'Lock', capture: 'Capture', quiet: 'Do not disturb', wifi: 'Wi-Fi', bluetooth: 'Bluetooth', airplane: 'Airplane mode',
+  },
+};
+Object.assign(PC_ICON, {
+  timer: '<circle cx="12" cy="13.500" r="7.500"/><path d="M12 9.500v4l2.500 1.500M9.500 3h5"/>', water: '<path d="M12 3.500c3.700 4.200 5.700 7.200 5.700 10a5.700 5.700 0 0 1-11.400 0c0-2.800 2-5.800 5.700-10z"/>',
+  shelf: '<rect x="4" y="5" width="16" height="6" rx="2"/><rect x="4" y="14" width="16" height="5.500" rx="2"/>', tasks: '<path d="M4 6.500l1.500 1.500L8.500 5M4 16l1.500 1.500 3-3M12 7h8M12 16.500h8"/>',
+  remind: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.500 2h-15zM10 20.500h4"/>', plus: '<path d="M12 5v14M5 12h14"/>', minus: '<path d="M5 12h14"/>', cross: '<path d="M6 6l12 12M18 6L6 18"/>', check: '<path d="M5 12.500l4.500 4.500L19 7.500"/>',
+  sunny: '<circle cx="12" cy="12" r="4.200" fill="#ffc53d" stroke="#ffc53d"/><path stroke="#ffc53d" d="M12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M18.700 5.300l-1.400 1.400M6.700 17.300l-1.400 1.400"/>',
+  moon: '<path d="M20 14.200A8.500 8.500 0 1 1 9.800 4a6.800 6.800 0 0 0 10.200 10.200z" fill="#cfd8ff" stroke="#cfd8ff"/>', cloud: '<path d="M7 18.500a4.300 4.300 0 0 1-.4-8.600 5.600 5.600 0 0 1 10.800-.3 4.500 4.500 0 0 1-.4 8.900z" fill="#c9d2e0" stroke="#c9d2e0"/>',
+  partly: '<circle cx="8.500" cy="8.500" r="3.600" fill="#ffc53d" stroke="#ffc53d"/><path d="M9 19a3.800 3.800 0 0 1-.3-7.600 5 5 0 0 1 9.500-.2A3.900 3.900 0 0 1 17.700 19z" fill="#c9d2e0" stroke="#c9d2e0"/>',
+  rain: '<path d="M7 14.500a4 4 0 0 1-.4-8 5.300 5.300 0 0 1 10.200-.3 4.200 4.200 0 0 1-.4 8.300z" fill="#c9d2e0" stroke="#c9d2e0"/><path stroke="#5aa9ff" d="M8.500 17.500l-1 3M12.500 17.500l-1 3M16.500 17.500l-1 3"/>',
+  snow: '<path d="M7 14.500a4 4 0 0 1-.4-8 5.300 5.300 0 0 1 10.200-.3 4.200 4.200 0 0 1-.4 8.300z" fill="#c9d2e0" stroke="#c9d2e0"/><path stroke="#fff" stroke-width="2.600" d="M8 18.500h.01M12 20.500h.01M16 18.500h.01"/>',
+  storm: '<path d="M7 14a4 4 0 0 1-.4-8 5.300 5.300 0 0 1 10.200-.3 4.200 4.200 0 0 1-.4 8.300z" fill="#9fabc0" stroke="#9fabc0"/><path d="M12.500 12.500l-3 4.500h4l-2 4" stroke="#ffc53d"/>', fog: '<path stroke="#c9d2e0" d="M4 8h16M6 12h12M4 16h16"/>',
+  folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2.500h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>', prayer: '<path d="M12 3c2.500 2 4 3.800 4 5.600a4 4 0 0 1-8 0C8 6.800 9.500 5 12 3z"/><path d="M5 21v-6.500a7 7 0 0 1 14 0V21M3 21h18"/>',
+});

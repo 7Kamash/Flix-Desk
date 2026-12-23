@@ -4,11 +4,16 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod battery;
+mod control;
 mod desk;
 mod dock;
 mod engine;
 mod net;
+mod notch;
+mod notes;
+mod over;
 mod paint;
+mod pc;
 mod process;
 mod recording;
 mod settings;
@@ -18,9 +23,12 @@ mod text;
 mod update;
 
 use battery::Battery;
+use control::Control;
 use desk::Desk;
 use dock::Dock;
 use engine::{Engine, Part, State};
+use notch::Notch;
+use pc::Pc;
 use serde_json::{json, Value};
 use settings::{DockItem, Settings};
 use std::sync::Mutex;
@@ -35,6 +43,9 @@ struct App {
     battery: Battery,
     desk: Desk,
     dock: Dock,
+    pc: Pc,
+    control: Control,
+    notch: Notch,
     updates: Updates,
     settings: Mutex<Settings>,
 }
@@ -57,6 +68,8 @@ fn change(app: &AppHandle, new: Settings) -> Result<(), String> {
     state.battery.apply(new.clone());
     state.desk.apply(&new);
     state.dock.apply(&new);
+    state.control.apply(&new);
+    state.notch.apply(&new);
     state.updates.automatic(new.updates);
     state.engine.apply(new);
     renew_menu(app);
@@ -101,6 +114,8 @@ fn status(app: tauri::State<App>) -> Value {
         "battery": battery,
         "desk": if app.desk.shown() { "on" } else { "starting" },
         "dock": app.dock.status(),
+        "control": app.control.status(),
+        "notch": app.notch.status(),
         "devices": devices,
         "icue": icue,
         "symbolsError": s.symbols_error,
@@ -167,6 +182,18 @@ fn desk_region(window: WebviewWindow, pieces: Option<Vec<desk::Piece>>) {
 #[tauri::command]
 fn desk_arrange(app: tauri::State<App>, on: bool) {
     app.desk.arrange(on);
+    app.dock.place(on);
+}
+
+/// The dock goes back to its edge, on every screen.
+#[tauri::command]
+fn dock_reset(app: AppHandle) -> Result<(), String> {
+    let mut s = app.state::<App>().settings();
+    s.dock.places.clear();
+    let dock = s.dock.clone();
+    change(&app, s)?;
+    let _ = app.emit_to("main", "dock", dock);
+    Ok(())
 }
 
 /// Where something was dragged to; without a place it goes back in the row,
@@ -188,6 +215,71 @@ async fn recite(url: String) -> Result<tauri::ipc::Response, String> {
     desk::recitation(&setup::dir(), &url).map(tauri::ipc::Response::new)
 }
 
+/// What the control center starts from.
+#[tauri::command]
+fn control_load(app: tauri::State<App>) -> Value {
+    app.control.load()
+}
+
+#[tauri::command]
+fn control_lay(app: tauri::State<App>, tiles: Vec<control::Tile>) {
+    app.control.lay(tiles);
+}
+
+/// What was changed in the control center itself.
+#[tauri::command]
+fn control_set(app: AppHandle, patch: Value) -> Result<(), String> {
+    let mut all = serde_json::to_value(app.state::<App>().settings()).map_err(|e| e.to_string())?;
+    for name in ["hidden", "color"] {
+        if let Some(value) = patch.get(name) {
+            all["control"][name] = value.clone();
+        }
+    }
+    change(&app, Settings::from_value(all)?)
+}
+
+#[tauri::command]
+fn control_open() {
+    control::open();
+}
+
+/// Switches or sets something of the computer.
+#[tauri::command]
+fn pc_do(app: tauri::State<App>, what: String, value: Value) {
+    app.pc.act(what, value);
+}
+
+/// What Notchi starts from.
+#[tauri::command]
+fn notch_load(app: tauri::State<App>) -> Value {
+    app.notch.load(&app.desk)
+}
+
+#[tauri::command]
+fn notch_shape(app: tauri::State<App>, shape: [f64; 4], open: bool) {
+    app.notch.shape(shape, open);
+}
+
+#[tauri::command]
+fn notch_typing(app: tauri::State<App>, on: bool) {
+    app.notch.typing(on);
+}
+
+#[tauri::command]
+fn notch_file(path: String, folder: bool) {
+    notch::file(&path, folder);
+}
+
+#[tauri::command]
+async fn notes_list(ask: bool) -> Value {
+    notes::list(ask)
+}
+
+#[tauri::command]
+async fn notes_remove(id: Option<u32>) {
+    notes::remove(id);
+}
+
 #[tauri::command]
 fn desk_notify(title: String, text: String) {
     battery::notify(&title, &text);
@@ -204,8 +296,8 @@ fn open_verse(surah: u32, ayah: u32, english: bool) {
 }
 
 #[tauri::command]
-fn open_settings(app: AppHandle) {
-    show(&app, "desk");
+fn open_settings(app: AppHandle, page: Option<String>) {
+    show(&app, page.as_deref().unwrap_or("desk"));
 }
 
 /// The picture of an item of the dock, as colors for a canvas.
@@ -292,6 +384,7 @@ fn quit(app: &AppHandle) {
             let _ = window.hide();
         }
         let state = app.state::<App>();
+        state.control.stop();
         let explorer = state.engine.status().states.get(&Part::Explorer) == Some(&State::On);
         state.engine.stop();
         // Explorer's own module leaves only when Explorer does.
@@ -394,6 +487,8 @@ fn tray_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
         ("battery", t("البطاريات", "Batteries"), s.battery.on),
         ("desk", t("سطح المكتب", "Desktop"), s.desk.on),
         ("dock", t("شريط الأيقونات", "Dock"), s.dock.on),
+        ("control", t("لوحة التحكم", "Control center"), s.control.on),
+        ("notch", t("نوتشي", "Notchi"), s.notch.on),
     ] {
         menu.append(&CheckMenuItem::with_id(app, id, text, true, on, None::<&str>)?)?;
     }
@@ -418,6 +513,8 @@ fn on_menu(app: &AppHandle, id: &str) {
         "battery" => &mut s.battery.on,
         "desk" => &mut s.desk.on,
         "dock" => &mut s.dock.on,
+        "control" => &mut s.control.on,
+        "notch" => &mut s.notch.on,
         _ => return,
     };
     *on = !*on;
@@ -450,6 +547,8 @@ fn alone() {
         match event {
             dock::Event::Items(items) => settings.dock.items = items,
             dock::Event::Lock(locked) => settings.dock.locked = locked,
+            dock::Event::Place(screen, to) => drop(settings.dock.places.insert(screen, to)),
+            dock::Event::Placed => dock.place(false),
             dock::Event::Hide => return,
             _ => {}
         }
@@ -482,8 +581,15 @@ fn main() {
             load, status, save, set_autostart, restart_explorer, retry, refresh_batteries, export, import, stop, uninstall,
             check_update, install_update, project_page,
             get_icue, icue_page, desk_load, desk_keep, desk_region, desk_arrange, desk_move, desk_notify, recite, copy_text, open_verse, open_settings,
-            dock_picture, dock_choose, dock_item, dock_icon
+            dock_picture, dock_choose, dock_item, dock_icon, dock_reset,
+            control_load, control_lay, control_set, control_open, pc_do,
+            notch_load, notch_shape, notch_typing, notch_file, notes_list, notes_remove
         ])
+        // The cover of the music that plays.
+        .register_uri_scheme_protocol("pc", |context, _| {
+            let cover = context.app_handle().try_state::<App>().map(|a| a.pc.cover()).unwrap_or_default();
+            tauri::http::Response::builder().status(if cover.is_empty() { 404 } else { 200 }).header("access-control-allow-origin", "*").body(cover).unwrap()
+        })
         // The wallpaper of a screen, for what is behind the glass on it.
         .register_asynchronous_uri_scheme_protocol("wall", |context, request, responder| {
             let app = context.app_handle().clone();
@@ -532,6 +638,12 @@ fn main() {
                     dock::Event::Edit(n) => return show(&on, &format!("dock:{n}")),
                     dock::Event::Items(items) => s.dock.items = items,
                     dock::Event::Lock(locked) => s.dock.locked = locked,
+                    dock::Event::Place(screen, to) => drop(s.dock.places.insert(screen, to)),
+                    dock::Event::Placed => {
+                        let state = on.state::<App>();
+                        state.desk.arrange(false);
+                        return state.dock.place(false);
+                    }
                     dock::Event::Hide => s.dock.on = false,
                 }
                 let dock = s.dock.clone();
@@ -548,7 +660,10 @@ fn main() {
                     battery::notify(title, &format!("{text} {}", new.version));
                 }
             });
-            app.manage(App { engine, battery, desk, dock, updates, settings: Mutex::new(settings) });
+            let pc = Pc::start(&handle);
+            let control = Control::start(&handle, &pc, &settings);
+            let notch = Notch::start(&handle, &pc, &settings);
+            app.manage(App { engine, battery, desk, dock, pc, control, notch, updates, settings: Mutex::new(settings) });
             TrayIconBuilder::with_id("main")
                 .icon(tauri::image::Image::from_bytes(include_bytes!("../icons/icon.ico"))?)
                 .tooltip("GlassBar")

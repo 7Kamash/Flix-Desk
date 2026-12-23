@@ -134,6 +134,8 @@ const ICON = {
 };
 Object.assign(T.ar, DESK_TEXT.ar); Object.assign(T.en, DESK_TEXT.en); Object.assign(ICON, DESK_ICON);
 Object.assign(T.ar, UPDATE_TEXT.ar); Object.assign(T.en, UPDATE_TEXT.en); Object.assign(ICON, UPDATE_ICON);
+Object.assign(T.ar, CONTROL_TEXT.ar); Object.assign(T.en, CONTROL_TEXT.en); Object.assign(ICON, CONTROL_ICON);
+Object.assign(T.ar, NOTCH_TEXT.ar); Object.assign(T.en, NOTCH_TEXT.en); Object.assign(ICON, NOTCH_ICON);
 Object.assign(T.ar, DOCK_TEXT.ar); Object.assign(T.en, DOCK_TEXT.en); Object.assign(ICON, DOCK_ICON);
 const icon = k => `<svg viewBox="0 0 24 24">${ICON[k]}</svg>`;
 
@@ -148,14 +150,14 @@ const THEMES = {
     ['OLED_variant_SystemAscent', 'OLED (System Ascent)']],
 };
 const LAYOUTS = ['', 'default', 'forceNewLayout', 'newLayoutSideBySide', 'disableNewLayoutKeepPhoneLink', 'legacyClassicLayout'];
-const PAGES = ['home', 'taskbar', 'start', 'notify', 'settingsApp', 'explorer', 'battery', 'desk', 'dock', 'program'];
+const PAGES = ['home', 'taskbar', 'start', 'notify', 'settingsApp', 'explorer', 'battery', 'desk', 'dock', 'control', 'notch', 'program'];
 const ACCENTS = ['orange', 'blue', 'yellow', 'green', 'purple'];
 const DEVICES = ['mouse', 'keyboard', 'headset', 'controller', 'other'];
 const FONTS = ['Tahoma', 'Segoe UI Semibold', 'Segoe UI', 'Segoe UI Variable Display', 'Arial', 'Consolas'];
 /// The parts that switch on and off, the page of each, and whose state it shows.
 const PARTS = [['size', 'taskbar', 'taskbar', 'taskbar'], ['glass', 'taskbar', 'glass', 'taskbar'], ['start', 'start', 'start', 'start'],
   ['notify', 'notify', 'notify', 'notify'], ['settingsApp', 'settingsApp', 'settingsApp', 'settingsApp'], ['explorer', 'explorer', 'explorer', 'explorer'],
-  ['battery', 'battery', 'battery', 'battery'], ['desk', 'desk', 'desk', 'desk'], ['dock', 'dock', 'dock', 'dock']];
+  ['battery', 'battery', 'battery', 'battery'], ['desk', 'desk', 'desk', 'desk'], ['dock', 'dock', 'dock', 'dock'], ['control', 'control', 'control', 'control'], ['notch', 'notch', 'notch', 'notch']];
 
 let S, D, autostart, installed, screens = [], states = {}, page = 'home', timer;
 const t = (k, ...a) => { const v = T[S?.lang === 'en' ? 'en' : 'ar'][k]; return typeof v === 'function' ? v(...a) : v ?? k; };
@@ -234,6 +236,8 @@ const copy = v => structuredClone(v);
 const build = {
   desk: deskPage,
   dock: dockPage,
+  control: controlPage,
+  notch: notchPage,
   taskbar() {
     const b = S.taskbar, g = S.glass;
     const num = (k, min, max) => row(t(k), '', number(min, max, () => b[k], v => b[k] = v, t(k)));
@@ -536,6 +540,8 @@ document.addEventListener('contextmenu', e => { if (!e.target.matches('input, te
 window.addEventListener('focus', async () => { if (await load()) render(); });
 // Dragged on the desktop while this window is open.
 window.__TAURI__.event.listen('desk', e => { if (S) S.desk.places = e.payload.desk.places; });
+// Changed in the control center itself.
+window.__TAURI__.event.listen('control', e => { if (!S || JSON.stringify(S.control) === JSON.stringify(e.payload.control)) return; S.control = e.payload.control; $('#control').replaceChildren(...build.control().filter(Boolean)); live(); });
 window.__TAURI__.event.listen('dock', e => S && dockChanged(e.payload));
 // Files that are dragged over this window.
 window.__TAURI__.webview.getCurrentWebview().onDragDropEvent(({ payload: p }) => {

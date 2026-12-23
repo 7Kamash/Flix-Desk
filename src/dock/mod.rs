@@ -1,7 +1,7 @@
 //! The dock: a row of icons at the edge of the screen, in the look and with
 //! the ways of the person's Winstep Nexus.
 mod drop;
-mod glass;
+pub mod glass;
 mod icons;
 mod menu;
 mod open;
@@ -23,6 +23,10 @@ pub enum Event {
     /// Added, moved or removed something.
     Items(Vec<DockItem>),
     Lock(bool),
+    /// The row was dragged to this place on this screen.
+    Place(String, [f64; 2]),
+    /// Every row is where it should be.
+    Placed,
     Hide,
     Open,
     /// Wants to change this one.
@@ -32,6 +36,8 @@ pub enum Event {
 struct State {
     look: Look,
     arabic: bool,
+    /// The whole row can be dragged now.
+    placing: bool,
     /// Nexus itself is running.
     rival: bool,
     /// The worker looked at everything once.
@@ -74,6 +80,7 @@ impl Dock {
         let state = State {
             look: settings.dock.clone(),
             arabic: settings.lang == "ar",
+            placing: false,
             rival: false,
             ready: false,
             pictures: Vec::new(),
@@ -103,6 +110,12 @@ impl Dock {
             s.arabic = settings.lang == "ar";
         }
         self.0.wake.notify_all();
+        self.0.poke();
+    }
+
+    /// Lets the row be dragged to another place, or ends that.
+    pub fn place(&self, on: bool) {
+        self.0.state.lock().unwrap().placing = on;
         self.0.poke();
     }
 

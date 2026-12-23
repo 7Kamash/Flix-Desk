@@ -127,6 +127,9 @@ function glassWidth(el, unit) { el.dataset.unit = unit; el.style.width = DeskGla
 /// How far down things may go: the dock keeps its place free.
 function floor() {
   const here = DOCK?.monitor === 'all' || DOCK?.monitor === SCREEN.name || DOCK?.monitor === 'primary' && SCREEN.primary;
+  const at = here && DOCK.height ? DOCK.places?.[SCREEN.name] : null;
+  // Dragged somewhere else it is only in the way in the lower part.
+  if (at) return at[1] > .6 ? Math.min(innerHeight - 40, at[1] * innerHeight - DOCK.thick / 2 - 16) : innerHeight - 40;
   return innerHeight - Math.max(40, here ? DOCK.height + 16 : 0);
 }
 /// The numbers go down to the land of the wallpaper. What was put below the

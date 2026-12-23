@@ -1,7 +1,9 @@
 {
   "identifier": "desk",
   "windows": [
-    "desk-*"
+    "desk-*",
+    "control",
+    "notch"
   ],
   "permissions": [
     "core:event:default"

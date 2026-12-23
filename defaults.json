@@ -644,6 +644,7 @@
     "dotColor": "#E8202A",
     "bounce": true,
     "hide": "behind",
+    "places": {},
     "off": "remove",
     "locked": false,
     "items": [
@@ -695,5 +696,24 @@
         "path": "shell:RecycleBinFolder"
       }
     ]
+  },
+  "control": {
+    "on": false,
+    "color": "#223044",
+    "fill": 66,
+    "blur": 26,
+    "panel": true,
+    "cover": 34,
+    "scale": 100,
+    "hidden": []
+  },
+  "notch": {
+    "on": false,
+    "monitor": "primary",
+    "open": "hover",
+    "scale": 100,
+    "eyes": true,
+    "tell": true,
+    "hidden": []
   }
 }

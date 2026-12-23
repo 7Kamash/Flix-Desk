@@ -12,7 +12,8 @@ use windows::Win32::System::WinRT::Composition::ICompositorDesktopInterop;
 use windows::Win32::System::WinRT::Graphics::Direct2D::{IGraphicsEffectD2D1Interop, IGraphicsEffectD2D1Interop_Impl, GRAPHICS_EFFECT_PROPERTY_MAPPING};
 use windows::Win32::System::WinRT::{CreateDispatcherQueueController, DispatcherQueueOptions, DQTAT_COM_NONE, DQTYPE_THREAD_CURRENT};
 use windows::UI::Composition::Desktop::DesktopWindowTarget;
-use windows::UI::Composition::{CompositionEffectSourceParameter, Compositor, RectangleClip, SpriteVisual};
+pub use windows::UI::Composition::Compositor;
+use windows::UI::Composition::{CompositionBrush, CompositionEffectSourceParameter, RectangleClip, SpriteVisual};
 use windows_numerics::Vector2;
 use windows_sys::Win32::Foundation::HWND;
 use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
@@ -75,7 +76,15 @@ thread_local! {
     static ENGINE: OnceCell<Option<(DispatcherQueueController, Compositor)>> = const { OnceCell::new() };
 }
 
-fn compositor() -> Option<Compositor> {
+/// What is behind a window, blurred.
+pub fn soft(compositor: &Compositor, blur: f32) -> Result<CompositionBrush> {
+    let effect: IGraphicsEffect = Blur { amount: blur, source: CompositionEffectSourceParameter::Create(&"behind".into())?.cast()? }.into();
+    let brush = compositor.CreateEffectFactory(&effect)?.CreateBrush()?;
+    brush.SetSourceParameter(&"behind".into(), &compositor.CreateBackdropBrush()?)?;
+    brush.cast()
+}
+
+pub fn compositor() -> Option<Compositor> {
     ENGINE.with(|e| {
         e.get_or_init(|| {
             let options = DispatcherQueueOptions { dwSize: size_of::<DispatcherQueueOptions>() as u32, threadType: DQTYPE_THREAD_CURRENT, apartmentType: DQTAT_COM_NONE };
@@ -135,11 +144,7 @@ impl Glass {
     }
 
     fn soften(&mut self, blur: f32) -> Result<()> {
-        let compositor = self.visual.Compositor()?;
-        let effect: IGraphicsEffect = Blur { amount: blur, source: CompositionEffectSourceParameter::Create(&"behind".into())?.cast()? }.into();
-        let brush = compositor.CreateEffectFactory(&effect)?.CreateBrush()?;
-        brush.SetSourceParameter(&"behind".into(), &compositor.CreateBackdropBrush()?)?;
-        self.visual.SetBrush(&brush)
+        self.visual.SetBrush(&soft(&self.visual.Compositor()?, blur)?)
     }
 
     /// `area` is left, top, right and bottom of the glass in the window.

@@ -1,0 +1,70 @@
+/* The control center: tiles, with or without a box behind them. 1rem is 10 pixels
+   at the size of 100 %. */
+@font-face { font-family: Archivo; src: url(../fonts/SemiBold.ttf); font-weight: 600; }
+:root { font-size: 10px; --tile: 34 48 68; --fill: .66; --fg: #fff; --soft: rgba(255,255,255,.62); --faint: rgba(255,255,255,.14); --edge: rgba(255,255,255,.2); --rim: rgba(255,255,255,.2); --cover: .34; --lit: #e9ebf0; --mark: #2a6be0; }
+/* On light tiles */
+.pale { --fg: #131722; --soft: rgba(15,20,32,.62); --faint: rgba(15,20,32,.12); --edge: rgba(255,255,255,.65); --lit: #2a6be0; --mark: #fff; }
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; overflow: hidden; background: transparent; user-select: none; }
+body { font: 600 1.35rem/1.35 "Segoe UI", Tahoma, sans-serif; color: var(--fg); }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; }
+svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; width: 2.4rem; height: 2.4rem; display: block; }
+
+main { position: fixed; bottom: 1.2rem; right: 1.2rem; width: 36.6rem; border-radius: 4.2rem; display: grid; grid-template-columns: repeat(4, 8.1rem); grid-auto-flow: row dense; gap: 1.4rem;
+  opacity: 0; transform: translateY(1.6rem) scale(.97); transform-origin: 50% 100%; transition: opacity .13s, transform .13s ease-in; }
+.left main { right: auto; left: 1.2rem; }
+.boxed main { width: 39.8rem; padding: 1.6rem 1.6rem 1.5rem; background: linear-gradient(170deg, rgb(255 255 255 / .06), transparent 45%), rgb(var(--tile) / var(--cover)); box-shadow: inset 0 0 0 .1rem var(--rim), inset 0 .1rem 0 rgb(255 255 255 / .1); }
+.open main { opacity: 1; transform: none; transition: opacity .16s, transform .26s cubic-bezier(.16,1,.3,1); }
+
+.tile { position: relative; min-height: 8.1rem; border-radius: 4.1rem; color: var(--fg); overflow: hidden; min-width: 0; text-align: left; transition: transform .16s cubic-bezier(.3,.7,.4,1.4), background .18s;
+  background: linear-gradient(170deg, rgb(255 255 255 / .09), rgb(255 255 255 / .015) 60%), rgb(var(--tile) / var(--fill)); box-shadow: inset 0 0 0 .1rem var(--edge), inset 0 .1rem 0 rgb(255 255 255 / .12); }
+button.tile:active, .tile.press:active { transform: scale(.95); }
+.round { display: grid; place-items: center; }
+.w2 { grid-column: span 2; } .w4 { grid-column: span 4; } .h2 { grid-row: span 2; border-radius: 2.8rem; } .w4 { border-radius: 2.8rem; }
+.round.on { background: var(--lit); color: var(--mark); box-shadow: none; }
+.wide { display: flex; align-items: center; gap: 1.2rem; padding: 0 1.8rem 0 1.7rem; width: 100%; height: 100%; }
+.wide i { flex: none; width: 4.2rem; height: 4.2rem; border-radius: 50%; display: grid; place-items: center; background: var(--faint); transition: background .18s; }
+.wide i svg { width: 2.2rem; height: 2.2rem; }
+.on .wide i, .wide.on i { background: var(--lit); color: var(--mark); }
+.text { min-width: 0; flex: 1; } .text b, .text span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.text b { font-weight: 700; } .text span, .media > span { color: var(--soft); font-size: 1.2rem; }
+
+.media { padding: 1.5rem 1.6rem 1.2rem; display: flex; flex-direction: column; }
+.cover { width: 5.9rem; height: 5.9rem; border-radius: 1.3rem; background: var(--faint) center/cover; display: grid; place-items: center; color: var(--soft); flex: none; }
+.cover.full svg { display: none; }
+.media > b, .media > span:not(.badge) { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.media > b { margin-top: 1rem; font-weight: 700; } .media > span { min-height: 1.6rem; }
+.keys { margin-top: auto; display: flex; justify-content: space-between; padding: 0 .8rem; }
+.keys button { width: 3.8rem; height: 3.8rem; border-radius: 50%; display: grid; place-items: center; transition: background .15s, transform .12s; } .keys button:hover { background: var(--faint); } .keys button:active { transform: scale(.88); }
+.keys button:disabled { opacity: .35; }
+
+.bar { padding: 1.2rem 1.6rem 0 2.2rem; }
+.bar > button { display: flex; align-items: center; gap: .7rem; } .bar > button svg { width: 1.1rem; height: 1.1rem; opacity: .7; transform: scaleX(-1); }
+.line { display: flex; align-items: center; gap: 1.4rem; margin-top: -.1rem; height: 4.4rem; }
+.line .slide:first-child { margin-inline-start: -.2rem; }
+.line > svg { flex: none; width: 1.5rem; height: 1.5rem; color: var(--soft); } .line > svg.big { width: 2.1rem; height: 2.1rem; color: var(--fg); }
+.slide { position: relative; flex: 1; height: 100%; touch-action: none; }
+.slide::before { content: ""; position: absolute; inset: 0; margin: auto 0; height: 1rem; border-radius: 1rem; background: linear-gradient(90deg, var(--fg) var(--at), var(--faint) 0); opacity: .92; }
+.slide::after { content: ""; position: absolute; top: 0; bottom: 0; margin: auto 0; left: calc((100% - 4.2rem) * var(--n)); width: 4.2rem; height: 2.7rem; border-radius: 1.4rem; background: #eceef2; box-shadow: 0 .1rem .5rem rgb(0 0 0 / .35); transition: transform .15s; }
+.pale .slide::after { background: #fff; }
+.slide:active::after { transform: scale(1.1); }
+.line .spot { flex: none; width: 4.4rem; height: 4.4rem; border-radius: 50%; background: var(--faint); display: grid; place-items: center; } .line .spot svg { width: 1.9rem; height: 1.9rem; }
+.line .spot.on { background: var(--lit); color: var(--mark); }
+
+.edit { grid-column: 1 / -1; justify-self: center; align-self: start; height: 3.3rem; min-height: 0; padding: 0 2.6rem; border-radius: 1.7rem; font-size: 1.25rem; }
+.foot { grid-column: 1 / -1; display: flex; justify-content: center; height: 3.3rem; }
+
+/* Changing what is there */
+.badge { position: absolute; top: .9rem; left: .9rem; width: 2.4rem; height: 2.4rem; border-radius: 50%; display: grid; place-items: center; background: #f2f4f8; color: #14171f; z-index: 2; box-shadow: 0 .2rem .6rem rgb(0 0 0 / .35); }
+.editing .bar > button { margin-inline-start: 2.2rem; }
+.badge::before { content: ""; width: 1.1rem; height: .22rem; border-radius: 1rem; background: currentColor; }
+.gone .badge { background: #34c759; color: #fff; } .gone .badge::after { content: ""; position: absolute; width: .22rem; height: 1.1rem; border-radius: 1rem; background: currentColor; }
+.editing .tile > *:not(.badge) { pointer-events: none; } .editing .tile.gone > *:not(.badge) { opacity: .35; } .editing .tile.gone { background: rgb(var(--tile) / calc(var(--fill) * .5)); }
+.editing .tile { cursor: pointer; }
+.shades { display: flex; align-items: center; justify-content: space-between; padding: 0 2.2rem; }
+.shades button { width: 3.6rem; height: 3.6rem; border-radius: 50%; background: var(--c); box-shadow: inset 0 0 0 .1rem rgb(255 255 255 / .35); transition: transform .15s; } .shades button:hover { transform: scale(1.1); }
+.shades .on { box-shadow: 0 0 0 .3rem rgb(var(--tile)), 0 0 0 .5rem var(--fg); }
+
+/* What needs a second press */
+.sure { background: #e5484d !important; color: #fff !important; --soft: rgba(255,255,255,.85); }
+.focus { outline: .25rem solid var(--fg); outline-offset: -.4rem; }

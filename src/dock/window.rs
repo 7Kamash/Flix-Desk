@@ -60,6 +60,8 @@ struct Bar {
     canvas: Canvas,
     /// The canvas's corner on the screen.
     at: (i32, i32),
+    /// It hangs from the top: names and jumps go down.
+    top: bool,
     slots: Vec<Slot>,
     leaving: Vec<Slot>,
     /// The pointer on the canvas.
@@ -120,6 +122,10 @@ struct Ui {
     sized: HashMap<(String, i32), Rc<Sheet>>,
     drag: Option<Drag>,
     ghost: Ghost,
+    /// The whole row can be dragged, and is: where the pointer and the row's
+    /// middle were when that began.
+    placing: bool,
+    carry: Option<(HWND, POINT, (f32, f32))>,
     /// The last thing that was taken off, and where it was.
     undo: Option<(usize, DockItem)>,
     menu: bool,
@@ -312,7 +318,24 @@ impl Bar {
     /// The middle of the icons, from the top of the canvas.
     fn middle(&self, look: &Look) -> f32 {
         let half = self.thick(look) / 2.0;
-        if look.edge == "top" { half + 1.0 } else { self.canvas.height as f32 - half - 1.0 }
+        if self.top { half + 1.0 } else { self.canvas.height as f32 - half - 1.0 }
+    }
+
+    /// Puts the canvas where the row belongs on its screen.
+    fn seat(&mut self, look: &Look, offset: i32) {
+        let (r, work, place) = (self.screen.rect, self.screen.work, look.places.get(&self.screen.name));
+        self.top = place.map_or(look.edge == "top", |p| p[1] < 0.5);
+        self.at = match place {
+            Some(p) => {
+                // All of it stays on the screen.
+                let inside = |middle: f32, half: f32, all: f32| if half * 2.0 >= all { all / 2.0 } else { middle.clamp(half, all - half) };
+                let (w, h) = ((work.right - work.left) as f32, (work.bottom - work.top) as f32);
+                let wide = look.items.len() as f32 * self.pitch(look) / 2.0 + self.pitch(look) * 0.17 + look.pad as f32 * self.k;
+                let (x, y) = (inside(p[0] as f32 * w, wide, w), inside(p[1] as f32 * h, self.thick(look) / 2.0, h));
+                (work.left + (x - self.canvas.width as f32 / 2.0) as i32, work.top + (y - self.middle(look)) as i32)
+            }
+            None => (r.left + (self.screen.width - self.canvas.width) / 2, if self.top { work.top + offset } else { work.bottom - offset - self.canvas.height }),
+        };
     }
 
     /// The left end of a row with this many places.
@@ -365,9 +388,9 @@ impl Ui {
 
     /// Takes what is new from the other threads.
     fn update(&mut self) {
-        let (mut look, arabic, on, pictures) = {
+        let (mut look, arabic, on, pictures, placing) = {
             let mut s = self.shared.state.lock().unwrap();
-            (s.look.clone(), s.arabic, s.look.on && s.ready && !s.rival, std::mem::take(&mut s.pictures))
+            (s.look.clone(), s.arabic, s.look.on && s.ready && !s.rival, std::mem::take(&mut s.pictures), s.placing)
         };
         for (key, picture) in pictures {
             self.sized.retain(|(k, _), _| *k != key);
@@ -377,11 +400,16 @@ impl Ui {
         // What the person just did here is still on its way to the settings.
         if self.shared.pending.load(Ordering::Acquire) > 0 {
             look.items = std::mem::take(&mut self.look.items);
+            look.places = std::mem::take(&mut self.look.places);
         }
         if (look.size, look.grow) != (self.look.size, self.look.grow) {
             self.sized.clear();
         }
-        let shape = |l: &Look| (l.monitor.clone(), l.edge.clone(), l.offset, l.size, l.gap, l.grow, l.spread, l.font_size, l.pad);
+        if placing != self.placing {
+            (self.placing, self.carry) = (placing, None);
+            self.bars.iter_mut().for_each(|b| (b.drawn, b.front) = (false, None));
+        }
+        let shape = |l: &Look| ((l.monitor.clone(), l.edge.clone(), l.places.clone()), l.offset, l.size, l.gap, l.grow, l.spread, l.font_size, l.pad);
         let again = shape(&look) != shape(&self.look)
             || on != self.on
             || look.items.len() != count;
@@ -432,8 +460,6 @@ impl Ui {
                 // Next to the real Nexus, to be compared with it.
                 offset += 90.0;
             }
-            let x = screen.rect.left + (screen.width - width) / 2;
-            let y = if look.edge == "top" { screen.work.top + offset as i32 } else { screen.work.bottom - offset as i32 - height };
             let canvas = Canvas::new(width, height);
             let mut bar = match before {
                 Some(mut bar) => {
@@ -452,6 +478,7 @@ impl Ui {
                         k,
                         canvas,
                         at: (0, 0),
+                        top: false,
                         slots: Vec::new(),
                         leaving: Vec::new(),
                         mouse: None,
@@ -473,7 +500,8 @@ impl Ui {
                     }
                 }
             };
-            (bar.at, bar.drawn) = ((x, y), false);
+            bar.seat(look, offset as i32);
+            bar.drawn = false;
             self.bars.push(bar);
         }
         for mut bar in old {
@@ -541,7 +569,7 @@ impl Ui {
         let bar = &mut self.bars[i];
         let carried = carried.filter(|c| c.0 == bar.window).map(|c| c.1);
         let pitch = bar.pitch(look);
-        let hover = if carried.is_some() || bar.gap.is_some() { None } else { bar.onto.or_else(|| bar.hit(look)) };
+        let hover = if carried.is_some() || bar.gap.is_some() || self.placing { None } else { bar.onto.or_else(|| bar.hit(look)) };
         let mut moving = false;
         // Where each one goes: around an open place, without the carried one.
         let count = bar.slots.len() - carried.is_some() as usize + bar.gap.is_some() as usize;
@@ -628,7 +656,7 @@ impl Ui {
         let carried = carried.filter(|c| c.0 == self.bars[i].window).map(|c| c.1);
         // Which picture each one needs now.
         let bar = &self.bars[i];
-        let up = if look.edge == "top" { 1.0 } else { -1.0 };
+        let up = if bar.top { 1.0 } else { -1.0 };
         let all: Vec<(String, f32, f32, f32, bool, bool)> = (bar.slots.iter().enumerate().filter(|(n, _)| Some(*n) != carried).map(|(_, s)| s))
             .chain(&bar.leaving)
             .map(|s| {
@@ -675,7 +703,16 @@ impl Ui {
                 canvas.put(light, *x, middle + size * 0.45);
             }
         }
-        if look.labels && bar.label > 0.0 {
+        if self.placing {
+            // Around the box, and what to do above it.
+            let w = (1.5 * k).round().max(1.0);
+            let path = Path::round_rect(area[0] + w / 2.0, area[1] + w / 2.0, area[2] - area[0] - w, thick - w, (radius - w / 2.0).max(0.5));
+            canvas.g.line(0xFFFF_FFFF, w, &path, true);
+            let height = 13.0 * k;
+            let y = (middle + up * (size + 15.0 * k) - height * 0.58).clamp(1.0, (bar.canvas.height as f32 - height * 1.3).max(1.0));
+            let text = if self.arabic { "اسحب الشريط لمكانه، وكليك يمين لما تخلص" } else { "Drag the dock to its place, right-click when done" };
+            canvas.word(text, &Font::new("Segoe UI", height), 0xFFFF_FFFF, bar.canvas.width as f32 / 2.0, y, 1.0);
+        } else if look.labels && bar.label > 0.0 {
             if let Some(slot) = bar.slots.get(bar.named) {
                 let height = look.font_size as f32 * k;
                 let font = Font::new(&look.font, height);
@@ -715,6 +752,12 @@ impl Ui {
 
     /// Now and then: is the dock in the way of something?
     fn tick(&mut self) {
+        if self.carry.is_some() {
+            return;
+        }
+        if self.placing && unsafe { GetAsyncKeyState(VK_ESCAPE as i32) } < 0 {
+            self.say(Event::Placed);
+        }
         self.arrange(false);
         if self.bars.is_empty() {
             return;
@@ -753,7 +796,7 @@ impl Ui {
         let behind = self.look.hide == "behind";
         let mut low = Vec::new();
         for bar in self.bars.iter_mut().filter(|b| b.visible) {
-            let front = !behind || bar.peek;
+            let front = !behind || bar.peek || self.placing;
             let mut windows = vec![bar.window];
             windows.extend(bar.glass.as_ref().and_then(Glass::window));
             if !front {
@@ -774,13 +817,13 @@ impl Ui {
     /// Does the pointer ask for a hidden dock, or is it done with it?
     fn peek(&mut self) {
         let p = pointer();
-        let busy = self.menu || self.drag.is_some();
+        let busy = self.menu || self.drag.is_some() || self.placing;
         let look = &self.look;
         let behind = look.hide == "behind";
         let (mut wake, mut turned) = (false, false);
         for bar in &mut self.bars {
             let was = bar.peek;
-            let (r, top) = (bar.screen.rect, look.edge == "top");
+            let (r, top) = (bar.screen.rect, bar.top);
             if bar.hidden && !busy {
                 let left = bar.at.0 as f32 + bar.left(look, bar.slots.len());
                 let along = p.x as f32 >= left && (p.x as f32) < 2.0 * bar.at.0 as f32 + bar.canvas.width as f32 - left;
@@ -798,7 +841,7 @@ impl Ui {
             } else if !bar.hidden {
                 (bar.peek, bar.since) = (false, None);
             }
-            let want = !bar.full && (!bar.hidden || bar.peek || behind);
+            let want = !bar.full && (!bar.hidden || bar.peek || behind) || self.placing;
             wake |= want != bar.want;
             bar.want = want;
             turned |= bar.peek != was;
@@ -809,6 +852,35 @@ impl Ui {
         if behind && turned {
             self.layer();
         }
+    }
+
+    /// The whole row follows the hand.
+    fn carry_to(&mut self, p: POINT) {
+        let Some((window, start, (x, y))) = self.carry else { return };
+        let Some(bar) = self.bars.iter_mut().find(|b| b.window == window) else { return };
+        let work = bar.screen.work;
+        let (w, h) = ((work.right - work.left) as f64, (work.bottom - work.top) as f64);
+        let mut to = [(x as f64 + (p.x - start.x) as f64 - work.left as f64) / w, (y as f64 + (p.y - start.y) as f64 - work.top as f64) / h];
+        // The middle of the screen holds it a little.
+        if ((to[0] - 0.5) * w).abs() < 14.0 * bar.k as f64 {
+            to[0] = 0.5;
+        }
+        self.look.places.insert(bar.screen.name.clone(), to.map(|v| (v.clamp(0.0, 1.0) * 10_000.0).round() / 10_000.0));
+        bar.seat(&self.look, 0);
+        bar.drawn = false;
+        self.wake();
+    }
+
+    /// Lets go of the row; true when it was held.
+    fn put_down(&mut self) -> bool {
+        let Some((window, start, _)) = self.carry.take() else { return false };
+        let (p, name) = (pointer(), self.bar(window).map(|b| b.screen.name.clone()));
+        if let (true, Some(name)) = ((p.x, p.y) != (start.x, start.y), name) {
+            if let Some(to) = self.look.places.get(&name).copied() {
+                self.say(Event::Place(name, to));
+            }
+        }
+        true
     }
 
     fn jump(&mut self, window: HWND, n: usize) {
@@ -1064,7 +1136,7 @@ fn choose(window: HWND, n: Option<usize>, arabic: bool, lines: Vec<Line>) -> usi
         ui.menu = true;
         let look = ui.look.clone();
         let bar = ui.bar(window)?;
-        let (k, half, below) = (bar.k, bar.size(&look) * look.grow as f32 / 200.0 + 10.0 * bar.k, look.edge == "top");
+        let (k, half, below) = (bar.k, bar.size(&look) * look.grow as f32 / 200.0 + 10.0 * bar.k, bar.top);
         let slot = n.and_then(|n| bar.slots.get(n));
         let y = bar.at.1 as f32 + bar.middle(&look);
         let x = slot.map_or(pointer().x as f32, |s| bar.at.0 as f32 + s.x);
@@ -1197,6 +1269,9 @@ unsafe extern "system" fn procedure(window: HWND, message: u32, w: WPARAM, l: LP
             TrackMouseEvent(&mut track);
             with(|ui| {
                 let p = pointer();
+                if ui.placing {
+                    return ui.carry_to(p);
+                }
                 if ui.drag.is_some() {
                     return ui.drag_to(p);
                 }
@@ -1220,12 +1295,20 @@ unsafe extern "system" fn procedure(window: HWND, message: u32, w: WPARAM, l: LP
                 }
             });
         }
+        WM_LBUTTONDOWN if with(|ui| ui.placing) == Some(true) => {
+            with(|ui| {
+                let (p, look) = (pointer(), ui.look.clone());
+                ui.carry = ui.bar(window).map(|b| (window, p, (b.at.0 as f32 + b.canvas.width as f32 / 2.0, b.at.1 as f32 + b.middle(&look))));
+            });
+            SetCapture(window);
+        }
         WM_LBUTTONDOWN => {
             if let Some(n) = hit(window) {
                 with(|ui| ui.drag = Some(Drag { window, from: n, start: pointer(), on: false, away: false }));
                 SetCapture(window);
             }
         }
+        WM_LBUTTONUP if with(|ui| ui.put_down() || ui.placing) == Some(true) => drop(ReleaseCapture()),
         WM_LBUTTONUP => {
             let clicked = with(|ui| {
                 let n = ui.drag.as_ref().filter(|d| !d.on).map(|d| d.from);
@@ -1239,7 +1322,12 @@ unsafe extern "system" fn procedure(window: HWND, message: u32, w: WPARAM, l: LP
             }
         }
         // Another button, or Windows, calls the drag off.
-        WM_CAPTURECHANGED => drop(with(|ui| ui.let_go(false))),
+        WM_CAPTURECHANGED => drop(with(|ui| {
+            if !ui.put_down() {
+                ui.let_go(false);
+            }
+        })),
+        WM_RBUTTONUP | WM_MBUTTONUP if with(|ui| ui.placing) == Some(true) => drop(with(|ui| ui.say(Event::Placed))),
         WM_MBUTTONUP => {
             if let Some(n) = hit(window) {
                 click(window, n, true);
@@ -1317,6 +1405,8 @@ pub fn run(shared: Arc<Shared>, send: Sender<Event>) {
             drag: None,
             ghost: Ghost { window, canvas: None, alpha: 0.0, fading: false, away: false },
             undo: None,
+            placing: false,
+            carry: None,
             menu: false,
             last: Instant::now(),
         };
