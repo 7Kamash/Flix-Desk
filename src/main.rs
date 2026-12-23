@@ -230,7 +230,7 @@ fn control_lay(app: tauri::State<App>, tiles: Vec<control::Tile>) {
 #[tauri::command]
 fn control_set(app: AppHandle, patch: Value) -> Result<(), String> {
     let mut all = serde_json::to_value(app.state::<App>().settings()).map_err(|e| e.to_string())?;
-    for name in ["hidden", "color"] {
+    for name in ["hidden", "color", "tiles"] {
         if let Some(value) = patch.get(name) {
             all["control"][name] = value.clone();
         }
@@ -343,10 +343,18 @@ async fn install_update(app: AppHandle) -> Result<(), String> {
     updates.install(|percent| drop(app.emit_to("main", "update-progress", percent)))
 }
 
-/// What GlassBar is made of, and who made it.
+/// The pages of GlassBar and of who made it.
 #[tauri::command]
-fn project_page() {
-    process::open_page("https://github.com/Sattout-Flix/GlassBar#credits");
+fn project_page(what: &str) {
+    let page = match what {
+        "flix" => "",
+        "releases" => "/GlassBar/releases",
+        "issues" => "/GlassBar/issues",
+        "license" => "/GlassBar/blob/main/LICENSE",
+        "credits" => "/GlassBar#credits",
+        _ => "/GlassBar",
+    };
+    process::open_page(&format!("https://github.com/Sattout-Flix{page}"));
 }
 
 /// Its own program does it, and tells this one when to end.

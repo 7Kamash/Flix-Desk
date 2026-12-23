@@ -41,8 +41,9 @@ struct Shared {
     thread: AtomicU32,
     ready: AtomicBool,
     open: AtomicBool,
-    /// The window that had the keyboard before something was typed here.
+    /// The window the person works in, and whether they type here instead.
     before: AtomicIsize,
+    typing: AtomicBool,
 }
 
 #[derive(Clone)]
@@ -67,6 +68,7 @@ impl Notch {
             ready: AtomicBool::new(false),
             open: AtomicBool::new(false),
             before: AtomicIsize::new(0),
+            typing: AtomicBool::new(false),
         });
         let own = shared.clone();
         std::thread::spawn(move || run(own));
@@ -113,19 +115,12 @@ impl Notch {
     /// it back when that is over.
     pub fn typing(&self, on: bool) {
         let Some(window) = self.0.app.get_webview_window(LABEL) else { return };
+        self.0.typing.store(on, Ordering::Relaxed);
         if on {
-            let front = unsafe { GetForegroundWindow() };
-            if window.hwnd().is_ok_and(|w| w.0 as HWND != front) {
-                self.0.before.store(front as isize, Ordering::Relaxed);
-            }
             let _ = window.set_focusable(true);
             let _ = window.set_focus();
         } else {
-            let before = self.0.before.swap(0, Ordering::Relaxed);
-            let own = window.hwnd().is_ok_and(|w| w.0 as HWND == unsafe { GetForegroundWindow() });
-            if before != 0 && own {
-                unsafe { SetForegroundWindow(before as HWND) };
-            }
+            // `front` gives the keyboard back.
             let _ = window.set_focusable(false);
         }
     }
@@ -295,6 +290,21 @@ impl Keeper {
         }
     }
 
+    /// A press on the page takes the keyboard from the program in use, which
+    /// gets it back unless something is typed here.
+    fn front(&self) {
+        let Some((_, own)) = &self.window else { return };
+        let front = unsafe { GetForegroundWindow() };
+        if front != *own {
+            if !front.is_null() {
+                self.shared.before.store(front as isize, Ordering::Relaxed);
+            }
+        } else if !self.shared.typing.load(Ordering::Relaxed) {
+            let before = self.shared.before.load(Ordering::Relaxed) as HWND;
+            unsafe { SetForegroundWindow(if IsWindow(before) != 0 { before } else { GetShellWindow() }) };
+        }
+    }
+
     /// Tells the page where the pointer is from it, only when that is new.
     fn gaze(&self) {
         let Some(screen) = self.screen.as_ref().filter(|_| self.window.is_some() && !self.hidden) else { return };
@@ -331,7 +341,10 @@ fn run(shared: Arc<Shared>) {
                         let _ = keeper.shared.app.emit_to(LABEL, "notch-copied", new);
                     }
                 }
-                WM_TIMER if own && message.wParam == eyes => keeper.gaze(),
+                WM_TIMER if own && message.wParam == eyes => {
+                    keeper.front();
+                    keeper.gaze();
+                }
                 WM_TIMER if own && message.wParam == slow => {
                     turn += 1;
                     keeper.aside();

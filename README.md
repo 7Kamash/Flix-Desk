@@ -3,11 +3,11 @@
 <p align="center"><img src="docs/readme/en/cover.webp" alt="GlassBar over a desktop with its clock, prayer times and taskbar" width="860"></p>
 
 <h1 align="center">GlassBar</h1>
-<p align="center"><b>The look of Windows 11, from one place.</b><br>Taskbar, Start menu, notifications, File Explorer, the desktop, a dock and your batteries, in one small program.</p>
+<p align="center"><b>The look of Windows 11, from one place.</b><br>Taskbar, Start menu, notifications, File Explorer, the desktop, a dock, a control center, a notch and your batteries, in one small program.</p>
 
 <div align="center">
 
-| 9 parts | 12 clocks | 51 ready-made themes | 1 file to install |
+| 11 parts | 12 clocks | 51 ready-made themes | 1 file to install |
 |:---:|:---:|:---:|:---:|
 | each has its own switch | on the desktop, with dates, prayers and verses | by the Windhawk community | about 10 MB, no administrator needed |
 
@@ -54,9 +54,21 @@ Move the mouse near the morning or evening adhkar and they open up: play, pause 
 
 ### Dock
 
-Drag a program, file, folder or link onto it to add it, and off it to remove it. Icons grow under the mouse. Background, blur, corners and the separator are up to you.
+Drag a program, file, folder or link onto it to add it, and off it to remove it, or to leave a shortcut where you drop it. Icons grow under the mouse while the row keeps still. Background, blur, corners and the separator are up to you, and *Move with the mouse* lets you drag the whole dock to any place on the screen.
 
 <p align="center"><img src="docs/readme/en/dock.webp" alt="The dock page of GlassBar" width="860"></p>
+
+### Control center
+
+Glass tiles in the place of Windows' quick settings, in the manner of iOS: Wi-Fi, Bluetooth, hotspot, airplane mode, do not disturb, the music that plays, brightness, sound, lock, screenshot and power. They open from the same place by the clock, or with Win + A. Pick the color, the blur and the size, and press Edit controls to move the tiles, change their width and height, or take them off, as on a phone.
+
+<p align="center"><img src="docs/readme/en/control.webp" alt="The control center with its tiles" width="420"></p>
+
+### Notchi
+
+A small black shape at the top of the screen that shows the time or the music, with two eyes that follow your pointer. Move the pointer to it and it opens: music, a Pomodoro timer, water, a shelf for copied texts and files, tasks, a calendar, prayer times, quick controls, reminders, the weather and your notifications. It also tells you when it is time to pray, even while do not disturb is on.
+
+<p align="center"><img src="docs/readme/en/notchi.webp" alt="Notchi, small and open on some of its pages" width="860"></p>
 
 ### Batteries
 
@@ -93,13 +105,14 @@ You can switch looking for updates off on the *Program* page.
 
 ## Privacy
 
-No account, no ads, and nothing about you is collected. GlassBar only goes online for what you use:
+No account, no ads, and nothing about you is collected. Texts you copy stay in Notchi's memory only, and notifications never leave your computer. GlassBar only goes online for what you use:
 
 | For | Goes to |
 |---|---|
 | New versions | github.com |
 | A file that fits your build of Windows | msdl.microsoft.com |
 | Prayer times, and finding your city | api.aladhan.com, geocoding-api.open-meteo.com |
+| The weather on Notchi's page | api.open-meteo.com |
 | Listening to verses and adhkar (kept afterwards) | cdn.islamic.network, everyayah.com, archive.org |
 | Corsair's iCUE file, only if you ask for it | corsairofficial.github.io |
 
@@ -128,13 +141,13 @@ To rebuild the DLLs too: `native/build.sh` with [llvm-mingw](https://github.com/
 
 | Folder | What is in it |
 |---|---|
-| `src` | The program (Rust and [Tauri](https://tauri.app)): engine, settings, updates, dock, batteries |
-| `ui` | Its window, and `ui/desk`, what is on the desktop |
+| `src` | The program (Rust and [Tauri](https://tauri.app)): engine, settings, updates, dock, control center, Notchi, batteries |
+| `ui` | Its window; `ui/desk`, `ui/control` and `ui/notch` are the desktop, the control center and Notchi |
 | `native` | What runs inside Windows' own processes (C++) |
 | `installer` | The setup and the uninstaller |
 | `.github` | Tests and releases |
 
-**A new release:** `node .github/release.js version 1.2.0`, write what is new in `ui/news.json`, commit, then push a tag `v1.2.0`. GitHub tests it, builds it and publishes it, and every GlassBar finds it.
+**A new release:** `node .github/release.js version 1.3.0`, write what is new in `ui/news.json`, commit, then push a tag `v1.3.0`. GitHub tests it, builds it and publishes it, and every GlassBar finds it.
 
 ## Credits
 
@@ -152,6 +165,7 @@ GlassBar stands on the work of these people. Thank you.
 | [Martin Storsjö](https://github.com/mstorsjo) | [llvm-mingw](https://github.com/mstorsjo/llvm-mingw), which builds the modules |
 | [Winstep Nexus](https://www.winstep.net/nexus.asp) | The idea of how a dock should feel. None of its code or pictures are in here |
 | [Omnibus-Type](https://github.com/Omnibus-Type/Archivo), [Amiri](https://github.com/aliftype/amiri), [Noto](https://github.com/notofonts/arabic), [SIL](https://software.sil.org/scheherazade/) | The fonts Archivo, Amiri Quran, Noto Naskh Arabic and Scheherazade New (OFL-1.1) |
+| Apple's iOS and Aya Notch | The ideas of the control center and of Notchi. None of their code or pictures are in here |
 | [RustyFiles](https://github.com/gelenmedya/rustyfiles) | The shape of this page |
 
 **The Quran, the adhkar and the prayers**
@@ -165,7 +179,7 @@ GlassBar stands on the work of these people. Thank you.
 | [Islamic Network](https://islamic.network) and [EveryAyah](https://everyayah.com) | The verses by 46 reciters |
 | [AlAdhan](https://aladhan.com) and [PrayTimes](https://praytimes.org) | Prayer times, and how they are calculated |
 | [Hisn al-Muslim](https://hisnmuslim.com) | The text of the adhkar |
-| [Open-Meteo](https://open-meteo.com) | Finding your city |
+| [Open-Meteo](https://open-meteo.com) | Finding your city, and the weather (CC BY 4.0) |
 
 <details>
 <summary><b>The makers of the ready-made themes</b></summary>

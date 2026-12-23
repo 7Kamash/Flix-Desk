@@ -100,10 +100,15 @@ function draw() {
   $('#dots').replaceChildren(...all.map(p => h('button', { className: p === page ? 'on' : '', title: t(p), ariaLabel: t(p), onclick: () => go(p) })));
   for (const id of ['before', 'after']) $('#' + id).hidden = all.length < 2;
 }
-/// Not while something is typed or held.
+/// Not while something is typed, and what is being pressed stays until it is
+/// let go: a new button in its place would never hear of the click.
+let pressed = false, late = false;
+function redraw() { if (pressed) late = true; else if (!typing) draw(); }
+addEventListener('pointerdown', () => { pressed = true; }, true);
+for (const end of ['pointerup', 'pointercancel']) addEventListener(end, () => setTimeout(() => { pressed = false; if (late) { late = false; redraw(); } }), true);
 function changed(name) {
   if (name === 'media') tip();
-  if (open && uses.includes(name) && !typing && !$('#page .slide:active')) draw();
+  if (open && uses.includes(name)) redraw();
 }
 function go(to) {
   const all = shown(), by = all.indexOf(to) - all.indexOf(page), box = $('#page');
@@ -159,7 +164,7 @@ function announce() {
 function second() {
   if (!C) return;
   timers(); reminders(); times(); announce(); tip();
-  if (open) { $('#hour').textContent = clock(Date.now()); live?.(); }
+  if (open) { $('#hour').textContent = clock(Date.now()); if (!pressed) live?.(); }
 }
 
 function apply(all) {

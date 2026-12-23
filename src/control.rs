@@ -32,8 +32,9 @@ const LAID: u32 = WM_APP + 5;
 const FRONT: u32 = WM_APP + 6;
 /// How long the tiles take to go, in milliseconds. The page knows it too.
 const GO: u64 = 130;
-/// The window's size at 100 %, with room for all the tiles.
-const SIZE: (f64, f64) = (424.0, 900.0);
+/// The window's width at 100 %. It is as high as the screen, for however many
+/// tiles there are, and only they are cut out of it.
+const WIDTH: f64 = 424.0;
 
 /// A tile in the page: x, y, width, height and the radius of its corners.
 #[derive(Deserialize, Clone, Copy)]
@@ -112,9 +113,25 @@ fn part(all: &Settings) -> (settings::Control, String, String) {
     (all.control.clone(), all.lang.clone(), all.accent.clone())
 }
 
-/// Opens it the way its button on the taskbar does.
-pub fn open() {
+/// Opens it the way its button on the taskbar does, or closes it.
+fn open_or_close() {
     crate::pc::open("ms-actioncenter:controlcenter/&showFooter=true");
+}
+
+pub fn open() {
+    unsafe { AllowSetForegroundWindow(ASFW_ANY) };
+    open_or_close();
+}
+
+/// Windows lets only the program in use hand the keyboard on; an empty
+/// movement of the mouse makes this one count as that.
+fn take_front(window: HWND) {
+    unsafe {
+        let mut nothing: INPUT = std::mem::zeroed();
+        nothing.r#type = INPUT_MOUSE;
+        SendInput(1, &nothing, std::mem::size_of::<INPUT>() as i32);
+        SetForegroundWindow(window);
+    }
 }
 
 // ================= Windows' own panel =================
@@ -204,6 +221,8 @@ struct Keeper {
     /// Windows' panel has the keyboard, or `check` looks if it will.
     front: bool,
     check: usize,
+    /// Who gets the keyboard back once Windows' panel had it for a moment.
+    back: HWND,
 }
 
 impl Keeper {
@@ -248,7 +267,7 @@ impl Keeper {
         let Some(screen) = all.iter().find(on).or_else(|| all.iter().find(|s| s.primary)).or(all.first()) else { return };
         let work = screen.work;
         let scale = self.shared.settings.lock().unwrap().0.scale as f64 / 100.0 * over::scale(screen);
-        let (w, h) = ((SIZE.0 * scale) as i32, ((SIZE.1 * scale) as i32).min(work.bottom - work.top));
+        let (w, h) = ((WIDTH * scale) as i32, work.bottom - work.top);
         self.side = if middle.is_some_and(|(x, _)| x < (work.left + work.right) / 2) { "left" } else { "right" };
         let left = if self.side == "left" { work.left } else { work.right - w };
         self.place = RECT { left, top: work.bottom - h, right: left + w, bottom: work.bottom };
@@ -268,6 +287,18 @@ impl Keeper {
         }
     }
 
+    /// Puts the window where it belongs, in the size that is chosen now.
+    fn seat(&mut self, theirs: HWND) {
+        self.corner(theirs);
+        let Some(hwnd) = self.window.as_ref().map(|w| w.1) else { return };
+        let r = self.place;
+        unsafe { SetWindowPos(hwnd, HWND_TOPMOST, r.left, r.top, r.right - r.left, r.bottom - r.top, SWP_NOACTIVATE | SWP_NOOWNERZORDER | SWP_SHOWWINDOW) };
+        if let Some(panes) = self.panes.as_ref().filter(|_| self.shared.open.load(Ordering::Relaxed)) {
+            panes.place(hwnd, r);
+        }
+        self.lay();
+    }
+
     fn open(&mut self, theirs: HWND) {
         // Without the page Windows' own panel stays.
         if !self.shared.ready.load(Ordering::Acquire) || self.window.is_none() {
@@ -275,23 +306,19 @@ impl Keeper {
         }
         veil(theirs);
         if self.shared.open.swap(true, Ordering::Relaxed) {
-            return;
+            return self.seat(theirs);
         }
         self.end_timer();
+        self.back = std::ptr::null_mut();
         self.front = unsafe { GetForegroundWindow() } == theirs;
-        self.check = unsafe { SetTimer(std::ptr::null_mut(), 0, 250, None) };
+        self.watch(120);
         self.shared.pc.look(WHO, true);
-        self.corner(theirs);
+        self.keys = unsafe { SetWindowsHookExW(WH_KEYBOARD_LL, Some(keys), GetModuleHandleW(std::ptr::null()), 0) };
+        self.seat(theirs);
         let Some(hwnd) = self.window.as_ref().map(|w| w.1) else { return };
-        let r = self.place;
-        unsafe {
-            SetWindowPos(hwnd, HWND_TOPMOST, r.left, r.top, r.right - r.left, r.bottom - r.top, SWP_NOACTIVATE | SWP_NOOWNERZORDER | SWP_SHOWWINDOW);
-            self.keys = SetWindowsHookExW(WH_KEYBOARD_LL, Some(keys), GetModuleHandleW(std::ptr::null()), 0);
-        }
-        self.lay();
         let _ = self.shared.app.emit_to(LABEL, "control-open", json!({ "open": true, "side": self.side }));
         if let Some(panes) = &self.panes {
-            panes.fade(true, hwnd, r, 160);
+            panes.fade(true, hwnd, self.place, 160);
         }
     }
 
@@ -310,14 +337,58 @@ impl Keeper {
         }
     }
 
-    /// Without the keyboard Windows' panel doesn't close when the person
-    /// clicks elsewhere. That can't be left there unseen.
+    fn watch(&mut self, ms: u32) {
+        unsafe {
+            if self.check != 0 {
+                KillTimer(std::ptr::null_mut(), self.check);
+            }
+            self.check = SetTimer(std::ptr::null_mut(), 0, ms, None);
+        }
+    }
+
+    /// Something else came to the front. A press on the tiles does that for a
+    /// moment too, and then the keyboard goes back to Windows' panel, which
+    /// would stay there unseen without it: it closes when it loses it.
     fn checked(&mut self) {
         unsafe { KillTimer(std::ptr::null_mut(), std::mem::take(&mut self.check)) };
         let theirs = theirs();
-        if self.shared.open.load(Ordering::Relaxed) && !self.front && unsafe { SetForegroundWindow(theirs) } == 0 {
-            self.close(false);
-            unveil(theirs);
+        let (there, front) = unsafe { (IsWindowVisible(theirs) != 0, GetForegroundWindow()) };
+        let own = self.window.as_ref().is_some_and(|w| w.1 == front);
+        match self.shared.open.load(Ordering::Relaxed) {
+            true if !there => {
+                self.close(false);
+                unveil(theirs);
+            }
+            _ if !there => self.back = std::ptr::null_mut(),
+            true if front == theirs => self.front = true,
+            false if front == theirs && !self.back.is_null() => {
+                take_front(self.back);
+                self.watch(400);
+            }
+            // It was only made clear, and is still in use.
+            false if front == theirs => self.open(theirs),
+            true if own || !self.front => {
+                take_front(theirs);
+                self.front = true;
+                self.watch(150);
+            }
+            true if front.is_null() => self.watch(60),
+            true => {
+                self.close(false);
+                self.watch(400);
+            }
+            // It was left without having closed, and the next press of its
+            // button would only do that. It closes when it loses the keyboard,
+            // so it gets it for a moment.
+            false if self.back.is_null() => {
+                self.back = if front.is_null() { unsafe { GetShellWindow() } } else { front };
+                take_front(theirs);
+                self.watch(60);
+            }
+            false => {
+                self.back = std::ptr::null_mut();
+                open_or_close();
+            }
         }
     }
 
@@ -347,21 +418,24 @@ fn run(shared: Arc<Shared>) {
         PeekMessageW(&mut message, std::ptr::null_mut(), WM_USER, WM_USER, PM_NOREMOVE);
         shared.thread.store(GetCurrentThreadId(), Ordering::Release);
         PAGE.set(Some(Box::leak(Box::new(shared.app.clone()))));
-        let mut keeper = Keeper { shared, window: None, panes: None, hooks: Vec::new(), keys: std::ptr::null_mut(), place: RECT { left: 0, top: 0, right: 0, bottom: 0 }, side: "right", timer: 0, front: false, check: 0 };
+        let mut keeper = Keeper { shared, window: None, panes: None, hooks: Vec::new(), keys: std::ptr::null_mut(), place: RECT { left: 0, top: 0, right: 0, bottom: 0 }, side: "right", timer: 0, front: false, check: 0, back: std::ptr::null_mut() };
         keeper.update();
         while GetMessageW(&mut message, std::ptr::null_mut(), 0, 0) > 0 {
             match message.message {
                 CHANGED if message.hwnd.is_null() => {
                     keeper.update();
-                    keeper.lay();
+                    if keeper.window.is_some() {
+                        keeper.seat(theirs());
+                    }
                 }
                 OPENED if message.hwnd.is_null() => keeper.open(message.wParam as HWND),
                 CLOSED if message.hwnd.is_null() => {
                     keeper.close(false);
                     unveil(message.wParam as HWND);
                 }
-                FRONT if message.hwnd.is_null() => keeper.front = true,
-                LEFT if message.hwnd.is_null() && keeper.front => keeper.close(false),
+                // It may have been refused the keyboard all the same.
+                FRONT if message.hwnd.is_null() => keeper.front |= GetForegroundWindow() == message.wParam as HWND,
+                LEFT if message.hwnd.is_null() && keeper.shared.open.load(Ordering::Relaxed) && keeper.front => keeper.checked(),
                 LEFT if message.hwnd.is_null() => {}
                 WM_TIMER if message.wParam == keeper.check && message.hwnd.is_null() => keeper.checked(),
                 LAID if message.hwnd.is_null() => keeper.lay(),

@@ -123,7 +123,7 @@ const ICON = {
   notify: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.500 2h-15zM10 20.500h4"/>',
   settingsApp: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
   explorer: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2.500h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
-  program: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
+  program: '<circle cx="12" cy="12" r="3.200"/><path d="M12 3v2.600M12 18.400V21M3 12h2.600M18.400 12H21M5.600 5.600l1.900 1.900M16.500 16.500l1.900 1.900M18.400 5.600l-1.900 1.900M7.500 16.500l-1.900 1.900"/><circle cx="12" cy="12" r="6.400"/>',
   battery: '<rect x="2.500" y="7.500" width="16.500" height="9" rx="2.500"/><path d="M21.500 10.800v2.400M6 10.500v3M9.200 10.500v3M12.400 10.500v3"/>',
   mouse: '<rect x="6.500" y="3" width="11" height="18" rx="5.500"/><path d="M6.500 10h11M12 3v7"/>',
   keyboard: '<rect x="2.500" y="6.500" width="19" height="11" rx="2.500"/><path d="M6 10h.01M9 10h.01M12 10h.01M15 10h.01M18 10h.01M8 14h8"/>',
@@ -134,6 +134,7 @@ const ICON = {
 };
 Object.assign(T.ar, DESK_TEXT.ar); Object.assign(T.en, DESK_TEXT.en); Object.assign(ICON, DESK_ICON);
 Object.assign(T.ar, UPDATE_TEXT.ar); Object.assign(T.en, UPDATE_TEXT.en); Object.assign(ICON, UPDATE_ICON);
+Object.assign(T.ar, ABOUT_TEXT.ar); Object.assign(T.en, ABOUT_TEXT.en); Object.assign(ICON, ABOUT_ICON);
 Object.assign(T.ar, CONTROL_TEXT.ar); Object.assign(T.en, CONTROL_TEXT.en); Object.assign(ICON, CONTROL_ICON);
 Object.assign(T.ar, NOTCH_TEXT.ar); Object.assign(T.en, NOTCH_TEXT.en); Object.assign(ICON, NOTCH_ICON);
 Object.assign(T.ar, DOCK_TEXT.ar); Object.assign(T.en, DOCK_TEXT.en); Object.assign(ICON, DOCK_ICON);
@@ -150,7 +151,7 @@ const THEMES = {
     ['OLED_variant_SystemAscent', 'OLED (System Ascent)']],
 };
 const LAYOUTS = ['', 'default', 'forceNewLayout', 'newLayoutSideBySide', 'disableNewLayoutKeepPhoneLink', 'legacyClassicLayout'];
-const PAGES = ['home', 'taskbar', 'start', 'notify', 'settingsApp', 'explorer', 'battery', 'desk', 'dock', 'control', 'notch', 'program'];
+const PAGES = ['home', 'taskbar', 'start', 'notify', 'settingsApp', 'explorer', 'battery', 'desk', 'dock', 'control', 'notch', 'program', 'about'];
 const ACCENTS = ['orange', 'blue', 'yellow', 'green', 'purple'];
 const DEVICES = ['mouse', 'keyboard', 'headset', 'controller', 'other'];
 const FONTS = ['Tahoma', 'Segoe UI Semibold', 'Segoe UI', 'Segoe UI Variable Display', 'Arial', 'Consolas'];
@@ -356,11 +357,11 @@ const build = {
           btn('backup.load', () => invoke('import').then(async ok => { if (ok) { await load(); render(); toast(t('backup.loaded')); } }).catch(fail))),
         act('all', sure('reset', () => { S = { ...copy(D), lang: S.lang, updates: S.updates, seen: S.seen, desk: { ...copy(D.desk), place: S.desk.place } }; changed(true); render(); toast(t('reset.done')); })),
         act('restart', btn('restart.do', () => { invoke('restart_explorer'); toast(t('restart.done')); })),
-        madeRow(),
         act('quit', btn('quit.do', () => invoke('stop'))),
         installed ? act('remove', btn('remove.do', () => invoke('uninstall').catch(fail), 'danger')) : ''),
     ];
   },
+  about: aboutPage,
 };
 
 const isRadius = s => /^\s*CornerRadius\s*=\s*\d+\s*$/.test(s);
@@ -508,6 +509,7 @@ function render() {
   document.querySelectorAll('[data-t]').forEach(el => el.textContent = t(el.dataset.t));
   $('#nav').replaceChildren(...PAGES.map(p => h('button', { className: 'nav', value: p, onclick: () => show(p), html: icon(p) + `<span>${t(p)}</span>` })));
   home();
+  $('#by').title = t('about.by');
   for (const [id, f] of Object.entries(build)) $('#' + id).replaceChildren(...f().filter(Boolean));
   live();
   updateBar();
@@ -533,6 +535,7 @@ async function poll() {
 
 $('#close').onclick = () => win.close();
 $('#min').onclick = () => win.minimize();
+$('#by').onclick = () => show('about');
 $('#hero').addEventListener('pointermove', e => { const r = e.currentTarget.getBoundingClientRect(); e.currentTarget.style.setProperty('--gx', e.clientX - r.left + 'px'); e.currentTarget.style.setProperty('--gy', e.clientY - r.top + 'px'); });
 document.addEventListener('contextmenu', e => { if (!e.target.matches('input, textarea')) e.preventDefault(); });
 

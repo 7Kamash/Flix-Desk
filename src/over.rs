@@ -179,7 +179,7 @@ impl Panes {
     /// lies below.
     pub fn fade(&self, on: bool, over: HWND, place: RECT, ms: u64) {
         if on {
-            unsafe { SetWindowPos(self.window, over, place.left, place.top, place.right - place.left, place.bottom - place.top, SWP_NOACTIVATE | SWP_NOOWNERZORDER | SWP_SHOWWINDOW) };
+            self.place(over, place);
         }
         let go = || -> Result<()> {
             let to = if on { 1.0 } else { 0.0 };
@@ -189,6 +189,10 @@ impl Panes {
             self.root.StartAnimation(&"Opacity".into(), &way)
         };
         let _ = go();
+    }
+
+    pub fn place(&self, over: HWND, place: RECT) {
+        unsafe { SetWindowPos(self.window, over, place.left, place.top, place.right - place.left, place.bottom - place.top, SWP_NOACTIVATE | SWP_NOOWNERZORDER | SWP_SHOWWINDOW) };
     }
 
     pub fn hide(&self) {

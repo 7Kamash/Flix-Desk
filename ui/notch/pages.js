@@ -162,12 +162,12 @@ async function weather() {
     Object.assign(W, { now: current, hourly, daily });
   } catch {}
   W.busy = false;
-  if (page === 'weather') draw();
+  if (page === 'weather') redraw();
 }
 
 // ================= the shelf =================
 const SHELF = { side: 'texts', texts: [], files: [] };
-function keep(kind, list) { SHELF[kind] = [...new Set([...list, ...SHELF[kind]])].slice(0, 30); if (page === 'shelf') draw(); }
+function keep(kind, list) { SHELF[kind] = [...new Set([...list, ...SHELF[kind]])].slice(0, 30); if (page === 'shelf') redraw(); }
 
 // ================= typing =================
 let typing = false;
@@ -189,7 +189,7 @@ let notes = null, notesAt = 0;
 async function readNotes(ask = false) {
   notesAt = Date.now();
   const got = await invoke('notes_list', { ask }).catch(() => null);
-  if (got && JSON.stringify(got) !== JSON.stringify(notes)) { notes = got; if (page === 'notes') draw(); }
+  if (got && JSON.stringify(got) !== JSON.stringify(notes)) { notes = got; if (page === 'notes') redraw(); }
 }
 
 const PAGES = {
@@ -202,7 +202,7 @@ const PAGES = {
     return [
       col('card grow', row('', art('mini'), col('grow', h('b', { className: 'cut', dir: 'auto', textContent: m?.title || t('music') }), soft(m ? m.artist || m.app : t('idle'))).also(el => el.style.gap = '.1rem')), h('div', { style: 'margin-top:auto' }, keys())),
       col('grow', col('card grow mid2', big, next).also(el => el.style.gap = '.6rem'),
-        row('', round('settings', t('settings'), () => { close(); invoke('open_settings', { page: 'notch' }); }), round('quiet', t('quiet'), () => flip('quiet'), now('quiet')?.on ? 'on' : ''), round('lock', t('lock'), () => send('lock')), round('capture', t('capture'), () => { close(); send('capture'); }), open('timer', 'timer') ?? open('tasks', 'tasks')).also(el => el.style.justifyContent = 'space-between')),
+        row('', round('settings', t('settings'), () => { close(); invoke('open_settings', { page: 'notch' }); }), round('quiet', t('quiet'), () => flip('quiet'), now('quiet')?.on ? 'on' : ''), round('lock', t('lock'), () => send('lock')), round('capture', t('capture'), () => { close(); send('capture'); }), open('timer', 'timer') ?? open('tasks', 'tasks')).also(el => el.style.cssText = 'justify-content:space-between;gap:.3rem')),
     ];
   },
   music() {
@@ -312,7 +312,7 @@ const PAGES = {
     const six = (n, f) => h('div', { className: 'six' }, ...Array.from({ length: 6 }, (_, k) => f(n + k)));
     return [col('card mid2', icon(sky(c.weather_code, c.is_day)).also(el => el.style.cssText = 'width:4rem;height:4rem'), h('span', { className: 'huge', dir: 'ltr', textContent: deg(c.temperature_2m) }), soft(en() ? p.en : p.ar)).also(el => { el.style.width = '12rem'; el.style.gap = '.5rem'; }),
       col('grow', row('', soft(t('feels', { t: deg(c.apparent_temperature) })), soft(`${t('humid')} ${c.relative_humidity_2m}%`), soft(`${t('wind')} ${Math.round(c.wind_speed_10m)} km/h`)).also(el => el.style.gap = '1.4rem'),
-        six(i, k => h('div', {}, h('span', { className: 'soft', textContent: fmt(W.hourly.time[k] * 1000, { hour: 'numeric', hour12: !A.hour24 }) }), icon(sky(W.hourly.weather_code[k], W.hourly.is_day[k])), h('b', { dir: 'ltr', textContent: deg(W.hourly.temperature_2m[k]) }))),
+        six(i, k => h('div', {}, h('span', { className: 'soft', textContent: fmt(W.hourly.time[k] * 1000, { hour: 'numeric', hour12: !A.hour24, timeZone: p.tz }) }), icon(sky(W.hourly.weather_code[k], W.hourly.is_day[k])), h('b', { dir: 'ltr', textContent: deg(W.hourly.temperature_2m[k]) }))),
         six(0, k => h('div', {}, h('span', { className: 'soft', textContent: k ? fmt(W.daily.time[k] * 1000 + 12 * 60 * MIN, { weekday: 'short' }) : t('today') }), h('span', { dir: 'ltr', textContent: `${deg(W.daily.temperature_2m_max[k])} ${deg(W.daily.temperature_2m_min[k])}` })))).also(el => el.style.justifyContent = 'space-between')];
   },
   notes() {

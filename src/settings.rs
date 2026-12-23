@@ -65,6 +65,16 @@ pub struct Control {
     pub scale: u32,
     /// The controls that the person took off.
     pub hidden: Vec<String>,
+    /// Their order and size, when the person changed them.
+    pub tiles: Vec<Tile>,
+}
+
+/// How many places a control takes, in a row of four and below each other.
+#[derive(Serialize, Deserialize, Clone, PartialEq)]
+pub struct Tile {
+    pub name: String,
+    pub w: u32,
+    pub h: u32,
 }
 
 /// `#RRGGBB`, or what it says instead.

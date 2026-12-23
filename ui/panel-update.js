@@ -8,7 +8,6 @@ const UPDATE_TEXT = {
     updates: 'التحديث التلقائي', 'updates.note': 'بيشوف لحاله إذا في نسخة جديدة. ما بينزل شي قبل ما تضغط إنت',
     check: 'نسخة البرنامج', 'check.do': 'شوف إذا في جديد', 'check.wait': 'عم يشوف…', 'check.none': 'عندك آخر نسخة', 'check.fail': 'ما قدر يوصل لصفحة التحديث. تأكد من الإنترنت',
     'check.back': v => `النسخة \u200e${v}\u200e ما اشتغلت على جهازك، فرجعت نسختك القديمة مع إعداداتها`,
-    made: 'من شو معمول GlassBar', 'made.note': 'كل المشاريع والناس اللي اعتمد عليهم', 'made.do': 'افتح الصفحة',
     'news.title': 'شو الجديد', 'news.version': v => `النسخة \u200e${v}\u200e`, 'news.ok': 'تمام، يلا',
   },
   en: {
@@ -18,7 +17,6 @@ const UPDATE_TEXT = {
     updates: 'Look for updates', 'updates.note': 'Tells you about new versions. Nothing is downloaded before you press the button',
     check: 'Version', 'check.do': 'Look for a new one', 'check.wait': 'Looking…', 'check.none': 'You have the latest version', 'check.fail': "Couldn't reach the update page. Check your internet",
     'check.back': v => `Version ${v} didn't start on this computer, so your old one came back with its settings`,
-    made: 'What GlassBar is made of', 'made.note': 'All the projects and people it builds on', 'made.do': 'Open the page',
     'news.title': "What's new", 'news.version': v => `Version ${v}`, 'news.ok': 'Got it',
   },
 };
@@ -83,11 +81,10 @@ function updateRows() {
     row(t('updates'), t('updates.note'), toggle(() => S.updates, v => S.updates = v, t('updates'))),
   ];
 }
-const madeRow = () => row(t('made'), t('made.note'), h('button', { className: 'ghost', textContent: t('made.do'), onclick: () => invoke('project_page') }));
 
-/// Once after each update.
-async function news() {
-  if (S.seen === up.mine || $('.news')) return;
+/// Once after each update, and when it is asked for.
+async function news(asked) {
+  if ((S.seen === up.mine && !asked) || $('.news')) return;
   const all = await fetch('news.json').then(r => r.json()).catch(() => ({}));
   const list = all[up.mine]?.[S.lang === 'en' ? 'en' : 'ar'];
   const read = () => { S.seen = up.mine; changed(true); };

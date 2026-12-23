@@ -705,7 +705,8 @@
     "panel": true,
     "cover": 34,
     "scale": 100,
-    "hidden": []
+    "hidden": [],
+    "tiles": []
   },
   "notch": {
     "on": false,

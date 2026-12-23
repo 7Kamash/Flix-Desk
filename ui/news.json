@@ -1,4 +1,20 @@
 {
+  "1.3.0": {
+    "ar": [
+      ["control", "لوحة تحكم زجاجية", "بدل الإعدادات السريعة تبع ويندوز: Wi-Fi وبلوتوث وموسيقى وسطوع وصوت وغيرهم، بخلفية مضببة ولون من عندك. وبتحرّك أزرارها وبتكبّرها وبتصغّرها متل الجوال. شغّلها من صفحة لوحة التحكم."],
+      ["notch", "نوتشي", "شكل صغير فوق بنص الشاشة مع عينين بيلحقوا الماوس. بيفتح على الموسيقى والمؤقت والمهام والصلاة والطقس وإشعاراتك وغيرهم. شغّله من صفحة نوتشي."],
+      ["dock", "شريط الأيقونات بيتحرك", "زر «حرّكه بالماوس» بيخليك تسحب الشريط كله لأي مكان. وصار ثابت وما بيرجف لما تكبر الأيقونات."],
+      ["explorer", "وين بتروح الأيقونة", "لما تسحب أيقونة لبرّا الشريط: بتنحذف، أو بيطلع اختصارها مكان ما تركتها. أنت بتختار."],
+      ["clock", "وقت الصلاة", "نوتشي بيخبّرك لما يحين وقت الأذان، حتى لو «عدم الإزعاج» شغال."]
+    ],
+    "en": [
+      ["control", "A glass control center", "In the place of Windows' quick settings: Wi-Fi, Bluetooth, music, brightness, sound and more, on a blurred box in a color of your own. Move its tiles and change their size as on a phone. Switch it on on the Control center page."],
+      ["notch", "Notchi", "A small shape at the top of the screen with two eyes that follow your pointer. It opens on music, a timer, tasks, prayers, the weather, your notifications and more. Switch it on on the Notchi page."],
+      ["dock", "The dock can be moved", "Press Move with the mouse and drag the whole dock to any place. It also keeps still now while its icons grow."],
+      ["explorer", "Where an icon goes", "Drag an icon off the dock and it is removed, or its shortcut lands where you let go. You choose."],
+      ["clock", "Time to pray", "Notchi tells you when a prayer begins, even while do not disturb is on."]
+    ]
+  },
   "1.2.0": {
     "ar": [
       ["clock", "ساعة زجاجية من خلفيتك", "أرقام طويلة من زجاج، بتنزل لحد الجبال والشجر اللي بخلفيتك وبتوقف وراها. بتقرأ خلفيتك لحالها، وبتتغير لما تغيرها. صارت أول شكل بصفحة سطح المكتب."],
