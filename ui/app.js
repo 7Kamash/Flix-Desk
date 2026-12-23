@@ -459,6 +459,7 @@ function live() {
   });
   document.querySelectorAll('[data-retry]').forEach(el => el.hidden = !['paused', 'failed'].includes(states[el.dataset.retry]));
   batteries();
+  notchTaken();
   document.querySelectorAll('[data-mark]').forEach(el => el.classList.toggle('on', S.desk.on && S.desk[el.dataset.mark].on));
   const on = PARTS.filter(p => S[p[2]].on);
   $('#hero-lead').textContent = t(!on.length ? 'lead.off' : on.some(p => ['failed', 'conflict', 'paused'].includes(states[p[3]]) || states.symbolsError) ? 'lead.some' : 'lead.ok');
@@ -491,10 +492,14 @@ function show(id) {
   $('#' + id).scrollTop = 0;
 }
 
-/// "desk" is a page, "dock:5" is an icon of the dock.
+/// "desk" is a page, "dock:5" is an icon of the dock, "notch:music" is a tab.
 function go(to) {
   const [id, item] = to.split(':');
   if (!PAGES.includes(id)) return;
+  if (id === 'notch') {
+    if (notchTabs[item]) { notchTab = item; notchBody(); }
+    return show(id);
+  }
   if (item) {
     dockItem = +item;
     dockChanged(S.dock);
@@ -511,6 +516,7 @@ function render() {
   home();
   $('#by').title = t('about.by');
   for (const [id, f] of Object.entries(build)) $('#' + id).replaceChildren(...f().filter(Boolean));
+  notchBody();
   live();
   updateBar();
   show(page);
@@ -545,6 +551,8 @@ window.addEventListener('focus', async () => { if (await load()) render(); });
 window.__TAURI__.event.listen('desk', e => { if (S) S.desk.places = e.payload.desk.places; });
 // Changed in the control center itself.
 window.__TAURI__.event.listen('control', e => { if (!S || JSON.stringify(S.control) === JSON.stringify(e.payload.control)) return; S.control = e.payload.control; $('#control').replaceChildren(...build.control().filter(Boolean)); live(); });
+// The same for Notchi.
+window.__TAURI__.event.listen('notch-set', e => { if (!S || JSON.stringify(S.notch) === JSON.stringify(e.payload)) return; S.notch = e.payload; notchBody(); });
 window.__TAURI__.event.listen('dock', e => S && dockChanged(e.payload));
 // Files that are dragged over this window.
 window.__TAURI__.webview.getCurrentWebview().onDragDropEvent(({ payload: p }) => {

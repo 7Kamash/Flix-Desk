@@ -244,7 +244,7 @@ function tick() {
 // ================= the prayer times =================
 let table = null, tableOf = '';
 const place = () => C.place ?? PR.guess(), method = p => C.prayerMethod !== 'auto' && PR.METHODS[C.prayerMethod] ? C.prayerMethod : p.method;
-const today = (p, at = Date.now()) => PR.today(p, method(p), 'std', at, table);
+const today = (p, at = Date.now()) => PR.today(p, method(p), 'std', at, table, C.prayerTune);
 /// The official times from AlAdhan; until they are here, the ones worked out by prayer.js.
 async function times() {
   const p = place(), of = JSON.stringify([p, C.prayerMethod, C.prayerSource, new Date().toDateString()]);

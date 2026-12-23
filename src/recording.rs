@@ -42,6 +42,11 @@ pub fn part(dir: &Path, kind: &str, range: Option<&str>) -> Option<(Vec<u8>, u64
     piece(&dir.join("audio").join(format!("adhkar-{kind}.mp3")), &url, range, Duration::from_secs(40))
 }
 
+/// The same of a file that the person chose.
+pub fn own(file: &Path, range: Option<&str>) -> Option<(Vec<u8>, u64, u64)> {
+    file.is_file().then(|| piece(file, "", range, Duration::ZERO))?
+}
+
 fn piece(file: &Path, url: &str, range: Option<&str>, patience: Duration) -> Option<(Vec<u8>, u64, u64)> {
     let (from, to) = range.and_then(|r| r.strip_prefix("bytes=")?.split_once('-')).unwrap_or(("0", ""));
     let (from, to) = (from.parse::<u64>().ok()?, to.parse().unwrap_or(u64::MAX));

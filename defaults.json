@@ -601,6 +601,13 @@
     "prayerMethod": "auto",
     "prayerSource": "online",
     "prayerNotify": false,
+    "prayerTune": {
+      "fajr": 0,
+      "dhuhr": 0,
+      "asr": 0,
+      "maghrib": 0,
+      "isha": 0
+    },
     "place": null,
     "adhkar": true,
     "virtue": true,
@@ -715,6 +722,125 @@
     "scale": 100,
     "eyes": true,
     "tell": true,
-    "hidden": []
+    "hidden": [],
+    "order": [
+      "home",
+      "music",
+      "timer",
+      "water",
+      "shelf",
+      "tasks",
+      "calendar",
+      "prayers",
+      "control",
+      "remind",
+      "weather",
+      "notes"
+    ],
+    "look": {
+      "shape": "edge",
+      "color": "#000000",
+      "fill": 100,
+      "thick": 34,
+      "quick": false
+    },
+    "place": {
+      "x": 0.5,
+      "locked": false,
+      "last": false,
+      "stay": false,
+      "icons": false,
+      "full": "hide",
+      "thin": false,
+      "hello": true
+    },
+    "small": {
+      "left": "none",
+      "middle": "eyes",
+      "right": "none",
+      "music": true,
+      "timer": true,
+      "peek": 0
+    },
+    "notice": {
+      "seconds": 4,
+      "songs": true,
+      "sound": true,
+      "light": true,
+      "headset": true,
+      "net": true,
+      "power": true,
+      "caps": false,
+      "news": false,
+      "newsText": true,
+      "calm": false,
+      "ring": "bells",
+      "volume": 70
+    },
+    "music": {
+      "lyrics": false,
+      "line": false,
+      "shift": 0,
+      "pause": false
+    },
+    "timer": {
+      "focus": 25,
+      "short": 5,
+      "long": 15,
+      "rounds": 4,
+      "chain": false
+    },
+    "water": {
+      "goal": 2000,
+      "glass": 250,
+      "every": 0,
+      "from": 8,
+      "to": 23
+    },
+    "shelf": {
+      "texts": true,
+      "files": true,
+      "most": 30,
+      "keep": false
+    },
+    "tasks": {
+      "top": true,
+      "done": "stay"
+    },
+    "calendar": {
+      "week": "auto",
+      "hijri": true,
+      "shift": 0
+    },
+    "prayer": {
+      "view": "sky",
+      "before": 0,
+      "count": 10,
+      "sound": "none",
+      "file": "",
+      "volume": 80,
+      "pause": false
+    },
+    "control": {
+      "hidden": [
+        "hotspot",
+        "settings"
+      ]
+    },
+    "remind": {
+      "every": 30,
+      "again": true
+    },
+    "weather": {
+      "fahrenheit": false,
+      "wind": "km"
+    },
+    "keys": {
+      "open": "",
+      "stay": "",
+      "shelf": "",
+      "control": "",
+      "capture": ""
+    }
   }
 }

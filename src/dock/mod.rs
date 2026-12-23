@@ -8,6 +8,8 @@ mod open;
 mod out;
 mod window;
 
+pub use open::filled;
+
 use crate::process::wide;
 use crate::settings::{Dock as Look, DockItem, Settings};
 use std::collections::HashSet;

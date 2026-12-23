@@ -116,6 +116,7 @@ fn status(app: tauri::State<App>) -> Value {
         "dock": app.dock.status(),
         "control": app.control.status(),
         "notch": app.notch.status(),
+        "notchKeys": app.notch.taken(),
         "devices": devices,
         "icue": icue,
         "symbolsError": s.symbols_error,
@@ -258,6 +259,37 @@ fn notch_load(app: tauri::State<App>) -> Value {
 #[tauri::command]
 fn notch_shape(app: tauri::State<App>, shape: [f64; 4], open: bool) {
     app.notch.shape(shape, open);
+}
+
+/// What was changed in Notchi itself.
+#[tauri::command]
+fn notch_set(app: AppHandle, patch: Value) -> Result<(), String> {
+    let mut all = serde_json::to_value(app.state::<App>().settings()).map_err(|e| e.to_string())?;
+    settings::merge(&mut all["notch"], patch);
+    let new = Settings::from_value(all)?;
+    let notch = new.notch.clone();
+    change(&app, new)?;
+    let _ = app.emit_to("main", "notch-set", notch);
+    Ok(())
+}
+
+/// It follows the pointer along the edge until the button is let go.
+#[tauri::command]
+fn notch_drag(app: tauri::State<App>) {
+    app.notch.drag();
+}
+
+/// Opens it on one of its pages.
+#[tauri::command]
+fn notch_open(app: AppHandle, page: String) {
+    let _ = app.emit_to("notch", "notch-key", page);
+}
+
+/// A sound file of the person's own, chosen in Windows' dialog.
+#[tauri::command]
+async fn choose_sound(app: AppHandle) -> Option<String> {
+    let path = app.dialog().file().add_filter("", &["mp3", "m4a", "ogg", "opus", "wav", "flac", "aac"]).blocking_pick_file()?;
+    Some(path.into_path().ok()?.to_string_lossy().into_owned())
 }
 
 #[tauri::command]
@@ -591,7 +623,7 @@ fn main() {
             get_icue, icue_page, desk_load, desk_keep, desk_region, desk_arrange, desk_move, desk_notify, recite, copy_text, open_verse, open_settings,
             dock_picture, dock_choose, dock_item, dock_icon, dock_reset,
             control_load, control_lay, control_set, control_open, pc_do,
-            notch_load, notch_shape, notch_typing, notch_file, notes_list, notes_remove
+            notch_load, notch_shape, notch_set, notch_drag, notch_open, choose_sound, notch_typing, notch_file, notes_list, notes_remove
         ])
         // The cover of the music that plays.
         .register_uri_scheme_protocol("pc", |context, _| {
@@ -610,12 +642,15 @@ fn main() {
             });
         })
         // The recorded adhkar, piece by piece as the player asks.
-        .register_asynchronous_uri_scheme_protocol("sound", |_, request, responder| {
+        .register_asynchronous_uri_scheme_protocol("sound", |context, request, responder| {
+            let app = context.app_handle().clone();
             std::thread::spawn(move || {
                 let kind = request.uri().path().trim_start_matches('/').to_owned();
                 let range = request.headers().get("range").and_then(|r| r.to_str().ok());
+                // The person's own sound for the prayers.
+                let own = (kind == "own").then(|| app.try_state::<App>().map(|a| a.settings().notch.word("prayer", "file").to_owned())).flatten();
                 let answer = tauri::http::Response::builder().header("content-type", "audio/mpeg").header("accept-ranges", "bytes");
-                responder.respond(match recording::part(&setup::dir(), &kind, range) {
+                responder.respond(match own.map_or_else(|| recording::part(&setup::dir(), &kind, range), |file| recording::own(file.as_ref(), range)) {
                     Some((bytes, from, size)) => answer.status(206).header("content-range", format!("bytes {from}-{}/{size}", from + bytes.len() as u64 - 1)).body(bytes),
                     None => answer.status(404).body(Vec::new()),
                 }.unwrap());

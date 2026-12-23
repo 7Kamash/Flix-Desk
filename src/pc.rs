@@ -8,7 +8,7 @@ use std::sync::mpsc::{channel, Receiver, RecvTimeoutError, Sender};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 use tauri::{AppHandle, Emitter};
-use windows::core::{GUID, PCWSTR, PWSTR};
+use windows::core::{implement, GUID, PCWSTR, PWSTR};
 use windows::Devices::Bluetooth::{BluetoothConnectionStatus, BluetoothDevice, BluetoothLEDevice};
 use windows::Devices::Enumeration::DeviceInformation;
 use windows::Devices::Radios::{Radio, RadioKind, RadioState};
@@ -19,17 +19,20 @@ use windows::Media::Control::{
 use windows::Networking::Connectivity::{NetworkConnectivityLevel, NetworkInformation};
 use windows::Networking::NetworkOperators::{NetworkOperatorTetheringManager as Hotspot, TetheringOperationalState};
 use windows::Storage::Streams::{DataReader, IRandomAccessStreamReference};
-use windows::Win32::Media::Audio::Endpoints::IAudioEndpointVolume;
-use windows::Win32::Media::Audio::{eMultimedia, eRender, IMMDeviceEnumerator, MMDeviceEnumerator};
-use windows::Win32::System::Com::{CoCreateInstance, CoTaskMemFree, CLSCTX_ALL, CLSCTX_INPROC_SERVER, CLSCTX_LOCAL_SERVER};
+use windows::Win32::Foundation::PROPERTYKEY;
+use windows::Win32::Media::Audio::Endpoints::{IAudioEndpointVolume, IAudioEndpointVolumeCallback, IAudioEndpointVolumeCallback_Impl};
+use windows::Win32::Media::Audio::{eMultimedia, eRender, IMMDevice, IMMDeviceEnumerator, MMDeviceEnumerator, AUDIO_VOLUME_NOTIFICATION_DATA};
+use windows::Win32::System::Com::{CoCreateInstance, CoTaskMemFree, CLSCTX_ALL, CLSCTX_INPROC_SERVER, CLSCTX_LOCAL_SERVER, STGM_READ};
 use windows_sys::Win32::Devices::Display::{DestroyPhysicalMonitors, GetMonitorBrightness, GetNumberOfPhysicalMonitorsFromHMONITOR, GetPhysicalMonitorsFromHMONITOR, SetMonitorBrightness, PHYSICAL_MONITOR};
-use windows_sys::Win32::Foundation::{CloseHandle, HANDLE, INVALID_HANDLE_VALUE, LPARAM, RECT};
+use windows_sys::Win32::Foundation::{CloseHandle, FILETIME, HANDLE, INVALID_HANDLE_VALUE, LPARAM, RECT};
 use windows_sys::Win32::Graphics::Gdi::{EnumDisplayMonitors, HDC, HMONITOR};
 use windows_sys::Win32::Storage::FileSystem::{CreateFileW, OPEN_EXISTING};
 use windows_sys::Win32::System::Com::{CoInitializeEx, COINIT_MULTITHREADED};
 use windows_sys::Win32::System::IO::DeviceIoControl;
-use windows_sys::Win32::System::Power::SetSuspendState;
+use windows_sys::Win32::System::Power::{GetSystemPowerStatus, SetSuspendState, SYSTEM_POWER_STATUS};
 use windows_sys::Win32::System::Shutdown::LockWorkStation;
+use windows_sys::Win32::System::SystemInformation::{GlobalMemoryStatusEx, MEMORYSTATUSEX};
+use windows_sys::Win32::System::Threading::GetSystemTimes;
 use windows_sys::Win32::UI::Shell::ShellExecuteW;
 use windows_sys::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
 
@@ -62,10 +65,22 @@ enum Todo {
     Look(u8, bool),
     /// The music is followed all the time.
     Follow(bool),
+    /// What is followed besides, as the numbers below.
+    Watch(u8),
     /// A player said that something is new.
     Media,
+    /// The sound is louder, softer or muted.
+    Sound,
     Do(String, Value),
 }
+
+/// What someone wants to hear of without looking.
+pub const SOUND: u8 = 1;
+pub const OUTPUT: u8 = 2;
+pub const NET: u8 = 4;
+pub const POWER: u8 = 8;
+pub const LOAD: u8 = 16;
+pub const LIGHT: u8 = 32;
 
 struct Shared {
     app: AppHandle,
@@ -105,6 +120,10 @@ impl Pc {
         let _ = self.todo.send(Todo::Follow(on));
     }
 
+    pub fn watch(&self, what: u8) {
+        let _ = self.todo.send(Todo::Watch(what));
+    }
+
     pub fn act(&self, what: String, value: Value) {
         let _ = self.todo.send(Todo::Do(what, value));
     }
@@ -122,10 +141,77 @@ impl Shared {
 }
 
 // ================= the sound =================
-fn endpoint() -> windows::core::Result<IAudioEndpointVolume> {
+fn speaker() -> windows::core::Result<IMMDevice> {
     unsafe {
         let all: IMMDeviceEnumerator = CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL)?;
-        all.GetDefaultAudioEndpoint(eRender, eMultimedia)?.Activate(CLSCTX_ALL, None)
+        all.GetDefaultAudioEndpoint(eRender, eMultimedia)
+    }
+}
+
+fn endpoint() -> windows::core::Result<IAudioEndpointVolume> {
+    unsafe { speaker()?.Activate(CLSCTX_ALL, None) }
+}
+
+#[implement(IAudioEndpointVolumeCallback)]
+struct Heard(Sender<Todo>);
+
+impl IAudioEndpointVolumeCallback_Impl for Heard_Impl {
+    fn OnNotify(&self, _: *mut AUDIO_VOLUME_NOTIFICATION_DATA) -> windows::core::Result<()> {
+        let _ = self.0.send(Todo::Sound);
+        Ok(())
+    }
+}
+
+/// Where the sound comes out, and who tells when it changes.
+#[derive(Default)]
+struct Output {
+    id: String,
+    heard: Option<(IAudioEndpointVolume, IAudioEndpointVolumeCallback)>,
+}
+
+impl Output {
+    /// Looks whether it is another one now, and listens to that.
+    fn follow(&mut self, shared: &Shared, todo: &Sender<Todo>) {
+        let read = || -> windows::core::Result<(String, IMMDevice)> {
+            let device = speaker()?;
+            unsafe {
+                let id = device.GetId()?;
+                let text = id.to_string().unwrap_or_default();
+                CoTaskMemFree(Some(id.0 as _));
+                Ok((text, device))
+            }
+        };
+        let Ok((id, device)) = read() else {
+            self.end();
+            return shared.tell("output", Value::Null);
+        };
+        if id == self.id {
+            return;
+        }
+        self.end();
+        self.id = id;
+        let listen = || -> windows::core::Result<_> {
+            let volume: IAudioEndpointVolume = unsafe { device.Activate(CLSCTX_ALL, None)? };
+            let ear: IAudioEndpointVolumeCallback = Heard(todo.clone()).into();
+            unsafe { volume.RegisterControlChangeNotify(&ear)? };
+            Ok((volume, ear))
+        };
+        self.heard = listen().ok();
+        // Its name, and its form: headphones are 3, a headset is 5.
+        let about = |group: u128, number: u32| unsafe { device.OpenPropertyStore(STGM_READ)?.GetValue(&PROPERTYKEY { fmtid: GUID::from_u128(group), pid: number }) };
+        let name = about(0xa45c254e_df1c_4efd_8020_67d146a850e0, 14).map(|v| v.to_string()).unwrap_or_default();
+        let form = about(0x1da5d803_d492_4edd_8c23_e0c0ffee7f0e, 0).and_then(|v| u32::try_from(&v)).unwrap_or(0);
+        // "Headset (Arctis 7)" is the Arctis 7.
+        let short = name.split_once('(').map(|(_, n)| n.trim_end_matches(')').trim()).filter(|n| !n.is_empty()).unwrap_or(&name);
+        shared.tell("output", json!({ "name": short, "head": form == 3 || form == 5 }));
+        shared.tell("sound", sound());
+    }
+
+    fn end(&mut self) {
+        if let Some((volume, ear)) = self.heard.take() {
+            let _ = unsafe { volume.UnregisterControlChangeNotify(&ear) };
+        }
+        self.id.clear();
     }
 }
 
@@ -243,6 +329,7 @@ impl Media {
             "next" => s.TrySkipNextAsync(),
             "prev" => s.TrySkipPreviousAsync(),
             "seek" => s.TryChangePlaybackPositionAsync(value.as_i64().unwrap_or(0) * 10_000),
+            "pause" => s.TryPauseAsync(),
             _ => s.TryTogglePlayPauseAsync(),
         }
         .and_then(|a| a.join());
@@ -321,6 +408,39 @@ fn airplane() -> Value {
         Ok(()) => json!({ "on": on == 0 }),
         Err(_) => Value::Null,
     }
+}
+
+/// Whether there is a way into the internet, and through which network.
+fn net() -> Value {
+    let Some(p) = NetworkInformation::GetInternetConnectionProfile().ok() else { return json!({ "on": false }) };
+    let on = p.GetNetworkConnectivityLevel().is_ok_and(|l| l == NetworkConnectivityLevel::InternetAccess);
+    json!({ "on": on, "name": p.ProfileName().ok().filter(|_| on).map(|n| n.to_string()) })
+}
+
+/// The battery of a laptop.
+fn power() -> Value {
+    let mut p: SYSTEM_POWER_STATUS = unsafe { std::mem::zeroed() };
+    // 128 is no battery, 255 is not known.
+    if unsafe { GetSystemPowerStatus(&mut p) } == 0 || p.BatteryFlag & 128 != 0 || p.BatteryLifePercent > 100 {
+        return Value::Null;
+    }
+    json!({ "percent": p.BatteryLifePercent, "charging": p.ACLineStatus == 1 })
+}
+
+/// How busy the processor was since the last look, and how full the memory is.
+fn load(before: &mut (u64, u64)) -> Value {
+    let whole = |t: FILETIME| (t.dwHighDateTime as u64) << 32 | t.dwLowDateTime as u64;
+    let mut memory = MEMORYSTATUSEX { dwLength: std::mem::size_of::<MEMORYSTATUSEX>() as u32, ..unsafe { std::mem::zeroed() } };
+    let (mut idle, mut kernel, mut user) = unsafe { std::mem::zeroed() };
+    unsafe {
+        GetSystemTimes(&mut idle, &mut kernel, &mut user);
+        GlobalMemoryStatusEx(&mut memory);
+    }
+    // The kernel's time counts the idle time too.
+    let now = (whole(idle), whole(kernel) + whole(user));
+    let (rest, all) = (now.0 - before.0, (now.1 - before.1).max(1));
+    let first = std::mem::replace(before, now) == (0, 0);
+    json!({ "cpu": if first { 0 } else { 100 - (rest * 100 / all).min(100) }, "ram": memory.dwMemoryLoad })
 }
 
 // ================= do not disturb =================
@@ -495,10 +615,12 @@ fn run(shared: Arc<Shared>, list: Receiver<Todo>, todo: Sender<Todo>) {
     unsafe { CoInitializeEx(std::ptr::null(), COINIT_MULTITHREADED as u32) };
     let lamp = lamp(shared.clone());
     let (mut media, mut looking, mut following) = (Media::default(), 0u8, false);
+    let (mut watching, mut output, mut busy, mut turn) = (0u8, Output::default(), (0, 0), 0u32);
     // Asking Windows about these takes longer.
     let mut slow = Instant::now();
+    let mut watched = Instant::now();
     loop {
-        let wait = if looking != 0 { Duration::from_millis(600) } else { Duration::from_secs(3600) };
+        let wait = if looking != 0 { Duration::from_millis(600) } else if watching != 0 { Duration::from_secs(1) } else { Duration::from_secs(3600) };
         let first = match list.recv_timeout(wait) {
             Ok(todo) => Some(todo),
             Err(RecvTimeoutError::Timeout) => None,
@@ -510,7 +632,7 @@ fn run(shared: Arc<Shared>, list: Receiver<Todo>, todo: Sender<Todo>) {
         all.reverse();
         all.retain(|t| !matches!(t, Todo::Do(what, _) if what == "sound" && std::mem::replace(&mut seen, true)));
         all.reverse();
-        let (mut music, mut radios) = (false, false);
+        let (mut music, mut radios, mut heard) = (false, false, false);
         for todo in all {
             match todo {
                 Todo::Look(who, on) => {
@@ -524,13 +646,21 @@ fn run(shared: Arc<Shared>, list: Receiver<Todo>, todo: Sender<Todo>) {
                     following = on;
                     music |= on;
                 }
+                Todo::Watch(what) => {
+                    if what & (SOUND | OUTPUT) == 0 {
+                        output.end();
+                    }
+                    (watching, turn) = (what, 0);
+                }
                 Todo::Media => music = true,
+                // Many of them come from one turn of the wheel.
+                Todo::Sound => heard = true,
                 Todo::Do(what, value) => {
                     let on = value.as_bool().unwrap_or(false);
                     match what.as_str() {
                         "sound" | "mute" => drop(set_sound(&what, &value)),
                         "light" => drop(lamp.send(Some(value.as_i64().unwrap_or(50) as i32))),
-                        "play" | "next" | "prev" | "seek" => {
+                        "play" | "pause" | "next" | "prev" | "seek" => {
                             media.act(&what, &value);
                             music = true;
                         }
@@ -572,8 +702,31 @@ fn run(shared: Arc<Shared>, list: Receiver<Todo>, todo: Sender<Todo>) {
             }
         }
         let looking = looking != 0;
-        if looking {
+        if looking || heard {
             shared.tell("sound", sound());
+        }
+        if watching != 0 && (turn == 0 || watched.elapsed() >= Duration::from_millis(900)) {
+            watched = Instant::now();
+            let on = |what: u8, every: u32| watching & what != 0 && turn % every == 0;
+            if on(SOUND | OUTPUT, 1) {
+                output.follow(&shared, &todo);
+            }
+            if on(LIGHT, 1) {
+                // Only a laptop's own panel tells without being bothered.
+                if let Some(level) = Panel::open().and_then(|p| p.get()) {
+                    shared.tell("light", json!({ "level": level }));
+                }
+            }
+            if on(LOAD, 2) {
+                shared.tell("load", load(&mut busy));
+            }
+            if on(POWER, 2) {
+                shared.tell("power", power());
+            }
+            if on(NET, 3) {
+                shared.tell("net", net());
+            }
+            turn = turn.wrapping_add(1);
         }
         if (looking || following) && (music || looking && media.now.is_none()) {
             media.listen(&todo);
@@ -619,5 +772,18 @@ mod tests {
         time("airplane", &airplane);
         time("quiet", &quiet);
         time("light", &light);
+        time("net", &|| json!(net()["on"]));
+        time("power", &power);
+        let busy = std::cell::Cell::new((0, 0));
+        for _ in 0..3 {
+            time("load", &|| { let mut b = busy.get(); let v = load(&mut b); busy.set(b); v });
+            std::thread::sleep(Duration::from_millis(400));
+        }
+        let (name, form) = unsafe {
+            let store = speaker().unwrap().OpenPropertyStore(STGM_READ).unwrap();
+            let get = |group: u128, pid| store.GetValue(&PROPERTYKEY { fmtid: GUID::from_u128(group), pid }).unwrap();
+            (get(0xa45c254e_df1c_4efd_8020_67d146a850e0, 14).to_string(), u32::try_from(&get(0x1da5d803_d492_4edd_8c23_e0c0ffee7f0e, 0)))
+        };
+        println!("output: {name} {form:?}");
     }
 }

@@ -32,7 +32,8 @@ pub struct Settings {
     pub notch: Notch,
 }
 
-/// The small shape at the upper edge of the screen.
+/// The small shape at the upper edge of the screen. Only what is asked for
+/// here has a name of its own; the rest is for its pages.
 #[derive(Serialize, Deserialize, Clone, PartialEq)]
 pub struct Notch {
     pub on: bool,
@@ -47,7 +48,36 @@ pub struct Notch {
     pub tell: bool,
     /// The pages that the person took off.
     pub hidden: Vec<String>,
+    #[serde(flatten)]
+    rest: serde_json::Map<String, Value>,
 }
+
+impl Notch {
+    fn get(&self, part: &str, name: &str) -> &Value {
+        self.rest.get(part).and_then(|p| p.get(name)).unwrap_or(&Value::Null)
+    }
+
+    pub fn flag(&self, part: &str, name: &str) -> bool {
+        self.get(part, name).as_bool().unwrap_or(false)
+    }
+
+    pub fn number(&self, part: &str, name: &str) -> f64 {
+        self.get(part, name).as_f64().unwrap_or(0.0)
+    }
+
+    pub fn word(&self, part: &str, name: &str) -> &str {
+        self.get(part, name).as_str().unwrap_or("")
+    }
+}
+
+/// What the numbers in Notchi's settings can be.
+const NOTCH_RANGES: &[(&str, f64, f64)] = &[
+    ("/scale", 60.0, 180.0), ("/look/fill", 30.0, 100.0), ("/look/thick", 24.0, 60.0), ("/place/x", 0.0, 1.0), ("/small/peek", 0.0, 120.0),
+    ("/notice/seconds", 2.0, 15.0), ("/notice/volume", 0.0, 100.0), ("/music/shift", -50.0, 50.0),
+    ("/timer/focus", 1.0, 180.0), ("/timer/short", 1.0, 60.0), ("/timer/long", 1.0, 120.0), ("/timer/rounds", 2.0, 10.0),
+    ("/water/goal", 500.0, 6000.0), ("/water/glass", 50.0, 1000.0), ("/water/every", 0.0, 480.0), ("/water/from", 0.0, 24.0), ("/water/to", 0.0, 24.0),
+    ("/shelf/most", 5.0, 100.0), ("/calendar/shift", -2.0, 2.0), ("/prayer/before", 0.0, 60.0), ("/prayer/count", 0.0, 60.0), ("/prayer/volume", 0.0, 100.0), ("/remind/every", 1.0, 1440.0),
+];
 
 /// Our own panel in the place of Windows' quick settings.
 #[derive(Serialize, Deserialize, Clone, PartialEq)]
@@ -220,6 +250,8 @@ pub struct Desk {
     pub prayer_method: String,
     pub prayer_source: String,
     pub prayer_notify: bool,
+    /// The person's own minutes for each prayer, to match their mosque.
+    pub prayer_tune: HashMap<String, i32>,
     /// The city: a guess from the time zone until one is chosen.
     pub place: serde_json::Value,
     pub adhkar: bool,
@@ -355,7 +387,7 @@ fn base() -> Value {
 }
 
 /// `over` wins; what it leaves out comes from `base`.
-fn merge(base: &mut Value, over: Value) {
+pub fn merge(base: &mut Value, over: Value) {
     match (base, over) {
         (Value::Object(base), Value::Object(over)) => {
             for (key, value) in over {
@@ -371,6 +403,16 @@ fn merge(base: &mut Value, over: Value) {
     }
 }
 
+/// What is of another kind than in the defaults gets their value, so that a
+/// page never meets something it can't use.
+fn same_kind(base: &Value, value: &mut Value) {
+    match (base, &mut *value) {
+        (Value::Object(base), Value::Object(value)) => value.iter_mut().for_each(|(key, v)| if let Some(b) = base.get(key) { same_kind(b, v) }),
+        (a, b) if std::mem::discriminant(a) != std::mem::discriminant(b) => *value = base.clone(),
+        _ => {}
+    }
+}
+
 impl Settings {
     pub fn defaults() -> Self {
         serde_json::from_value(base()).expect("defaults.json")
@@ -379,6 +421,15 @@ impl Settings {
     pub fn from_value(value: Value) -> Result<Self, String> {
         let mut all = base();
         merge(&mut all, value);
+        same_kind(&base()["notch"], &mut all["notch"]);
+        for (path, least, most) in NOTCH_RANGES {
+            if let Some((v, now)) = all["notch"].pointer_mut(path).and_then(|v| v.as_f64().map(|now| (v, now))) {
+                let fits = now.clamp(*least, *most);
+                if fits != now {
+                    *v = if fits.fract() == 0.0 { (fits as i64).into() } else { fits.into() };
+                }
+            }
+        }
         let mut s: Settings = serde_json::from_value(all).map_err(|e| e.to_string())?;
         s.window_size = s.window_size.clamp(60, 160);
         if !["orange", "blue", "yellow", "green", "purple"].contains(&s.accent.as_str()) {
@@ -396,7 +447,6 @@ impl Settings {
         let c = &mut s.control;
         color(&mut c.color, "#223044");
         (c.fill, c.blur, c.cover, c.scale) = (c.fill.min(100), c.blur.min(100), c.cover.min(100), c.scale.clamp(60, 180));
-        s.notch.scale = s.notch.scale.clamp(60, 180);
         s.explorer.effect = s.explorer.effect.min(4);
         let b = &mut s.battery;
         b.refresh_seconds = b.refresh_seconds.clamp(10, 3600);
@@ -413,6 +463,7 @@ impl Settings {
             d.clock_style = "glass".into();
         }
         d.verse_every = d.verse_every.clamp(1, 1440);
+        d.prayer_tune.values_mut().for_each(|m| *m = (*m).clamp(-60, 60));
         let k = &mut s.dock;
         k.offset = k.offset.clamp(0, 600);
         (k.size, k.gap, k.grow) = (k.size.clamp(16, 128), k.gap.min(80), k.grow.clamp(100, 300));
@@ -542,6 +593,17 @@ mod tests {
         let s = Settings::from_value(serde_json::json!({"taskbar": {"height": 9000}, "explorer": {"dark": {"a": 5}}, "desk": {"clockStyle": "words"}})).unwrap();
         assert_eq!((s.taskbar.height, s.taskbar.icon, s.explorer.dark.a, s.explorer.light.a), (120, 18, 5, 200));
         assert_eq!(s.desk.clock_style, "glass");
+    }
+
+    #[test]
+    fn notchi_keeps_what_fits() {
+        // As 1.3.0 wrote it, with a few things that no version writes.
+        let s = Settings::from_value(serde_json::json!({"notch": {"on": true, "scale": 130, "hidden": ["water"], "look": {"thick": 900, "color": 7}, "place": "left", "water": {"goal": 2500}}})).unwrap();
+        let n = &s.notch;
+        assert_eq!((n.on, n.scale, n.hidden.len(), n.number("look", "thick"), n.word("look", "color")), (true, 130, 1, 60.0, "#000000"));
+        assert_eq!((n.number("place", "x"), n.number("water", "goal"), n.number("water", "glass"), n.flag("small", "music")), (0.5, 2500.0, 250.0, true));
+        let again = Settings::from_value(serde_json::to_value(&s).unwrap()).unwrap();
+        assert!(again.notch == s.notch);
     }
 
     #[test]

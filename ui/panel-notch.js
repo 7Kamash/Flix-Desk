@@ -1,37 +1,254 @@
-// The page of Notchi: where it is, how it opens and which pages it has. Used
-// by app.js.
+// The page of Notchi: a picture of it as it will be, and below it a tab for
+// each thing that can be set. Used by app.js.
 const NOTCH_TEXT = {
   ar: {
-    notch: 'نوتشي', 'notch.lead': 'شكل أسود صغير بنص الشاشة من فوق، بيبيّن الساعة والموسيقى وعينين بيلحقوا الماوس. قرّب الماوس وبيفتح على صفحاته.',
-    'o.look': 'الشكل', 'o.monitor': 'على أي شاشة', 'o.open': 'كيف بيفتح', 'o.open.note': 'بمجرد ما يقرب الماوس، أو بكبسة', 'o.hover': 'بالماوس', 'o.click': 'بكبسة', 'o.scale': 'الحجم', 'o.scale.note': 'بالمية من الحجم العادي',
-    'o.eyes': 'العيون', 'o.eyes.note': 'بيلحقوا الماوس، وبيفرحوا مع الموسيقى، وبينعسوا بالليل', 'o.tell': 'يخبّرك', 'o.tell.note': 'بيبيّن الأغنية الجديدة ووقت الصلاة لثواني، حتى لو «عدم الإزعاج» شغال',
-    'o.pages': 'صفحاته', 'o.foot': 'النصوص اللي بتنسخها بتضل بالذاكرة بس وبتروح لما يسكّر البرنامج، وكلمات السر اللي بتعلّم عليها برامجها ما بياخدها. الطقس من Open-Meteo حسب المدينة اللي بصفحة سطح المكتب.',
-    'o.home': 'الرئيسية', 'o.music': 'الموسيقى', 'o.timer': 'المؤقت وبومودورو', 'o.water': 'الماء', 'o.shelf': 'الرف: نصوص وملفات', 'o.tasks': 'المهام', 'o.calendar': 'التقويم', 'o.prayers': 'الصلاة', 'o.control': 'التحكم', 'o.remind': 'التذكير', 'o.weather': 'الطقس', 'o.notes': 'الإشعارات',
+    notch: 'نوتشي', 'notch.lead': 'شكل صغير بنص الشاشة من فوق، عيونه بيلحقوا الماوس. قرّب الماوس وبيفتح على صفحاته.',
+    'o.show': 'افتحها بنوتشي', 'o.back': 'رجّع هالقسم',
+    'o.place': 'المكان والفتح', 'o.look': 'الشكل', 'o.small': 'وهو مسكّر', 'o.pages': 'الصفحات', 'o.notice': 'التنبيهات', 'o.keys': 'الاختصارات',
+    'o.home': 'الرئيسية', 'o.music': 'الموسيقى', 'o.timer': 'المؤقت', 'o.water': 'الماء', 'o.shelf': 'الرف', 'o.tasks': 'المهام', 'o.calendar': 'التقويم', 'o.prayers': 'الصلاة', 'o.control': 'التحكم', 'o.remind': 'التذكير', 'o.weather': 'الطقس', 'o.notes': 'الإشعارات',
+    'v.none': 'فاضي', 'v.auto': 'تلقائي', 'v.min': '{0} د', 'v.off': 'مطفي',
+    monitor_: 'على أي شاشة', open_: 'كيف بيفتح', 'open_.': 'بمجرد ما يقرب الماوس، أو بكبسة', 'open.hover': 'بالماوس', 'open.click': 'بكبسة',
+    'place.x': 'مكانه', 'place.x.': 'اضغط مطوّل على مكان فاضي فيه واسحبه يمين أو شمال', 'place.x.do': 'رجّعه للنص', 'place.locked': 'اقفل مكانه', 'place.locked.': 'ما بيتحرك بالغلط',
+    'place.last': 'يفتح على آخر صفحة', 'place.last.': 'بدل ما يرجع لأول صفحة بعد دقيقة', 'place.stay': 'يضل مفتوح', 'place.stay.': 'ما بيسكّر لما يبعد الماوس. وفي زر دبوس جنب اسم الصفحة',
+    'place.icons': 'الأيقونات دايمًا', 'place.icons.': 'بدون هالخيار بتبيّن لما توقف على النقط اللي تحت', 'place.full': 'بالألعاب والأفلام', 'place.full.': 'لما يكون في شي مالي الشاشة كلها', 'full.hide': 'بيختفي', 'full.stay': 'بيضل',
+    'place.thin': 'خط رفيع فوق النوافذ', 'place.thin.': 'لما تكبّر نافذة بيصير خط صغير، وبيرجع لما تقرّب عليه', 'place.hello': 'يسلّم عليك', 'place.hello.': 'تحية صغيرة لما يشتغل البرنامج',
+    'look.shape': 'الشكل', 'shape.edge': 'ملتصق', 'shape.edge.': 'طالع من حافة الشاشة', 'shape.float': 'عائم', 'shape.float.': 'نازل شوي عن الحافة',
+    'look.color': 'اللون', 'look.color.': 'مع لون فاتح بيصير الكلام غامق لحاله', 'look.fill': 'قوة اللون', 'look.fill.': '100 يعني ما بيبيّن شي من وراه', scale_: 'الحجم', 'scale_.': 'بالمية من الحجم العادي',
+    'look.thick': 'سماكته وهو مسكّر', eyes_: 'العيون', 'eyes_.': 'بيلحقوا الماوس، وبيفرحوا مع الموسيقى، وبينعسوا بالليل', 'look.quick': 'حركة سريعة', 'look.quick.': 'بيفتح وبيسكّر أسرع',
+    'small.sets': 'أشكال جاهزة', 'small.left': 'على الشمال', 'small.middle': 'بالنص', 'small.right': 'على اليمين',
+    's.none': 'فاضي', 's.eyes': 'العيون', 's.clock': 'الساعة', 's.date': 'التاريخ', 's.weather': 'الطقس', 's.prayer': 'الصلاة الجاية', 's.battery': 'البطارية', 's.cpu': 'المعالج', 's.ram': 'الذاكرة', 's.tasks': 'المهام', 's.water': 'الماء',
+    'small.when': 'وبيتغيّر لحاله', 'small.music': 'لما تشتغل موسيقى', 'small.music.': 'صورة الأغنية وموجات الصوت', 'small.timer': 'لما يشتغل مؤقت', 'small.timer.': 'الوقت الباقي', 'small.peek': 'إطلالة كل فترة', 'small.peek.': 'بيبيّن لثواني التاريخ أو الطقس أو الصلاة أو المهام، كل مرة شي',
+    'small.foot': 'البطارية: بطارية اللابتوب، وإذا ما في فأقل واحدة من الماوس والكيبورد والسماعة.',
+    'pages.foot': 'الترتيب هون هو نفسه ترتيب الأيقونات جوّا نوتشي.', 'pages.up': 'لفوق', 'pages.down': 'لتحت',
+    tell_: 'يخبّرك', 'tell_.': 'رسايل صغيرة بتطلع منه لثواني', 'notice.seconds': 'كم ثانية بتضل', 'notice.calm': 'الوضع الهادي', 'notice.calm.': 'بدون أي صوت ولا رسالة منه',
+    'notice.what': 'شو بيبيّن', 'notice.songs': 'أغنية جديدة', 'notice.sound': 'تغيير الصوت', 'notice.light': 'تغيير السطوع', 'notice.light.': 'باللابتوب بس', 'notice.headset': 'سماعة اتوصلت أو انفصلت', 'notice.net': 'الإنترنت انقطع أو رجع', 'notice.power': 'الشاحن والبطارية القليلة', 'notice.caps': 'Caps Lock',
+    'notice.news': 'إشعارات البرامج', 'notice.news.': 'أي إشعار جديد من ويندوز بيطلع فيه كمان', 'notice.newsText': 'نص الإشعار', 'notice.newsText.': 'بدونه بيبيّن العنوان واسم البرنامج بس', 'news.denied': 'ويندوز ما سمح. فيك تغيّرها من إعدادات ويندوز، الخصوصية، الإشعارات',
+    'notice.sounds': 'الصوت', 'notice.ring': 'النغمة', 'notice.ring.': 'للمؤقت والتذكير والماء', 'notice.volume': 'قوتها', try_: 'اسمعها',
+    'r.bells': 'أجراس', 'r.drop': 'نقطة', 'r.wood': 'خشب', 'r.soft': 'ناعمة', 'r.alarm': 'منبّه', 'r.none': 'بدون', 'r.file': 'ملف من عندك',
+    'music.lyrics': 'كلمات الأغنية', 'music.lyrics.': 'اسم الأغنية والمغني بينبعتوا لموقع lrclib.net ليلاقي الكلمات', 'music.line': 'وهو مسكّر كمان', 'music.line.': 'السطر اللي عم ينغنى بيبيّن بنوتشي الصغير', 'music.shift': 'توقيت الكلمات', 'music.shift.': 'زيد إذا الكلمات عم تتأخر، ونقّص إذا عم تسبق. بأعشار الثانية',
+    'music.pause': 'وقّفها لما تنفصل السماعة', 'music.pause.': 'لحتى ما يطلع الصوت فجأة من السبيكر',
+    'timer.focus': 'وقت التركيز', 'timer.short': 'راحة قصيرة', 'timer.long': 'راحة طويلة', 'timer.rounds': 'كم مرة قبل الراحة الطويلة', 'timer.chain': 'كمّل لحاله', 'timer.chain.': 'لما يخلص وقت بيبدأ اللي بعده بدون كبسة', u_min: 'بالدقايق',
+    'water.goal': 'هدفك باليوم', 'water.goal.': 'بالمل. 2000 يعني لترين', 'water.glass': 'الكاسة', 'water.glass.': 'كم مل بيزيد الزر كل مرة', 'water.every': 'ذكّرني كل', 'water.from': 'من الساعة', 'water.to': 'للساعة', 'water.from.': 'برّا هالوقت ما بيذكّرك',
+    'shelf.texts': 'احفظ النصوص اللي بنسخها', 'shelf.texts.': 'بتضل بالذاكرة بس وبتروح لما يسكّر البرنامج. كلمات السر ما بياخدها', 'shelf.files': 'احفظ الملفات اللي بنسخها', 'shelf.most': 'أكثر عدد', 'shelf.keep': 'الملفات تضل للمرة الجاية', 'shelf.keep.': 'بيحفظ مكانها بس، مو الملفات نفسها',
+    'tasks.top': 'المهمة الجديدة', 'top.true': 'بالأول', 'top.false': 'بالآخر', 'tasks.done': 'اللي خلصت', 'done.stay': 'بتضل', 'done.day': 'بتروح باليوم الثاني', 'done.now': 'بتروح فورًا',
+    'calendar.week': 'أول يوم بالأسبوع', 'week.auto': 'تلقائي', 'week.sat': 'السبت', 'week.sun': 'الأحد', 'week.mon': 'الاثنين', 'calendar.hijri': 'التاريخ الهجري', 'calendar.shift': 'تعديل الهجري', 'calendar.shift.': 'إذا بلدك سابق أو متأخر يوم',
+    'prayer.view': 'شكل الصفحة', 'view.sky': 'قوس الشمس', 'view.cells': 'مربعات', 'prayer.before': 'نبّهني قبل الصلاة', 'prayer.count': 'عدّاد بآخر دقايق', 'prayer.count.': 'بيبيّن بنوتشي الصغير كم باقي للصلاة', 'prayer.sound': 'صوت وقت الصلاة', 'prayer.sound.': 'نغمة، أو ملف أذان من عندك', 'prayer.pick': 'اختار الملف', 'prayer.volume': 'قوة الصوت', 'prayer.pause': 'وقّف الموسيقى وقت الصلاة',
+    'prayer.tune': 'تعديل الأوقات', 'prayer.tune.': 'بالدقايق، ليطابق مسجدك. بيمشي على صلوات سطح المكتب كمان', 'prayer.city': 'المدينة وطريقة الحساب', 'prayer.city.': 'بصفحة سطح المكتب', 'prayer.go': 'افتحها', 'p.fajr': 'الفجر', 'p.dhuhr': 'الظهر', 'p.asr': 'العصر', 'p.maghrib': 'المغرب', 'p.isha': 'العشاء',
+    'control.hidden': 'شو بيبيّن فيها', 'control.foot': 'كليك يمين على أي زر بيفتح إعداداته بويندوز. اللي مو موجود بجهازك ما بيبيّن.',
+    'c.light': 'السطوع', 'c.sound': 'الصوت', 'c.airplane': 'وضع الطيران', 'c.wifi': 'Wi-Fi', 'c.bluetooth': 'بلوتوث', 'c.hotspot': 'نقطة اتصال', 'c.quiet': 'عدم الإزعاج', 'c.media': 'الموسيقى', 'c.lock': 'قفل الشاشة', 'c.capture': 'لقطة شاشة', 'c.power': 'سكون وإعادة تشغيل وإيقاف', 'c.settings': 'إعدادات ويندوز',
+    'remind.every': 'الوقت الأساسي للتذكير الجديد', 'remind.again': 'يتكرر', 'remind.again.': 'بدونه بيذكّرك مرة وحدة وبيروح',
+    'weather.fahrenheit': 'الحرارة', 'deg.false': 'مئوية', 'deg.true': 'فهرنهايت', 'weather.wind': 'الرياح', 'wind.km': 'كم/س', 'wind.ms': 'م/ث', 'wind.mph': 'ميل/س', 'weather.foot': 'الطقس من Open-Meteo، حسب المدينة اللي بصفحة سطح المكتب.',
+    'keys.open': 'افتح نوتشي أو سكّره', 'keys.stay': 'ثبّته مفتوح', 'keys.shelf': 'الرف', 'keys.control': 'التحكم', 'keys.capture': 'لقطة شاشة', 'keys.set': 'حدد', 'keys.wait': 'اضغط الأزرار…', 'keys.taken': 'مستعمل ببرنامج ثاني، جرّب غيره', 'keys.foot': 'اضغط على الخانة وبعدها على الأزرار سوا، متل Ctrl + Alt + N. زر Esc بيلغي، و Backspace بيمسح.',
   },
   en: {
-    notch: 'Notchi', 'notch.lead': 'A small black shape at the top of the screen with the time, the music and two eyes that follow the pointer. Move the pointer to it and it opens on its pages.',
-    'o.look': 'Look', 'o.monitor': 'On which screen', 'o.open': 'How it opens', 'o.open.note': 'As soon as the pointer is there, or with a click', 'o.hover': 'Pointer', 'o.click': 'Click', 'o.scale': 'Size', 'o.scale.note': 'Percent of the normal size',
-    'o.eyes': 'Eyes', 'o.eyes.note': 'They follow the pointer, are glad with music and get tired at night', 'o.tell': 'Tells you', 'o.tell.note': 'Shows a new song and the time of a prayer for some seconds, also while do not disturb is on',
-    'o.pages': 'Its pages', 'o.foot': 'Texts you copy stay only in memory and are gone when GlassBar ends, and it leaves out passwords that their programs mark. The weather is from Open-Meteo, for the city on the Desktop page.',
-    'o.home': 'Home', 'o.music': 'Music', 'o.timer': 'Timer and Pomodoro', 'o.water': 'Water', 'o.shelf': 'Shelf: texts and files', 'o.tasks': 'Tasks', 'o.calendar': 'Calendar', 'o.prayers': 'Prayers', 'o.control': 'Controls', 'o.remind': 'Reminders', 'o.weather': 'Weather', 'o.notes': 'Notifications',
+    notch: 'Notchi', 'notch.lead': 'A small shape at the top of the screen whose eyes follow the pointer. Move the pointer to it and it opens on its pages.',
+    'o.show': 'Open it in Notchi', 'o.back': 'Reset this part',
+    'o.place': 'Place and opening', 'o.look': 'Look', 'o.small': 'While closed', 'o.pages': 'Pages', 'o.notice': 'Notices', 'o.keys': 'Shortcuts',
+    'o.home': 'Home', 'o.music': 'Music', 'o.timer': 'Timer', 'o.water': 'Water', 'o.shelf': 'Shelf', 'o.tasks': 'Tasks', 'o.calendar': 'Calendar', 'o.prayers': 'Prayers', 'o.control': 'Controls', 'o.remind': 'Reminders', 'o.weather': 'Weather', 'o.notes': 'Notifications',
+    'v.none': 'Empty', 'v.auto': 'Auto', 'v.min': '{0} min', 'v.off': 'Off',
+    monitor_: 'On which screen', open_: 'How it opens', 'open_.': 'As soon as the pointer is there, or with a click', 'open.hover': 'Pointer', 'open.click': 'Click',
+    'place.x': 'Where it is', 'place.x.': 'Press and hold a free part of it, then drag it left or right', 'place.x.do': 'Back to the middle', 'place.locked': 'Lock its place', 'place.locked.': "It can't be moved by accident",
+    'place.last': 'Opens on the last page', 'place.last.': 'Instead of the first one after a minute', 'place.stay': 'Stays open', 'place.stay.': 'Also when the pointer leaves. There is a pin beside the name of the page',
+    'place.icons': 'Always show the icons', 'place.icons.': 'Without this they come when you rest on the dots below', 'place.full': 'In games and films', 'place.full.': 'When something fills the whole screen', 'full.hide': 'Hides', 'full.stay': 'Stays',
+    'place.thin': 'A thin line over windows', 'place.thin.': 'When a window is maximised it becomes a small line, until the pointer comes', 'place.hello': 'Says hello', 'place.hello.': 'A small greeting when the program starts',
+    'look.shape': 'Shape', 'shape.edge': 'Attached', 'shape.edge.': 'Grows out of the edge', 'shape.float': 'Floating', 'shape.float.': 'A little below the edge',
+    'look.color': 'Color', 'look.color.': 'On a light color the words become dark by themselves', 'look.fill': 'Color strength', 'look.fill.': 'At 100 nothing shows through', scale_: 'Size', 'scale_.': 'Percent of the normal size',
+    'look.thick': 'Height while closed', eyes_: 'Eyes', 'eyes_.': 'They follow the pointer, are glad with music and get tired at night', 'look.quick': 'Quick motion', 'look.quick.': 'Opens and closes faster',
+    'small.sets': 'Ready-made', 'small.left': 'On the left', 'small.middle': 'In the middle', 'small.right': 'On the right',
+    's.none': 'Empty', 's.eyes': 'Eyes', 's.clock': 'Clock', 's.date': 'Date', 's.weather': 'Weather', 's.prayer': 'Next prayer', 's.battery': 'Battery', 's.cpu': 'Processor', 's.ram': 'Memory', 's.tasks': 'Tasks', 's.water': 'Water',
+    'small.when': 'Changes by itself', 'small.music': 'While music plays', 'small.music.': 'The cover and sound waves', 'small.timer': 'While a timer runs', 'small.timer.': 'The time that is left', 'small.peek': 'A glance now and then', 'small.peek.': 'Shows the date, the weather, a prayer or your tasks for some seconds, one at a time',
+    'small.foot': "Battery: that of a laptop; without one, the emptiest of mouse, keyboard and headset.",
+    'pages.foot': 'The icons in Notchi have the same order.', 'pages.up': 'Up', 'pages.down': 'Down',
+    tell_: 'Tells you', 'tell_.': 'Small messages that come out of it for some seconds', 'notice.seconds': 'How many seconds they stay', 'notice.calm': 'Quiet mode', 'notice.calm.': 'No sound and no message from it',
+    'notice.what': 'What it shows', 'notice.songs': 'A new song', 'notice.sound': 'Volume changes', 'notice.light': 'Brightness changes', 'notice.light.': 'Only on a laptop', 'notice.headset': 'Headphones connected or gone', 'notice.net': 'Internet lost or back', 'notice.power': 'Charger and low battery', 'notice.caps': 'Caps Lock',
+    'notice.news': 'Notifications of programs', 'notice.news.': "Each new Windows notification comes out of it too", 'notice.newsText': 'Their text', 'notice.newsText.': 'Without it only the title and the program', 'news.denied': "Windows didn't allow it. Change it in Windows' settings, Privacy, Notifications",
+    'notice.sounds': 'Sound', 'notice.ring': 'Melody', 'notice.ring.': 'For timers, reminders and water', 'notice.volume': 'Its volume', try_: 'Listen',
+    'r.bells': 'Bells', 'r.drop': 'Drop', 'r.wood': 'Wood', 'r.soft': 'Soft', 'r.alarm': 'Alarm', 'r.none': 'None', 'r.file': 'Your own file',
+    'music.lyrics': 'Lyrics', 'music.lyrics.': 'The song and its artist are sent to lrclib.net to find the words', 'music.line': 'While closed too', 'music.line.': 'The line that is sung now shows on the small shape', 'music.shift': 'Timing of the lyrics', 'music.shift.': 'More if they come late, less if they are early. In tenths of a second',
+    'music.pause': 'Pause when headphones are gone', 'music.pause.': "So that the speakers don't start all of a sudden",
+    'timer.focus': 'Time to focus', 'timer.short': 'Short break', 'timer.long': 'Long break', 'timer.rounds': 'Rounds before the long break', 'timer.chain': 'Goes on by itself', 'timer.chain.': 'When one time is over the next one starts without a press', u_min: 'In minutes',
+    'water.goal': 'Your goal for a day', 'water.goal.': 'In ml. 2000 are two litres', 'water.glass': 'Your glass', 'water.glass.': 'How many ml the button adds', 'water.every': 'Remind me every', 'water.from': 'From', 'water.to': 'Until', 'water.from.': 'Outside of this it stays silent',
+    'shelf.texts': 'Keep texts I copy', 'shelf.texts.': 'Only in memory; gone when the program ends. It leaves out passwords', 'shelf.files': 'Keep files I copy', 'shelf.most': 'At most', 'shelf.keep': 'Files stay for the next time', 'shelf.keep.': 'It only remembers where they are',
+    'tasks.top': 'A new task goes', 'top.true': 'First', 'top.false': 'Last', 'tasks.done': 'Those that are done', 'done.stay': 'Stay', 'done.day': 'Go the next day', 'done.now': 'Go at once',
+    'calendar.week': 'The week starts on', 'week.auto': 'Auto', 'week.sat': 'Saturday', 'week.sun': 'Sunday', 'week.mon': 'Monday', 'calendar.hijri': 'Hijri date', 'calendar.shift': 'Hijri correction', 'calendar.shift.': 'If your country is a day ahead or behind',
+    'prayer.view': 'Look of the page', 'view.sky': 'Path of the sun', 'view.cells': 'Boxes', 'prayer.before': 'Tell me before a prayer', 'prayer.count': 'Countdown in the last minutes', 'prayer.count.': 'The small shape shows how long it is until the prayer', 'prayer.sound': 'Sound at a prayer', 'prayer.sound.': 'A melody, or an adhan file of your own', 'prayer.pick': 'Choose the file', 'prayer.volume': 'Its volume', 'prayer.pause': 'Pause the music at a prayer',
+    'prayer.tune': 'Adjust the times', 'prayer.tune.': 'In minutes, to match your mosque. The prayers on the desktop follow too', 'prayer.city': 'City and calculation', 'prayer.city.': 'On the Desktop page', 'prayer.go': 'Open it', 'p.fajr': 'Fajr', 'p.dhuhr': 'Dhuhr', 'p.asr': 'Asr', 'p.maghrib': 'Maghrib', 'p.isha': 'Isha',
+    'control.hidden': 'What is on it', 'control.foot': "Right-click a tile to open its page in Windows' settings. What your computer doesn't have isn't shown.",
+    'c.light': 'Brightness', 'c.sound': 'Sound', 'c.airplane': 'Airplane mode', 'c.wifi': 'Wi-Fi', 'c.bluetooth': 'Bluetooth', 'c.hotspot': 'Hotspot', 'c.quiet': 'Do not disturb', 'c.media': 'Music', 'c.lock': 'Lock the screen', 'c.capture': 'Screenshot', 'c.power': 'Sleep, restart and shut down', 'c.settings': "Windows' settings",
+    'remind.every': 'Usual time of a new reminder', 'remind.again': 'Again and again', 'remind.again.': 'Without this it reminds you once and is gone',
+    'weather.fahrenheit': 'Temperature', 'deg.false': 'Celsius', 'deg.true': 'Fahrenheit', 'weather.wind': 'Wind', 'wind.km': 'km/h', 'wind.ms': 'm/s', 'wind.mph': 'mph', 'weather.foot': 'The weather is from Open-Meteo, for the city on the Desktop page.',
+    'keys.open': 'Open or close Notchi', 'keys.stay': 'Keep it open', 'keys.shelf': 'Shelf', 'keys.control': 'Controls', 'keys.capture': 'Screenshot', 'keys.set': 'Set', 'keys.wait': 'Press the keys…', 'keys.taken': 'Another program has it, try a different one', 'keys.foot': 'Click a box, then press the keys together, such as Ctrl + Alt + N. Esc cancels, Backspace clears.',
   },
 };
+// These names would clash with those of other pages.
+for (const all of Object.values(NOTCH_TEXT)) for (const k of Object.keys(all)) if (!/^(notch|o\.)/.test(k)) { all['o.' + k] = all[k]; delete all[k]; }
 const NOTCH_ICON = { notch: '<rect x="3" y="4.500" width="18" height="14.500" rx="2.500"/><path d="M8 4.500V6.300a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2V4.500z" fill="currentColor"/>' };
-const NOTCH_PAGES = ['home', 'music', 'timer', 'water', 'shelf', 'tasks', 'calendar', 'prayers', 'control', 'remind', 'weather', 'notes'];
+const NOTCH_SHADES = ['#000000', '#16181d', '#16233a', '#2b2140', '#10302a', '#e9edf4'];
+const NOTCH_TABS = { place: 'screen', look: 'look', small: 'strip', pages: 'pages', notice: 'remind', keys: 'keys', music: 'note', timer: 'timer', water: 'water', shelf: 'shelf', tasks: 'tasks', calendar: 'calendar', prayers: 'prayer', control: 'sliders', remind: 'alarm', weather: 'sky' };
+const NOTCH_PAGES = { home: 'home', music: 'note', timer: 'timer', water: 'water', shelf: 'shelf', tasks: 'tasks', calendar: 'calendar', prayers: 'prayer', control: 'sliders', remind: 'alarm', weather: 'sky', notes: 'remind' };
+const NOTCH_SLOTS = ['none', 'eyes', 'clock', 'date', 'weather', 'prayer', 'battery', 'cpu', 'ram', 'tasks', 'water'];
+const NOTCH_SETS = [['none', 'eyes', 'none'], ['eyes', 'none', 'clock'], ['none', 'clock', 'none'], ['weather', 'eyes', 'clock'], ['date', 'eyes', 'clock'], ['battery', 'clock', 'prayer']];
+let notchTab = 'place';
 
+const ot = (k, v = '') => t('o.' + k).replace('{0}', v), noted = k => T[S.lang]?.[`o.${k}.`] ?? '';
+/// A setting by its name, such as "look.fill": how to read and to write it.
+function setting(path) {
+  const keys = path.split('.'), last = keys.pop(), of = () => keys.reduce((o, k) => o[k], S.notch);
+  return [() => of()[last], v => { of()[last] = v; notchSmall(); }];
+}
+const nFlip = (path, name = path) => row(ot(name), noted(name), toggle(...setting(path), ot(name)));
+const nNumber = (path, min, max, note) => row(ot(path), note ?? noted(path), number(min, max, ...setting(path), ot(path)));
+/// Choices beside each other; a value that isn't a word goes there and back as text.
+function nChoice(path, values, words, name = path) {
+  const [get, set] = setting(path), was = v => values.find(x => String(x) === String(v));
+  return row(ot(name), noted(name), seg(values.map(v => [String(v), words(v)]), () => String(get()), v => set(was(v))));
+}
+const minutes = v => v ? ot('v.min', v) : ot('v.off');
+const nPick = (path, values, words, ...more) => row(ot(path), noted(path), ...more, select([...new Set([...values, setting(path)[0]()])].map(v => [String(v), words(v)]), () => String(setting(path)[0]()), v => setting(path)[1](values.find(x => String(x) === v) ?? v), ot(path)));
+const melody = (path, more, volume) => nPick(path, ['none', ...Object.keys(RINGS), ...more], v => ot('r.' + v), h('button', { className: 'ghost', textContent: ot('try_'), onclick: () => ring(setting(path)[0](), setting(volume)[0]()) }));
+const within = (...kids) => rows('notch', ...kids);
+const said = k => h('p', { className: 'foot-note', textContent: ot(k) });
+
+const notchTabs = {
+  place() {
+    const where = [['primary', t('mo.primary')], ...screens.filter(s => !s.primary).map(s => [s.name, `${t('screen')} ${screens.indexOf(s) + 1}`])], [get, set] = setting('monitor');
+    return [within(screens.length > 1 ? row(ot('monitor_'), '', seg(where, get, set)) : null,
+      nChoice('open', ['hover', 'click'], v => ot('open.' + v), 'open_'), nFlip('place.last'), nFlip('place.stay'), nFlip('place.icons'),
+      row(ot('place.x'), noted('place.x'), h('button', { className: 'ghost', textContent: ot('place.x.do'), onclick: () => { S.notch.place.x = .5; changed(true); } })), nFlip('place.locked'),
+      nChoice('place.full', ['hide', 'stay'], v => ot('full.' + v)), nFlip('place.thin'), nFlip('place.hello'))];
+  },
+  look() {
+    const [get, set] = setting('look.shape'), cards = ['edge', 'float'].map(v => h('button', { className: 'pick', value: v, onclick: () => { set(v); mark(); changed(true); } }, h('i', { className: v }), h('b', { textContent: ot('shape.' + v) }), h('span', { textContent: noted('shape.' + v) })));
+    const mark = () => cards.forEach(c => c.classList.toggle('on', c.value === get()));
+    mark();
+    return [h('div', { className: 'picks two', 'data-rows': 'notch' }, ...cards),
+      within(row(ot('look.color'), noted('look.color'), shades(NOTCH_SHADES, ...setting('look.color'), ot('look.color'))), nNumber('look.fill', 30, 100),
+        row(ot('scale_'), noted('scale_'), number(70, 160, ...setting('scale'), ot('scale_'))), nNumber('look.thick', 26, 56), nFlip('eyes', 'eyes_'), nFlip('look.quick'))];
+  },
+  small() {
+    const c = S.notch.small, now = () => [c.left, c.middle, c.right] + '';
+    const cards = NOTCH_SETS.map(set => h('button', { className: 'pick', value: set, onclick: () => { [c.left, c.middle, c.right] = set; changed(true); notchBody(); } }, notchShape(set)));
+    cards.forEach(b => b.classList.toggle('on', b.value === now()));
+    return [group('o.small.sets'), h('div', { className: 'picks three', 'data-rows': 'notch' }, ...cards),
+      within(...['left', 'middle', 'right'].map(k => nPick('small.' + k, NOTCH_SLOTS, v => ot('s.' + v)))),
+      group('o.small.when'), within(nFlip('small.music'), nFlip('small.timer'), nPick('small.peek', [0, 1, 5, 15, 30, 60], minutes)), said('small.foot')];
+  },
+  pages() {
+    const c = S.notch, all = [...new Set([...c.order, ...Object.keys(NOTCH_PAGES)])].filter(k => NOTCH_PAGES[k]);
+    const move = (k, by) => { const i = all.indexOf(k); [all[i], all[i + by]] = [all[i + by], all[i]]; c.order = [...all]; changed(true); notchBody(); };
+    const step = (k, by, name) => h('button', { className: 'step', title: ot('pages.' + name), ariaLabel: `${ot(k)}: ${ot('pages.' + name)}`, disabled: !all[all.indexOf(k) + by], html: pcIcon(name), onclick: () => move(k, by) });
+    return [h('div', { className: 'rows two pages', 'data-rows': 'notch' }, ...all.map(k => {
+      const r = row(ot(k), '', step(k, -1, 'up'), step(k, 1, 'down'), toggle(() => !c.hidden.includes(k), v => c.hidden = v ? c.hidden.filter(x => x !== k) : [...c.hidden, k], ot(k)));
+      r.prepend(h('div', { className: 'mod-badge', html: pcIcon(NOTCH_PAGES[k]) }));
+      return r;
+    })), said('pages.foot')];
+  },
+  notice() {
+    const [get, set] = setting('notice.news'), news = toggle(get, async v => {
+      set(v);
+      // Windows asks the person the first time.
+      if (v && (await invoke('notes_list', { ask: true }))?.access !== 'allowed') { set(false); $('input', news).checked = false; changed(true); toast(ot('news.denied'), true); }
+    }, ot('notice.news'));
+    return [within(nFlip('tell', 'tell_'), nNumber('notice.seconds', 2, 12), nFlip('notice.calm')),
+      group('o.notice.what'), h('div', { className: 'rows two', 'data-rows': 'notch' }, ...['songs', 'sound', 'headset', 'net', 'power', 'light', 'caps'].map(k => nFlip('notice.' + k))),
+      within(row(ot('notice.news'), noted('notice.news'), news), nFlip('notice.newsText')),
+      group('o.notice.sounds'), within(melody('notice.ring', [], 'notice.volume'), nNumber('notice.volume', 0, 100))];
+  },
+  keys: () => [within(...['open', 'stay', 'shelf', 'control', 'capture'].map(notchKey)), said('keys.foot')],
+  music: () => [within(nFlip('music.lyrics'), nFlip('music.line'), nNumber('music.shift', -50, 50), nFlip('music.pause'), nFlip('small.music'), nFlip('notice.songs'))],
+  timer: () => [within(...['focus', 'short', 'long'].map((k, i) => nNumber('timer.' + k, 1, [90, 30, 60][i], ot('u_min'))), nNumber('timer.rounds', 2, 8), nFlip('timer.chain'), nFlip('small.timer'))],
+  water() {
+    const hours = Array.from({ length: 25 }, (_, i) => i), text = v => String(v).padStart(2, '0') + ':00';
+    return [within(nNumber('water.goal', 500, 5000), nNumber('water.glass', 50, 750), nPick('water.every', [0, 30, 45, 60, 90, 120, 180], minutes), nPick('water.from', hours, text), nPick('water.to', hours, text))];
+  },
+  shelf: () => [within(nFlip('shelf.texts'), nFlip('shelf.files'), nFlip('shelf.keep'), nNumber('shelf.most', 5, 100))],
+  tasks: () => [within(nChoice('tasks.top', [true, false], v => ot('top.' + v)), nChoice('tasks.done', ['stay', 'day', 'now'], v => ot('done.' + v)))],
+  calendar: () => [within(nChoice('calendar.week', ['auto', 'sat', 'sun', 'mon'], v => ot('week.' + v)), nFlip('calendar.hijri'), nChoice('calendar.shift', [-2, -1, 0, 1, 2], v => '\u200e' + (v > 0 ? '+' : '') + v))],
+  prayers() {
+    const tune = S.desk.prayerTune, name = () => S.notch.prayer.file.split('\\').pop();
+    const file = h('button', { className: 'ghost cut', textContent: name() || ot('prayer.pick'), hidden: S.notch.prayer.sound !== 'file', onclick: async () => { const got = await invoke('choose_sound'); if (got) { S.notch.prayer.file = got; file.textContent = name(); changed(true); } } });
+    const sound = melody('prayer.sound', ['file'], 'prayer.volume'), pick = $('select', sound), hear = $('button', sound);
+    const follow = () => { file.hidden = pick.value !== 'file'; hear.hidden = ['none', 'file'].includes(pick.value); };
+    pick.before(file); pick.addEventListener('change', follow); follow();
+    return [within(nChoice('prayer.view', ['sky', 'cells'], v => ot('view.' + v)), nPick('prayer.before', [0, 5, 10, 15, 20, 30], minutes), nPick('prayer.count', [0, 5, 10, 15, 30], minutes), sound, nNumber('prayer.volume', 0, 100), nFlip('prayer.pause')),
+      group('o.prayer.tune'), said('prayer.tune.'),
+      within(...['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'].map(k => row(ot('p.' + k), '', number(-30, 30, () => tune[k] ?? 0, v => tune[k] = v, ot('p.' + k))))),
+      h('div', { className: 'rows' }, row(ot('prayer.city'), noted('prayer.city'), h('button', { className: 'ghost', textContent: ot('prayer.go'), onclick: () => show('desk') })))];
+  },
+  control() {
+    const c = S.notch.control;
+    return [group('o.control.hidden'), h('div', { className: 'rows two', 'data-rows': 'notch' }, ...['light', 'sound', 'airplane', 'wifi', 'bluetooth', 'hotspot', 'quiet', 'media', 'lock', 'capture', 'power', 'settings'].map(k => row(ot('c.' + k), '', toggle(() => !c.hidden.includes(k), v => c.hidden = v ? c.hidden.filter(x => x !== k) : [...c.hidden, k], ot('c.' + k))))), said('control.foot')];
+  },
+  remind: () => [within(nPick('remind.every', [5, 10, 15, 30, 60, 120, 240], minutes), nFlip('remind.again'))],
+  weather: () => [within(nChoice('weather.fahrenheit', [false, true], v => ot('deg.' + v)), nChoice('weather.wind', ['km', 'ms', 'mph'], v => ot('wind.' + v)),
+    row(ot('prayer.city'), noted('prayer.city'), h('button', { className: 'ghost', textContent: ot('prayer.go'), onclick: () => show('desk') }))), said('weather.foot')],
+};
+
+/// A box that takes the keys that are pressed together.
+function notchKey(k) {
+  const path = 'keys.' + k, [get, set] = setting(path);
+  const paint = () => { box.classList.remove('wait'); box.replaceChildren(...(get() ? get().split('+').map(x => h('kbd', { textContent: x })) : [ot('keys.set')])); };
+  const box = h('button', { className: 'keys', dir: 'ltr', ariaLabel: ot(path), onclick: () => { box.classList.add('wait'); box.textContent = ot('keys.wait'); box.focus(); }, onblur: () => paint(),
+    onkeydown: e => {
+      if (!box.classList.contains('wait')) return;
+      e.preventDefault(); e.stopPropagation();
+      if (e.key === 'Escape') return paint();
+      if (e.key === 'Backspace' || e.key === 'Delete') { set(''); changed(true); return paint(); }
+      const key = /^(?:Key([A-Z])|Digit(\d)|(F\d{1,2})|(Space))$/.exec(e.code)?.slice(1).find(Boolean);
+      if (!key || !(e.ctrlKey || e.altKey || e.metaKey || /^F\d/.test(key))) return;
+      set([e.ctrlKey && 'Ctrl', e.altKey && 'Alt', e.shiftKey && 'Shift', e.metaKey && 'Win', key].filter(Boolean).join('+'));
+      changed(true); paint();
+    } });
+  paint();
+  const el = row(ot(path), '', box);
+  $('.label', el).append(h('span', { className: 'bad', 'data-taken': k, hidden: true, textContent: ot('keys.taken') }));
+  return el;
+}
+
+/// The small shape, drawn with examples for what is in it.
+function notchShape(places) {
+  const eyes = '<span class="n-eyes"><i></i><i></i></span>', text = { clock: '10:08', date: S.lang === 'en' ? 'Wed 23' : 'الأربعاء 23', cpu: 'CPU 12%', ram: 'RAM 48%', tasks: '2/5', water: '0.75', battery: '82%', weather: '21°', prayer: S.lang === 'en' ? 'Asr 15:20' : 'العصر 15:20' };
+  const dial = { battery: '#34c759', cpu: 'var(--accent)', ram: 'var(--accent)', tasks: 'var(--accent)', water: '#4aa8ff' }, pic = { weather: 'sky', prayer: 'prayer' };
+  const one = k => h('span', { html: k === 'none' ? '' : k === 'eyes' ? eyes : (dial[k] ? `<em style="--c:${dial[k]}"></em>` : pic[k] ? pcIcon(pic[k]) : '') + `<b dir="auto">${text[k]}</b>` });
+  return h('div', { className: 'n-shape', dir: 'ltr' }, ...places.map(one));
+}
+/// Notchi as it will look, above everything.
+function notchSmall() {
+  const box = $('#notch-small');
+  if (!box) return;
+  const c = S.notch, l = c.look, [r, g, b] = [1, 3, 5].map(i => parseInt(l.color.slice(i, i + 2), 16)), light = .299 * r + .587 * g + .114 * b > 150;
+  const el = notchShape([c.small.left, c.small.middle, c.small.right]);
+  el.classList.add(l.shape); el.classList.toggle('blind', !c.eyes);
+  el.style.cssText = `--back:${r} ${g} ${b};--ink:${light ? '18 20 26' : '255 255 255'};--fill:${l.fill / 100};--tall:${l.thick}px;zoom:${c.scale / 100};--x:${c.place.x}`;
+  box.replaceChildren(el);
+}
+function notchBody() {
+  const box = $('#notch-body');
+  if (!box) return;
+  const page = NOTCH_PAGES[notchTab] && notchTab !== 'home', part = { prayers: 'prayer' }[notchTab] ?? notchTab;
+  document.querySelectorAll('#notch .tab').forEach(b => { b.classList.toggle('on', b.value === notchTab); b.ariaSelected = b.value === notchTab; });
+  const back = h('button', { className: 'ghost', textContent: ot('back'), onclick: () => {
+    const c = S.notch;
+    if (notchTab === 'pages') Object.assign(c, { order: copy(D.notch.order), hidden: [] }); else c[part] = copy(D.notch[part]);
+    if (notchTab === 'look') Object.assign(c, { scale: 100, eyes: true });
+    if (notchTab === 'prayers') S.desk.prayerTune = copy(D.desk.prayerTune);
+    changed(true); notchBody(); toast(t('reset.done'));
+  } });
+  box.replaceChildren(h('div', { className: 'tab-head' }, h('h3', { textContent: ot(notchTab) }), page ? h('button', { className: 'ghost', textContent: ot('show'), 'data-rows': 'notch', onclick: () => invoke('notch_open', { page: notchTab }) }) : null, back),
+    ...notchTabs[notchTab]().filter(Boolean));
+  notchSmall(); live();
+}
+/// Beside a combination of keys that another program has.
+function notchTaken() { document.querySelectorAll('[data-taken]').forEach(el => el.hidden = !(S.notch.keys[el.dataset.taken] && states.notchKeys?.includes(el.dataset.taken))); }
+
+/// What is in it comes from `notchBody`, once this is on the page.
 function notchPage() {
-  const c = S.notch, name = k => t('o.' + k);
-  const where = [['primary', t('mo.primary')], ...screens.filter(s => !s.primary).map(s => [s.name, `${t('screen')} ${screens.indexOf(s) + 1}`])];
+  const c = S.notch;
   return [
     head('notch', () => S.notch = { ...copy(D.notch), on: c.on }),
+    h('div', { id: 'notch-small', className: 'n-screen' }),
     master('notch', 'notch', 'notch', t('notch')),
-    group('o.look'),
-    rows('notch', screens.length > 1 ? row(name('monitor'), '', seg(where, () => c.monitor, v => c.monitor = v)) : null,
-      row(name('open'), t('o.open.note'), seg([['hover', name('hover')], ['click', name('click')]], () => c.open, v => c.open = v)),
-      row(name('scale'), t('o.scale.note'), number(70, 160, () => c.scale, v => c.scale = v, name('scale'))),
-      ...['eyes', 'tell'].map(k => row(name(k), t(`o.${k}.note`), toggle(() => c[k], v => c[k] = v, name(k))))),
-    group('o.pages'),
-    h('div', { className: 'rows two', 'data-rows': 'notch' }, ...NOTCH_PAGES.map(k => row(name(k), '', toggle(() => !c.hidden.includes(k), v => c.hidden = v ? c.hidden.filter(x => x !== k) : [...c.hidden, k], name(k))))),
-    h('p', { className: 'foot-note', textContent: t('o.foot') }),
+    h('div', { className: 'tabs', role: 'tablist' }, ...Object.entries(NOTCH_TABS).map(([k, pic]) => h('button', { className: 'tab', role: 'tab', value: k, html: pcIcon(pic) + `<span>${ot(k)}</span>`, onclick: () => { notchTab = k; notchBody(); } }))),
+    h('div', { id: 'notch-body' }),
   ];
 }
