@@ -1,0 +1,274 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "A look for Flix Desk",
+  "description": "How Flix Desk draws things. Every key can be left out: what is missing stays as the person has it.",
+  "type": "object",
+  "properties": {
+    "$schema": { "type": "string" },
+    "look": {
+      "type": "object",
+      "description": "Says that this file is a look",
+      "properties": {
+        "name": { "type": "string", "description": "Its name" },
+        "author": { "type": "string", "description": "Who made it" },
+        "about": { "type": "string", "description": "A few words about it" }
+      }
+    },
+    "accent": {
+      "description": "The color of the program's window and of Notchi: one of the five, or #RRGGBB",
+      "anyOf": [{ "enum": ["orange", "blue", "yellow", "green", "purple"] }, { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" }]
+    },
+    "text": {
+      "type": "object",
+      "description": "The words on the desktop, in the control center and in Notchi",
+      "properties": {
+        "font": { "type": "string", "description": "A font that is installed; empty leaves each its own", "examples": ["Segoe UI", "Bahnschrift"] },
+        "weight": { "type": "integer", "description": "300 light, 400 regular, 600 semibold; 0 leaves each its own", "anyOf": [{ "const": 0 }, { "minimum": 100, "maximum": 900 }] }
+      }
+    },
+    "taskbar": {
+      "type": "object",
+      "description": "Sizes on the taskbar, in pixels",
+      "properties": {
+        "on": { "type": "boolean", "description": "Whether this part is on" },
+        "height": { "type": "integer", "minimum": 24, "maximum": 120 },
+        "icon": { "type": "integer", "minimum": 8, "maximum": 96, "description": "Size of the icons" },
+        "button": { "type": "integer", "minimum": 16, "maximum": 200, "description": "Width of a button" },
+        "iconSmall": { "type": "integer", "minimum": 8, "maximum": 96, "description": "With Windows' small buttons" },
+        "buttonSmall": { "type": "integer", "minimum": 16, "maximum": 200, "description": "With Windows' small buttons" }
+      }
+    },
+    "glass": {
+      "type": "object",
+      "description": "Background of the taskbar",
+      "properties": {
+        "on": { "type": "boolean", "description": "Whether this part is on" },
+        "mode": { "enum": ["clear", "acrylic", "normal"], "description": "clear, frosted, or as Windows has it" },
+        "tint": { "type": "string", "pattern": "^#[0-9a-fA-F]{8}$", "description": "#RRGGBBAA; AA is the strength: 00 none, FF solid" },
+        "line": { "type": "boolean", "description": "The thin line above the taskbar" },
+        "taskViewNormal": { "type": "boolean", "description": "Windows' own background while Task View is open" }
+      }
+    },
+    "logo": {
+      "type": "object",
+      "description": "Start and Search on the taskbar",
+      "properties": {
+        "start": { "type": "string", "pattern": "^(#[0-9a-fA-F]{6})?$", "description": "Color of the Windows logo; empty is Windows' own" },
+        "search": { "type": "string", "pattern": "^(#[0-9a-fA-F]{6})?$", "description": "Color of the search glass; empty is Windows' own" },
+        "center": { "type": "boolean", "description": "Programs in the middle, Start and Search in the corner" },
+        "tidy": { "type": "boolean", "description": "Date, time and icons in one line" }
+      }
+    },
+    "start": {
+      "type": "object",
+      "description": "The Start menu",
+      "properties": {
+        "on": { "type": "boolean", "description": "Whether this part is on" },
+        "theme": { "type": "string", "description": "A ready-made theme by its name; empty for none", "examples": ["", "FrostyGlass", "NoRecommendedSection", "Windows10"] },
+        "useRules": { "type": "boolean", "description": "Whether the rules below are used, over the theme" },
+        "rules": { "type": "array", "description": "Changes to single elements, in order", "items": { "$ref": "#/$defs/rule" } },
+        "constants": { "type": "array", "description": "name=value, for $name in the rules", "items": { "type": "string" } },
+        "variables": { "type": "array", "description": "Resources of the theme, as Name=value", "items": { "type": "string" } },
+        "layout": { "enum": ["", "default", "forceNewLayout", "newLayoutSideBySide", "disableNewLayoutKeepPhoneLink", "legacyClassicLayout"], "description": "Layout of the menu; empty is as Windows has it" }
+      }
+    },
+    "notify": {
+      "type": "object",
+      "description": "Notifications, the calendar and quick settings",
+      "properties": {
+        "on": { "type": "boolean", "description": "Whether this part is on" },
+        "theme": { "type": "string", "description": "A ready-made theme by its name; empty for none", "examples": ["", "FrostyGlass", "Fluid", "TintedGlass"] },
+        "useRules": { "type": "boolean", "description": "Whether the rules below are used, over the theme" },
+        "rules": { "type": "array", "description": "Changes to single elements, in order", "items": { "$ref": "#/$defs/rule" } },
+        "constants": { "type": "array", "description": "name=value, for $name in the rules", "items": { "type": "string" } },
+        "variables": { "type": "array", "description": "Resources of the theme, as Name=value", "items": { "type": "string" } }
+      }
+    },
+    "settingsApp": {
+      "type": "object",
+      "description": "Windows' Settings",
+      "properties": {
+        "on": { "type": "boolean", "description": "Whether this part is on" },
+        "theme": { "type": "string", "description": "A ready-made theme by its name; empty for none", "examples": ["", "Translucent_Settings11", "WindowGlass"] },
+        "useRules": { "type": "boolean", "description": "Whether the rules below are used, over the theme" },
+        "rules": { "type": "array", "description": "Changes to single elements, in order", "items": { "$ref": "#/$defs/rule" } },
+        "constants": { "type": "array", "description": "name=value, for $name in the rules", "items": { "type": "string" } },
+        "variables": { "type": "array", "description": "Resources of the theme, as Name=value", "items": { "type": "string" } }
+      }
+    },
+    "explorer": {
+      "type": "object",
+      "description": "File Explorer",
+      "properties": {
+        "on": { "type": "boolean", "description": "Whether this part is on" },
+        "effect": { "type": "integer", "minimum": 0, "maximum": 4, "description": "1 acrylic, 2 Mica, 3 clear blur, 4 Mica Alt" },
+        "clearAddress": { "type": "boolean", "description": "Clear address bar" },
+        "clearBarBg": { "type": "boolean", "description": "Clear toolbar" },
+        "clearWinUIBg": { "type": "boolean", "description": "Clear background of the newer parts" },
+        "showLine": { "type": "boolean", "description": "The line between the parts" },
+        "light": { "$ref": "#/$defs/rgba" },
+        "dark": { "$ref": "#/$defs/rgba" }
+      }
+    },
+    "battery": {
+      "type": "object",
+      "description": "Batteries of devices on the taskbar",
+      "properties": {
+        "on": { "type": "boolean", "description": "Whether this part is on" },
+        "icons": { "type": "boolean", "description": "A picture of the device" },
+        "percent": { "type": "boolean", "description": "The number" },
+        "look": { "enum": ["pill", "inside", "line"], "description": "A battery, the number inside it, or a thin line" },
+        "bar": { "type": "boolean", "description": "Draws the battery or the line" },
+        "glow": { "type": "boolean", "description": "The icons glow" },
+        "scale": { "type": "integer", "minimum": 50, "maximum": 250, "description": "In percent" },
+        "spacing": { "type": "integer", "minimum": 0, "maximum": 100, "description": "Between two devices, in pixels" },
+        "font": { "type": "string", "description": "A font that is installed", "examples": ["Segoe UI", "Bahnschrift Light"] },
+        "color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "description": "Of all devices" },
+        "laptopColor": { "type": "string", "pattern": "^(#[0-9a-fA-F]{6})?$", "description": "Empty follows color" },
+        "mouseColor": { "type": "string", "pattern": "^(#[0-9a-fA-F]{6})?$", "description": "Empty follows color" },
+        "keyboardColor": { "type": "string", "pattern": "^(#[0-9a-fA-F]{6})?$", "description": "Empty follows color" },
+        "headsetColor": { "type": "string", "pattern": "^(#[0-9a-fA-F]{6})?$", "description": "Empty follows color" },
+        "controllerColor": { "type": "string", "pattern": "^(#[0-9a-fA-F]{6})?$", "description": "Empty follows color" },
+        "otherColor": { "type": "string", "pattern": "^(#[0-9a-fA-F]{6})?$", "description": "Empty follows color" },
+        "lowColor": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "description": "When a battery runs low" },
+        "textColor": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "description": "Of the number" }
+      }
+    },
+    "desk": {
+      "type": "object",
+      "description": "What is on the wallpaper",
+      "properties": {
+        "on": { "type": "boolean", "description": "Whether this part is on" },
+        "color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "description": "Of the words" },
+        "accent": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "description": "The second color: details of the clock, the number of the verse" },
+        "clock": { "$ref": "#/$defs/item" },
+        "date": { "$ref": "#/$defs/item" },
+        "prayers": { "$ref": "#/$defs/item" },
+        "reminders": { "$ref": "#/$defs/item" },
+        "verse": { "$ref": "#/$defs/item" },
+        "clockStyle": { "enum": ["glass", "wave", "minimal", "glow", "ring", "card", "line", "analog", "flip", "stack", "neon", "dots", "arabic"], "description": "Look of the clock" },
+        "dateStyle": { "enum": ["plain", "pill", "stack", "hero", "tile"], "description": "Look of the date" },
+        "dateKind": { "enum": ["both", "hijri", "greg"], "description": "Which calendar" },
+        "prayerView": { "enum": ["all", "tall", "next"], "description": "All in a row, a list, or only the next one" },
+        "verseFont": { "enum": ["amiri", "scheherazade", "naskh"], "description": "Font of the verse" },
+        "verseInfo": { "type": "boolean", "description": "Name of the surah above the verse" },
+        "verseButtons": { "enum": ["soft", "always", "none"], "description": "Buttons below the verse" }
+      }
+    },
+    "dock": {
+      "type": "object",
+      "description": "The row of icons",
+      "properties": {
+        "on": { "type": "boolean", "description": "Whether this part is on" },
+        "edge": { "enum": ["bottom", "top"], "description": "Where it is" },
+        "offset": { "type": "integer", "minimum": 0, "maximum": 600, "description": "From the edge, in pixels" },
+        "size": { "type": "integer", "minimum": 16, "maximum": 128, "description": "Of an icon, in pixels" },
+        "gap": { "type": "integer", "minimum": 0, "maximum": 80, "description": "Between two icons" },
+        "grow": { "type": "integer", "minimum": 100, "maximum": 300, "description": "Size under the pointer, in percent; 100 keeps still" },
+        "spread": { "type": "integer", "minimum": 0, "maximum": 5, "description": "How many neighbours grow along" },
+        "labels": { "type": "boolean", "description": "Name above the icon under the pointer" },
+        "font": { "type": "string", "description": "Of the names", "examples": ["Segoe UI", "Bahnschrift Light"] },
+        "fontSize": { "type": "integer", "minimum": 8, "maximum": 40 },
+        "labelColor": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "description": "Of the names" },
+        "back": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "description": "Of the background" },
+        "fill": { "type": "integer", "minimum": 0, "maximum": 100, "description": "Strength of the background; 0 is none" },
+        "blur": { "type": "integer", "minimum": 0, "maximum": 100, "description": "Behind the background" },
+        "radius": { "type": "integer", "minimum": 0, "maximum": 80, "description": "Round corners" },
+        "pad": { "type": "integer", "minimum": 0, "maximum": 30, "description": "Room around the icons" },
+        "border": { "type": "integer", "minimum": 0, "maximum": 100, "description": "Strength of the line around it; 0 is none" },
+        "borderColor": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "description": "Of that line" },
+        "lineStyle": { "enum": ["double", "line", "fade", "dots", "dot", "space"], "description": "The separator" },
+        "lineColor": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "description": "Of the separator" },
+        "lineFill": { "type": "integer", "minimum": 0, "maximum": 100, "description": "Strength of the separator" },
+        "lineLength": { "type": "integer", "minimum": 10, "maximum": 130, "description": "In percent of an icon" },
+        "lineWidth": { "type": "integer", "minimum": 1, "maximum": 10, "description": "In pixels" },
+        "dots": { "type": "boolean", "description": "Marks running programs" },
+        "dotColor": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "description": "Of that mark" },
+        "bounce": { "type": "boolean", "description": "Icons jump when clicked" },
+        "hide": { "enum": ["behind", "never", "max", "cover", "always"], "description": "Behind windows, always in front, or hidden for a maximized window, for one that covers it, or always" }
+      }
+    },
+    "control": {
+      "type": "object",
+      "description": "The control center",
+      "properties": {
+        "on": { "type": "boolean", "description": "Whether this part is on" },
+        "color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "description": "Of the tiles" },
+        "fill": { "type": "integer", "minimum": 0, "maximum": 100, "description": "Strength of that color" },
+        "blur": { "type": "integer", "minimum": 0, "maximum": 100, "description": "Of what is behind" },
+        "panel": { "type": "boolean", "description": "One box behind all tiles" },
+        "cover": { "type": "integer", "minimum": 0, "maximum": 100, "description": "Strength of the color of the box" },
+        "scale": { "type": "integer", "minimum": 60, "maximum": 180, "description": "In percent" }
+      }
+    },
+    "notch": {
+      "type": "object",
+      "description": "Notchi, the small shape at the top of the screen",
+      "properties": {
+        "on": { "type": "boolean", "description": "Whether this part is on" },
+        "scale": { "type": "integer", "minimum": 60, "maximum": 180, "description": "In percent" },
+        "eyes": { "type": "boolean", "description": "Its eyes" },
+        "look": {
+          "type": "object",
+          "description": "How it is drawn",
+          "properties": {
+            "shape": { "enum": ["edge", "float"], "description": "Attached to the edge, or below it" },
+            "color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "description": "Its color" },
+            "fill": { "type": "integer", "minimum": 30, "maximum": 100, "description": "Strength of the color" },
+            "thick": { "type": "integer", "minimum": 24, "maximum": 60, "description": "Height while closed" },
+            "quick": { "type": "boolean", "description": "Quick motion" }
+          }
+        },
+        "small": {
+          "type": "object",
+          "description": "What shows while it is closed",
+          "properties": {
+            "left": { "$ref": "#/$defs/slot" },
+            "middle": { "$ref": "#/$defs/slot" },
+            "right": { "$ref": "#/$defs/slot" },
+            "music": { "type": "boolean", "description": "A song that plays" },
+            "timer": { "type": "boolean", "description": "A timer that runs" },
+            "peek": { "type": "integer", "minimum": 0, "maximum": 120, "description": "Shows the date and the like for a moment every so many minutes; 0 is never" }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "rule": {
+      "type": "object",
+      "description": "What to change on one element",
+      "properties": {
+        "target": { "type": "string", "description": "A XAML element: Type, #Name, or a path with >", "examples": ["Border#AcrylicBorder", "TextBlock#DisplayName"] },
+        "styles": {
+          "type": "array",
+          "description": "Property=value, or Property:=<XAML/>",
+          "items": { "type": "string" },
+          "examples": [["FontSize=11", "FontFamily=Segoe UI", "CornerRadius=8", "Background:=<SolidColorBrush Color=\"#000000\"/>"]]
+        }
+      }
+    },
+    "item": {
+      "type": "object",
+      "description": "One thing on the desktop",
+      "properties": {
+        "on": { "type": "boolean", "description": "Whether this part is on" },
+        "scale": { "type": "integer", "minimum": 30, "maximum": 400, "description": "Percent of the normal size" },
+        "opacity": { "type": "integer", "minimum": 0, "maximum": 100, "description": "Of the words; 100 is solid" },
+        "box": { "type": "integer", "minimum": 0, "maximum": 100, "description": "How dark the box behind it is. With box and blur at 0 there is no box" },
+        "blur": { "type": "integer", "minimum": 0, "maximum": 100, "description": "Of the wallpaper behind the box" }
+      }
+    },
+    "rgba": {
+      "type": "object",
+      "description": "A color in numbers",
+      "properties": {
+        "r": { "type": "integer", "minimum": 0, "maximum": 255 },
+        "g": { "type": "integer", "minimum": 0, "maximum": 255 },
+        "b": { "type": "integer", "minimum": 0, "maximum": 255 },
+        "a": { "type": "integer", "minimum": 0, "maximum": 255, "description": "255 is solid" }
+      }
+    },
+    "slot": { "enum": ["none", "eyes", "clock", "date", "weather", "prayer", "battery", "cpu", "ram", "tasks", "water"], "description": "What is in this place" }
+  }
+}

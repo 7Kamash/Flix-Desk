@@ -1,0 +1,155 @@
+//! A look: the part of the settings that can be given to someone else. It says
+//! how things are drawn, and nothing about the person or their computer.
+use crate::settings::{merge, Settings};
+use serde_json::{json, Map, Value};
+
+/// Lets editors, and whoever else writes such a file, know what can be in it.
+const SCHEMA: &str = "https://raw.githubusercontent.com/Sattout-Flix/Flix-Desk/main/docs/look.schema.json";
+
+/// What belongs to a look; with no names, all of that part does. Only what is
+/// named here ever leaves, so a new setting stays private until it is added.
+const PARTS: &[(&str, &[&str])] = &[
+    ("accent", &[]),
+    ("text", &[]),
+    ("taskbar", &[]),
+    ("glass", &[]),
+    ("logo", &[]),
+    ("start", &[]),
+    ("notify", &[]),
+    ("settingsApp", &[]),
+    ("explorer", &[]),
+    ("battery", &["on", "icons", "percent", "look", "bar", "glow", "scale", "spacing", "font", "color", "laptopColor", "mouseColor", "keyboardColor", "headsetColor", "controllerColor", "otherColor", "lowColor", "textColor"]),
+    ("desk", &["on", "color", "accent", "clock", "date", "prayers", "reminders", "verse", "clockStyle", "dateStyle", "dateKind", "prayerView", "verseFont", "verseInfo", "verseButtons"]),
+    ("dock", &["on", "edge", "offset", "size", "gap", "grow", "spread", "labels", "font", "fontSize", "labelColor", "back", "fill", "blur", "radius", "pad", "border", "borderColor", "lineStyle", "lineColor", "lineFill", "lineLength", "lineWidth", "dots", "dotColor", "bounce", "hide"]),
+    ("control", &["on", "color", "fill", "blur", "panel", "cover", "scale"]),
+    ("notch", &["on", "scale", "eyes", "look", "small"]),
+];
+
+/// Only what belongs to a look, out of a look or of a whole copy of settings.
+fn only(all: &Value) -> Map<String, Value> {
+    let mut out = Map::new();
+    for (part, names) in PARTS {
+        match all.get(part) {
+            Some(Value::Object(from)) if !names.is_empty() => {
+                let some: Map<_, _> = from.iter().filter(|(k, _)| names.contains(&k.as_str())).map(|(k, v)| (k.clone(), v.clone())).collect();
+                out.insert((*part).into(), some.into());
+            }
+            // Of another kind than it should be: from_value says so.
+            Some(whole) => drop(out.insert((*part).into(), whole.clone())),
+            None => {}
+        }
+    }
+    out
+}
+
+/// Was this file saved as a look, and not as a copy of all settings?
+pub fn is_look(file: &Value) -> bool {
+    file.get("look").is_some_and(Value::is_object)
+}
+
+/// The file with these settings' look.
+pub fn save(settings: &Settings, name: &str) -> Result<Value, String> {
+    let mut out = Map::from_iter([("$schema".into(), SCHEMA.into()), ("look".into(), json!({ "name": name }))]);
+    out.extend(only(&serde_json::to_value(settings).map_err(|e| e.to_string())?));
+    Ok(out.into())
+}
+
+/// These settings with the look from a file. What the file leaves out stays as
+/// it is, so it can be as short as one color.
+pub fn wear(settings: &Settings, file: &Value) -> Result<Settings, String> {
+    let look = only(file);
+    if look.is_empty() {
+        return Err("not a Flix Desk file".into());
+    }
+    let mut all = serde_json::to_value(settings).map_err(|e| e.to_string())?;
+    merge(&mut all, look.into());
+    Settings::from_value(all)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn mine() -> Settings {
+        Settings::from_value(json!({
+            "lang": "en",
+            "battery": {"seats": {"A": {"anchor": "tray", "offsetX": 4, "offsetY": 0}}},
+            "desk": {"place": {"en": "Secret City"}, "places": {"A": {"clock": [0.5, 0.1]}}},
+            "dock": {"items": [{"name": "Mine", "path": "C:\\Users\\Secret\\a.exe"}], "places": {"A": [0.5, 0.9]}},
+            "notch": {"prayer": {"file": "C:\\Users\\Secret\\adhan.mp3"}}
+        }))
+        .unwrap()
+    }
+
+    #[test]
+    fn a_look_says_nothing_about_the_person() {
+        let look = save(&mine(), "Mine").unwrap();
+        assert!(is_look(&look) && !look.to_string().contains("Secret"));
+        for private in ["/lang", "/desk/place", "/desk/places", "/dock/items", "/dock/places", "/battery/seats", "/notch/prayer", "/notch/keys"] {
+            assert!(look.pointer(private).is_none(), "{private}");
+        }
+    }
+
+    #[test]
+    fn everything_a_look_names_exists() {
+        let all = serde_json::to_value(Settings::defaults()).unwrap();
+        for (part, names) in PARTS {
+            assert!(all.get(part).is_some(), "{part}");
+            for name in *names {
+                assert!(all[part].get(name).is_some(), "{part}.{name}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_look_leaves_the_rest_alone() {
+        // A whole copy of someone else's settings, too: only its look is taken.
+        let theirs = json!({"lang": "ar", "accent": "#ffffff", "desk": {"color": "#D9D9D9", "place": null},
+            "dock": {"fill": 0, "items": [{"name": "Theirs", "path": "calc.exe"}]}});
+        let s = wear(&mine(), &theirs).unwrap();
+        assert_eq!((s.lang.as_str(), s.accent.as_str(), s.desk.color.as_str(), s.dock.fill), ("en", "#ffffff", "#D9D9D9", 0));
+        assert_eq!((s.dock.items.len(), s.dock.items[0].name.as_str(), s.desk.place["en"].as_str()), (1, "Mine", Some("Secret City")));
+        assert_eq!((s.battery.seats.len(), s.desk.places.len()), (1, 1));
+    }
+
+    #[test]
+    fn a_look_comes_back_the_same() {
+        let look = save(&mine(), "Mine").unwrap();
+        assert_eq!(save(&wear(&Settings::defaults(), &look).unwrap(), "Mine").unwrap(), look);
+    }
+
+    #[test]
+    fn what_is_no_look_changes_nothing() {
+        for file in [json!({}), json!([]), json!(7), json!({"lang": "en"}), json!({"dock": 7}), json!({"dock": {"fill": "much"}})] {
+            assert!(wear(&mine(), &file).is_err(), "{file}");
+        }
+    }
+
+    /// The schema is what people write their files by.
+    #[test]
+    fn the_schema_knows_every_setting() {
+        fn check(schema: &Value, root: &Value, value: &Value, at: &str) {
+            let schema = match schema["$ref"].as_str() {
+                Some(r) => root.pointer(&r[1..]).unwrap_or_else(|| panic!("{r}")),
+                None => schema,
+            };
+            if let Value::Object(value) = value {
+                for (key, value) in value.iter() {
+                    let next = &schema["properties"][key];
+                    assert!(next.is_object(), "{at}.{key} is not in docs/look.schema.json");
+                    check(next, root, value, &format!("{at}.{key}"));
+                }
+            }
+        }
+        let schema: Value = serde_json::from_str(include_str!("../docs/look.schema.json")).unwrap();
+        check(&schema, &schema, &save(&Settings::defaults(), "").unwrap(), "");
+    }
+
+    #[test]
+    fn the_example_can_be_worn() {
+        let file: Value = serde_json::from_str(include_str!("../docs/looks/Basic black.json")).unwrap();
+        assert!(is_look(&file));
+        let s = wear(&mine(), &file).unwrap();
+        assert_eq!((s.accent.as_str(), s.text.weight, s.dock.items.len()), ("#d9d9d9", 300, 1));
+    }
+}

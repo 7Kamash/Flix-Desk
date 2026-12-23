@@ -747,7 +747,7 @@ document.querySelector('[data-do=reset]').onclick = () => invoke('desk_move', { 
 // ================= the start =================
 document.addEventListener('contextmenu', e => e.preventDefault());
 document.addEventListener('dblclick', e => { if (!arranging && !e.target.closest('button, input, #sheet, .vol')) invoke('open_settings'); });
-listen('desk', e => { ({ desk: C, lang: LANG, dock: DOCK } = e.payload); apply(); });
+listen('desk', e => { ({ desk: C, lang: LANG, dock: DOCK } = e.payload); Look.text(document.documentElement, e.payload.text); apply(); });
 listen('desk-kept', e => {
   const was = K.verse;
   Object.assign(K, e.payload);
@@ -765,7 +765,7 @@ document.addEventListener('visibilitychange', () => { if (C && !document.hidden)
 document.fonts.addEventListener('loadingdone', () => C && settle());
 (async () => {
   const all = await invoke('desk_load');
-  C = all.desk; LANG = all.lang; DOCK = all.dock; K = all.kept; SCREEN = all.screen; LEAD = all.lead;
+  Look.text(document.documentElement, all.text); C = all.desk; LANG = all.lang; DOCK = all.dock; K = all.kept; SCREEN = all.screen; LEAD = all.lead;
   current = K.verse ?? -1;
   apply();
   if (all.arranging) arrange(true);

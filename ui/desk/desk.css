@@ -8,6 +8,10 @@ body { position: relative; user-select: none; --ink: #fff; --soft: #ff8a66; --ea
 button { font: inherit; color: inherit; }
 .gap { flex: 1; }
 
+/* One weight for all words, if the person wants that. The Quran's fonts have
+   only their own, and are not made bold by force. */
+.weighted * { font-weight: var(--weight) !important; font-synthesis-weight: none; }
+
 /* ---- the glass: a piece of the wallpaper, blurred, and a dark film on it */
 #walls { position: absolute; inset: 0; pointer-events: none; }
 #walls > div { position: absolute; overflow: hidden; }

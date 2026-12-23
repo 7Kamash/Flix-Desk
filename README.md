@@ -81,9 +81,13 @@ Your wireless mouse, keyboard, headset and controller on the taskbar, and the ba
 
 ### Five colors
 
-Press one of the five squares on the first page, and the whole window takes its color.
+Press one of the five squares on the first page, and the whole window takes its color. On the *Program* page you can also choose any color of your own.
 
 <p align="center"><img src="docs/readme/en/colors.webp" alt="Flix Desk's window in its five colors" width="860"></p>
+
+### Looks to share
+
+*Save my look* on the *Program* page makes one JSON file with your colors, fonts, sizes and rules, and without your icons, your city or anything else about you. Send it to a friend, open theirs, or let an AI change it: [how looks work](docs/LOOKS.md).
 
 ## Install
 

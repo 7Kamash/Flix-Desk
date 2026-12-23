@@ -330,7 +330,7 @@ async function news() {
 const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
 function apply(all) {
   A = all; C = all.notch;
-  root.lang = A.lang; root.dir = en() ? 'ltr' : 'rtl'; root.dataset.accent = A.accent;
+  root.lang = A.lang; root.dir = en() ? 'ltr' : 'rtl'; Look.accent(root, A.accent, true); Look.text(root, A.text);
   root.style.fontSize = C.scale / 10 + 'px';
   const [r, g, b] = rgb(/^#[\da-f]{6}$/i.test(C.look.color) ? C.look.color : '#000000'), light = .299 * r + .587 * g + .114 * b > 150;
   for (const [k, v] of Object.entries({ '--back': `${r} ${g} ${b}`, '--ink': light ? '18 20 26' : '255 255 255', '--fill': C.look.fill / 100 })) root.style.setProperty(k, v);

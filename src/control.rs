@@ -44,7 +44,7 @@ struct Shared {
     app: AppHandle,
     pc: Pc,
     /// Also the language and the color of the program.
-    settings: Mutex<(settings::Control, String, String)>,
+    settings: Mutex<(settings::Control, String, settings::Text)>,
     tiles: Mutex<Vec<Tile>>,
     thread: AtomicU32,
     /// The page is there and has said where its tiles are.
@@ -73,7 +73,7 @@ impl Control {
 
     pub fn apply(&self, all: &Settings) {
         let new = part(all);
-        let _ = self.0.app.emit("control", json!({ "control": new.0, "lang": new.1, "accent": new.2 }));
+        let _ = self.0.app.emit("control", json!({ "control": new.0, "lang": new.1, "text": new.2 }));
         *self.0.settings.lock().unwrap() = new;
         self.post(CHANGED);
     }
@@ -88,7 +88,7 @@ impl Control {
     /// What the page starts from.
     pub fn load(&self) -> Value {
         let s = self.0.settings.lock().unwrap().clone();
-        json!({ "control": s.0, "lang": s.1, "accent": s.2, "open": self.0.open.load(Ordering::Relaxed), "pc": self.0.pc.state() })
+        json!({ "control": s.0, "lang": s.1, "text": s.2, "open": self.0.open.load(Ordering::Relaxed), "pc": self.0.pc.state() })
     }
 
     pub fn lay(&self, tiles: Vec<Tile>) {
@@ -109,8 +109,8 @@ impl Control {
     }
 }
 
-fn part(all: &Settings) -> (settings::Control, String, String) {
-    (all.control.clone(), all.lang.clone(), all.accent.clone())
+fn part(all: &Settings) -> (settings::Control, String, settings::Text) {
+    (all.control.clone(), all.lang.clone(), all.text.clone())
 }
 
 /// Opens it the way its button on the taskbar does, or closes it.

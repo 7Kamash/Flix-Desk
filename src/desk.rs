@@ -40,7 +40,7 @@ struct Wall {
 struct Shared {
     app: AppHandle,
     /// The desktop's part of them, the language and the dock.
-    settings: Mutex<(settings::Desk, String, Value)>,
+    settings: Mutex<(settings::Desk, String, Value, settings::Text)>,
     /// Favorites, the verse, the adhkar that were said: what isn't a setting.
     kept: Mutex<Value>,
     file: PathBuf,
@@ -81,7 +81,7 @@ impl Desk {
 
     pub fn apply(&self, all: &settings::Settings) {
         let new = part(all);
-        let _ = self.0.app.emit("desk", json!({ "desk": new.0, "lang": new.1, "dock": new.2 }));
+        let _ = self.0.app.emit("desk", json!({ "desk": new.0, "lang": new.1, "dock": new.2, "text": new.3 }));
         *self.0.settings.lock().unwrap() = new;
         self.wake();
     }
@@ -102,6 +102,7 @@ impl Desk {
             "desk": s.0,
             "lang": s.1,
             "dock": s.2,
+            "text": s.3,
             "kept": *self.0.kept.lock().unwrap(),
             "screen": shown.get(label),
             "lead": first,
@@ -152,8 +153,8 @@ impl Desk {
     }
 }
 
-fn part(all: &settings::Settings) -> (settings::Desk, String, Value) {
-    (all.desk.clone(), all.lang.clone(), json!({ "monitor": all.dock.monitor, "height": all.dock.height(), "thick": all.dock.thick(), "places": all.dock.places }))
+fn part(all: &settings::Settings) -> (settings::Desk, String, Value, settings::Text) {
+    (all.desk.clone(), all.lang.clone(), json!({ "monitor": all.dock.monitor, "height": all.dock.height(), "thick": all.dock.thick(), "places": all.dock.places }), all.text.clone())
 }
 
 fn wall_json(shared: &Shared, label: &str, screen: Option<&Screen>) -> Value {

@@ -10,7 +10,7 @@ const DEFAULTS: &str = include_str!("../defaults.json");
 #[serde(rename_all = "camelCase")]
 pub struct Settings {
     pub lang: String,
-    /// The color of the panel: a name that ui/style.css knows.
+    /// The color of the panel: a name that ui/style.css knows, or `#RRGGBB`.
     pub accent: String,
     /// Looks for new versions by itself.
     pub updates: bool,
@@ -18,6 +18,7 @@ pub struct Settings {
     pub seen: String,
     /// The size of the panel, in percent of what suits the screen.
     pub window_size: u32,
+    pub text: Text,
     pub taskbar: Taskbar,
     pub glass: Glass,
     pub logo: Logo,
@@ -30,6 +31,15 @@ pub struct Settings {
     pub dock: Dock,
     pub control: Control,
     pub notch: Notch,
+}
+
+/// The words on the desktop, in the control center and in Notchi.
+#[derive(Serialize, Deserialize, Clone, PartialEq)]
+pub struct Text {
+    /// Empty leaves each its own.
+    pub font: String,
+    /// 100 to 900; 0 leaves each its own.
+    pub weight: u32,
 }
 
 /// The small shape at the upper edge of the screen. Only what is asked for
@@ -107,10 +117,13 @@ pub struct Tile {
     pub h: u32,
 }
 
+fn is_color(text: &str) -> bool {
+    text.strip_prefix('#').is_some_and(|d| d.len() == 6 && d.bytes().all(|b| b.is_ascii_hexdigit()))
+}
+
 /// `#RRGGBB`, or what it says instead.
 fn color(text: &mut String, or: &str) {
-    let digits = text.strip_prefix('#').unwrap_or_default();
-    if digits.len() != 6 || !digits.bytes().all(|b| b.is_ascii_hexdigit()) {
+    if !is_color(text) {
         *text = or.into();
     }
 }
@@ -479,8 +492,12 @@ impl Settings {
         }
         let mut s: Settings = serde_json::from_value(all).map_err(|e| e.to_string())?;
         s.window_size = s.window_size.clamp(60, 160);
-        if !["orange", "blue", "yellow", "green", "purple"].contains(&s.accent.as_str()) {
+        if !["orange", "blue", "yellow", "green", "purple"].contains(&s.accent.as_str()) && !is_color(&s.accent) {
             s.accent = "orange".into();
+        }
+        s.text.font = s.text.font.chars().filter(|c| !c.is_control()).take(64).collect::<String>().trim().into();
+        if s.text.weight != 0 {
+            s.text.weight = s.text.weight.clamp(100, 900);
         }
         let t = &mut s.taskbar;
         t.height = t.height.clamp(24, 120);
@@ -658,6 +675,15 @@ mod tests {
         let s = Settings::from_value(serde_json::json!({"taskbar": {"height": 9000}, "explorer": {"dark": {"a": 5}}, "desk": {"clockStyle": "words"}})).unwrap();
         assert_eq!((s.taskbar.height, s.taskbar.icon, s.explorer.dark.a, s.explorer.light.a), (120, 18, 5, 200));
         assert_eq!(s.desk.clock_style, "glass");
+    }
+
+    #[test]
+    fn a_color_and_a_font_of_ones_own() {
+        let read = |v| Settings::from_value(v).unwrap();
+        let s = read(serde_json::json!({"accent": "#D9d9d9", "text": {"font": " Bahnschrift\n", "weight": 5000}}));
+        assert_eq!((s.accent.as_str(), s.text.font.as_str(), s.text.weight), ("#D9d9d9", "Bahnschrift", 900));
+        let s = read(serde_json::json!({"accent": "#12345"}));
+        assert_eq!((s.accent.as_str(), s.text.font.as_str(), s.text.weight), ("orange", "", 0));
     }
 
     #[test]

@@ -63,7 +63,7 @@ pub struct Notch(Arc<Shared>);
 fn part(all: &Settings) -> (settings::Notch, Value) {
     let d = &all.desk;
     (all.notch.clone(), json!({
-        "notch": all.notch, "lang": all.lang, "accent": all.accent, "place": d.place, "hour24": d.hour24, "method": d.prayer_method, "source": d.prayer_source, "notify": d.prayer_notify, "tune": d.prayer_tune,
+        "notch": all.notch, "lang": all.lang, "accent": all.accent, "text": all.text, "place": d.place, "hour24": d.hour24, "method": d.prayer_method, "source": d.prayer_source, "notify": d.prayer_notify, "tune": d.prayer_tune,
     }))
 }
 
