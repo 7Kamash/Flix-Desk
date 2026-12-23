@@ -49,3 +49,4 @@ public: virtual int __cdecl CIconLoadingFunctions::SendMessageCallbackW(struct H
 static  ShellIconLoaderV2::LoadAsyncIcon$_ResumeCoro$1()
 public: void __cdecl TrayUI::_StuckTrayChange(void)
 public: void __cdecl TrayUI::_HandleSettingChange(struct HWND__ *,unsigned int,unsigned __int64,__int64)
+protected: long __cdecl CTaskListWnd::_ComputeJumpViewPosition(struct ITaskBtnGroup *,int,struct Windows::Foundation::Point &,enum Windows::UI::Xaml::HorizontalAlignment &,enum Windows::UI::Xaml::VerticalAlignment &)const 

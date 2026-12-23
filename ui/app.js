@@ -39,7 +39,7 @@ const T = {
     clearAddress: 'شريط العنوان شفاف', clearBarBg: 'شريط التمرير شفاف', clearWinUIBg: 'شريط الأدوات العلوي شفاف', showLine: 'خط بين القوائم والملفات',
     'explorer.foot': 'إذا طفّيت هالقسم، بيرجع الشكل الأصلي بعد إعادة تشغيل Explorer.',
     'explorer.offToast': 'مطفي. بيرجع الشكل الأصلي بعد إعادة تشغيل Explorer',
-    'program.lead': 'اللغة والتشغيل والنسخ الاحتياطي.', lang: 'اللغة', 'lang.note': 'لغة النافذة وقائمة الأيقونة', win: 'حجم النافذة', 'win.note': 'بينحسب لحاله حسب شاشتك، ومن هون بتصغّره أو بتكبّره', 'win.s': 'أصغر', 'win.m': 'حسب الشاشة', 'win.l': 'أكبر',
+    'program.lead': 'اللغة والتشغيل والنسخ الاحتياطي.', lang: 'اللغة', 'lang.note': 'لغة النافذة وقائمة الأيقونة', win: 'حجم النافذة', 'win.note': 'اسحب زاوية من زوايا النافذة، وكل شي بيكبر ويصغر سوا. نقرتين على الزاوية بيرجّعوها 100%', 'win.s': 'أصغر', 'win.m': 'حسب الشاشة', 'win.l': 'أكبر',
     autostart: 'يشتغل مع ويندوز', 'autostart.note': 'بدونه بيرجع شكل ويندوز الأصلي بعد كل إعادة تشغيل',
     restart: 'إعادة تشغيل Explorer', 'restart.note': 'بيسكّر نوافذ الملفات المفتوحة وبيرجع الشريط بعد ثواني', 'restart.do': 'أعد التشغيل', 'restart.done': 'عم يعيد التشغيل…',
     text: 'خط الكلام', 'text.note': 'على سطح المكتب ولوحة التحكم ونوتشي', 'text.own': 'كل واحد بخطه', 'text.weight': 'السماكة', 'w.0': 'مثل ما هي', 'w.300': 'رفيع', 'w.400': 'عادي', 'w.600': 'عريض شوي',
@@ -96,7 +96,7 @@ const T = {
     clearAddress: 'Clear address bar', clearBarBg: 'Clear scroll bar', clearWinUIBg: 'Clear toolbar', showLine: 'Line between the menus and the files',
     'explorer.foot': 'When you turn this part off, the normal look comes back after Explorer restarts.',
     'explorer.offToast': 'Off. The normal look comes back after Explorer restarts',
-    'program.lead': 'Language, startup and backup.', lang: 'Language', 'lang.note': 'For this window and the tray menu', win: 'Window size', 'win.note': 'It follows your screen; make it smaller or larger here', 'win.s': 'Smaller', 'win.m': 'By screen', 'win.l': 'Larger',
+    'program.lead': 'Language, startup and backup.', lang: 'Language', 'lang.note': 'For this window and the tray menu', win: 'Window size', 'win.note': 'Drag one of the corners: everything grows and shrinks together. A double click on it brings back 100%', 'win.s': 'Smaller', 'win.m': 'By screen', 'win.l': 'Larger',
     autostart: 'Start with Windows', 'autostart.note': "Without it, Windows' own look comes back after every restart",
     restart: 'Restart Explorer', 'restart.note': 'Closes open file windows. The taskbar comes back in a few seconds', 'restart.do': 'Restart', 'restart.done': 'Restarting…',
     text: 'Font of the text', 'text.note': 'On the desktop, in the control center and in Notchi', 'text.own': 'As each has it', 'text.weight': 'Weight', 'w.0': 'As it is', 'w.300': 'Light', 'w.400': 'Regular', 'w.600': 'Semibold',
@@ -208,6 +208,7 @@ function seg(options, get, set) {
   const mark = () => [...el.children].forEach(b => { b.classList.toggle('on', b.value === String(get())); b.ariaPressed = b.value === String(get()); });
   el.append(...options.map(([value, text]) => h('button', { value, textContent: text, onclick: () => { set(value); mark(); changed(true); } })));
   mark();
+  el.mark = mark;
   return el;
 }
 function number(min, max, get, set, name) {
@@ -385,7 +386,7 @@ const build = {
         act('accent', h('div', { className: 'tones' }, ...tones())),
         act('text', select([['', t('text.own')], ...[...new Set([S.text.font, ...FONTS])].filter(Boolean).map(f => [f, f])], () => S.text.font, v => S.text.font = v, t('font')),
           select([...new Set([0, 300, 400, 600, S.text.weight])].map(w => [String(w), [0, 300, 400, 600].includes(w) ? t('w.' + w) : String(w)]), () => String(S.text.weight), v => S.text.weight = +v, t('text.weight'))),
-        act('win', seg([['85', t('win.s')], ['100', t('win.m')], ['120', t('win.l')]], () => S.windowSize, v => { S.windowSize = +v; })),
+        act('win', h('output', { id: 'win-size', textContent: S.windowSize + '%' }), seg([['85', t('win.s')], ['100', t('win.m')], ['120', t('win.l')]], () => S.windowSize, v => { S.windowSize = +v; winSized(); })),
         act('autostart', h('label', { className: 'switch' }, start, h('i'))),
         act('look.file', btn('look.save', () => invoke('look_save').then(ok => ok && toast(t('look.saved'))).catch(fail)),
           btn('look.open', () => invoke('look_open').then(async ok => { if (ok) { await load(); render(); toast(t('look.opened')); } }).catch(fail))),
@@ -585,6 +586,52 @@ async function poll() {
 $('#close').onclick = () => win.close();
 $('#min').onclick = () => win.minimize();
 $('#by').onclick = () => show('about');
+// The corners. The edges do nothing.
+// Pressed twice, they give the window its usual size again.
+let gripped = {};
+document.querySelectorAll('.grip').forEach(g => g.onpointerdown = e => {
+  if (e.button) return;
+  e.preventDefault();
+  const twice = e.timeStamp - gripped.timeStamp < 450 && Math.hypot(e.screenX - gripped.screenX, e.screenY - gripped.screenY) < 5;
+  gripped = twice ? {} : e;
+  if (twice) resize(100); else win.startResizeDragging(g.dataset.to);
+});
+const resize = size => { S.windowSize = Math.min(250, Math.max(60, size)); winSized(); changed(true); };
+// As in a browser. By the key's place too, for keyboards that are set to Arabic.
+document.addEventListener('keydown', e => {
+  if (!S || !e.ctrlKey || e.altKey || e.metaKey) return;
+  const by = e.key === '+' || e.key === '=' || e.code === 'Equal' || e.code === 'NumpadAdd' ? 10 : e.key === '-' || e.code === 'Minus' || e.code === 'NumpadSubtract' ? -10 : e.code === 'Digit0' || e.code === 'Numpad0' ? 0 : null;
+  if (by == null) return;
+  e.preventDefault();
+  // From 93 % to 100 %, not to 103 %.
+  resize(by ? (by > 0 ? Math.floor : Math.ceil)(S.windowSize / 10) * 10 + by : 100);
+  sizing(S.windowSize);
+});
+/// While the window is dragged, the page is drawn in one of three places of a
+/// wider window that nobody sees (src/panel.rs): `x` and `scale` in pixels of
+/// the screen. That ends in the moment in which the page gets its new zoom.
+const place = document.head.appendChild(h('style'));
+window.placed = (turn, x, scale) => {
+  const now = devicePixelRatio, told = () => requestAnimationFrame(() => requestAnimationFrame(() => invoke('drawn', { turn })));
+  if (turn == null) { place.textContent = ''; return; }
+  if (x != null) {
+    place.textContent = `@media (min-resolution: ${now - .0008}dppx) and (max-resolution: ${now + .0008}dppx) { body { transform: translate(${x / now}px) scale(${scale / now}); } }`;
+    return told();
+  }
+  const zoomed = () => { if (Math.abs(devicePixelRatio - scale) > .002) return requestAnimationFrame(zoomed); place.textContent = ''; told(); };
+  zoomed();
+};
+/// The size is shown while it changes.
+let sizingEnd;
+const sizing = size => {
+  const el = $('#win-now');
+  el.textContent = size + '%'; el.classList.add('on');
+  clearTimeout(sizingEnd); sizingEnd = setTimeout(() => el.classList.remove('on'), 700);
+};
+/// The window has another size: as large as this page says from now on.
+const winSized = () => { const now = $('#win-size'); if (now) { now.textContent = S.windowSize + '%'; now.parentNode.querySelector('.seg').mark(); } };
+window.__TAURI__.event.listen('window-size', e => { if (S) { S.windowSize = e.payload; winSized(); if ($('#win-now').classList.contains('on')) sizing(e.payload); } });
+window.__TAURI__.event.listen('window-sizing', e => { sizing(e.payload); const now = $('#win-size'); if (now) now.textContent = e.payload + '%'; });
 $('#hero').addEventListener('pointermove', e => { const r = e.currentTarget.getBoundingClientRect(); e.currentTarget.style.setProperty('--gx', e.clientX - r.left + 'px'); e.currentTarget.style.setProperty('--gy', e.clientY - r.top + 'px'); });
 document.addEventListener('contextmenu', e => { if (!e.target.matches('input, textarea')) e.preventDefault(); });
 

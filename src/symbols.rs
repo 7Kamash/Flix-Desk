@@ -135,6 +135,12 @@ fn ready(dir: &Path, id: &str) -> bool {
     std::fs::read_to_string(dir.join(format!("{id}.txt"))).is_ok_and(|t| t.lines().next() == Some(&header()))
 }
 
+fn listed(found: &HashMap<&'static str, u32>) -> String {
+    let mut lines: Vec<_> = found.iter().collect();
+    lines.sort();
+    lines.iter().fold(header() + "\n", |text, (name, rva)| text + &format!("{rva:x}\t{name}\n"))
+}
+
 /// Makes sure the offsets of one DLL are in `dir`.
 pub fn prepare(dir: &Path, dll: &Path) -> Result<(), String> {
     let (name, id) = pdb_of(dll).ok_or_else(|| format!("{}: no PDB id", dll.display()))?;
@@ -146,13 +152,9 @@ pub fn prepare(dir: &Path, dll: &Path) -> Result<(), String> {
     let found = offsets(&temp);
     let _ = std::fs::remove_file(&temp);
     let found = found.map_err(|e| format!("{name}: {e}"))?;
-    let mut text = header() + "\n";
-    let mut lines: Vec<_> = found.iter().collect();
-    lines.sort();
-    lines.iter().for_each(|(name, rva)| text += &format!("{rva:x}\t{name}\n"));
     // Written whole or not at all: a module reads it from another process.
     let part = dir.join(format!("{id}.part"));
-    std::fs::write(&part, text).and_then(|_| std::fs::rename(&part, dir.join(format!("{id}.txt")))).map_err(|e| e.to_string())
+    std::fs::write(&part, listed(&found)).and_then(|_| std::fs::rename(&part, dir.join(format!("{id}.txt")))).map_err(|e| e.to_string())
 }
 
 /// Every copy of the taskbar's files that Explorer could load.
@@ -169,6 +171,23 @@ pub fn windows_files() -> Vec<PathBuf> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The files that come with Flix Desk are of no use when they are older than the list.
+    #[test]
+    fn known_files_have_every_name() {
+        for file in std::fs::read_dir("native/symbols").unwrap() {
+            let file = file.unwrap().path();
+            assert_eq!(std::fs::read_to_string(&file).unwrap().lines().next(), Some(&*header()), "{}", file.display());
+        }
+    }
+
+    /// Writes one of those files anew. GB_PDB is Microsoft's file, GB_OUT ours.
+    #[test]
+    #[ignore]
+    fn write_known_file() {
+        let found = offsets(Path::new(&std::env::var("GB_PDB").unwrap())).unwrap();
+        std::fs::write(std::env::var("GB_OUT").unwrap(), listed(&found)).unwrap();
+    }
 
     /// Compares with the offsets Windhawk found for the same builds.
     /// GB_REFERENCE is a text file of its `SymbolCache` values.

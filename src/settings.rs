@@ -512,7 +512,7 @@ impl Settings {
             }
         }
         let mut s: Settings = serde_json::from_value(all).map_err(|e| e.to_string())?;
-        s.window_size = s.window_size.clamp(60, 160);
+        s.window_size = s.window_size.clamp(crate::panel::SIZES.0, crate::panel::SIZES.1);
         if !["orange", "blue", "yellow", "green", "purple", "red"].contains(&s.accent.as_str()) {
             color(&mut s.accent, "orange");
         }

@@ -1,4 +1,18 @@
 {
+  "2.2.0": {
+    "ar": [
+      ["program", "النافذة بتكبر وبتصغر", "اسحب أي زاوية من زوايا نافذة Flix Desk، وكل شي فيها بيكبر ويصغر سوا وبيضل واضح. نقرتين على الزاوية بيرجّعوها 100%."],
+      ["taskbar", "قائمة كليك اليمين بمكانها", "لما تكون البرامج بنص شريط المهام، القائمة صارت تطلع فوق الأيقونة اللي ضغطت عليها، مو على اليسار."],
+      ["palette", "شكلك بملف واحد", "احفظ ألوانك وخطوطك وأحجامك بملف وابعته لصاحبك، أو افتح شكل وصلك، من صفحة البرنامج. أيقوناتك ومدينتك ما بيروحوا معه."],
+      ["clock", "خط الكلام على كيفك", "اختار الخط وسماكته لسطح المكتب ولوحة التحكم ونوتشي سوا، من صفحة البرنامج."]
+    ],
+    "en": [
+      ["program", "The window grows and shrinks", "Drag any corner of Flix Desk's window: everything in it grows and shrinks together and stays sharp. A double click on a corner brings back 100%."],
+      ["taskbar", "The right-click menu in its place", "With your programs in the middle of the taskbar, the menu opens above the icon you clicked, and no longer on the left."],
+      ["palette", "Your look in one file", "Save your colors, fonts and sizes to a file and send it to a friend, or open a look you were sent, on the Program page. Your icons and your city don't go with it."],
+      ["clock", "Words in the font you like", "Choose the font and its weight for the desktop, the control center and Notchi together, on the Program page."]
+    ]
+  },
   "2.1.1": {
     "ar": [
       ["desk", "أيقونات سطح المكتب بتضل إلك", "الأيقونة اللي تحت الساعة أو الآية أو أي قطعة صارت تبيّن من خلال الزجاج، وفيك تفتحها وتسحبها بدون ما تزيح القطعة."],

@@ -27,12 +27,16 @@
 #include <winrt/Windows.UI.Xaml.Media.Animation.h>
 #include <winrt/Windows.UI.Xaml.Shapes.h>
 
+#include <MinHook.h>
+
 #include <algorithm>
 #include <atomic>
+#include <climits>
 #include <cmath>
 #include <limits>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace wux = winrt::Windows::UI::Xaml;
@@ -297,7 +301,7 @@ struct Frame {
     winrt::weak_ref<FrameworkElement> row, tray;
     wux::Media::TranslateTransform shift{nullptr};
     wux::Media::Animation::Storyboard slide{nullptr};
-    double moved = 0;
+    double moved = 0, end = 0;
 };
 
 std::vector<Icon> g_icons;
@@ -478,6 +482,142 @@ bool Program(FrameworkElement const& button) {
     return type == L"Taskbar.TaskListButton" || type.find(L"Overflow") != type.npos;
 }
 
+// ---- where the menu of a program opens
+
+// Windows knows the places of the programs from its own layout, in which they
+// are on the left, and opens the menu of a right click there. It has to come as
+// much further to the right as they are drawn. In pixels, one for each taskbar;
+// `end` is where the last program ends in Windows' own layout.
+struct Shift {
+    int width, by, end;
+    bool operator==(Shift const&) const = default;
+};
+SRWLOCK g_shiftLock = SRWLOCK_INIT;
+std::vector<Shift> g_shifts;
+
+int ShiftAt(POINT at) {
+    MONITORINFO screen{sizeof(screen)};
+    if (!g_center || !GetMonitorInfoW(MonitorFromPoint(at, MONITOR_DEFAULTTONEAREST), &screen)) {
+        return 0;
+    }
+    int width = screen.rcMonitor.right - screen.rcMonitor.left, by = 0, best = INT_MAX;
+    POINT mouse{};
+    GetCursorPos(&mouse);
+    AcquireSRWLockShared(&g_shiftLock);
+    for (auto const& shift : g_shifts) {
+        // Two screens as wide as each other: the one that brings it to the mouse.
+        int away = std::abs(at.x + shift.by - (int)mouse.x);
+        // What lies behind all programs has already been moved.
+        if (std::abs(shift.width - width) <= 2 && at.x - screen.rcMonitor.left <= shift.end && away < best) {
+            best = away;
+            by = shift.by;
+        }
+    }
+    ReleaseSRWLockShared(&g_shiftLock);
+    return by;
+}
+
+constexpr char kMenuPlace[] =
+    "protected: long __cdecl CTaskListWnd::_ComputeJumpViewPosition(struct ITaskBtnGroup *,int,struct Windows::Foundation::Point &,"
+    "enum Windows::UI::Xaml::HorizontalAlignment &,enum Windows::UI::Xaml::VerticalAlignment &)const ";
+using MenuPlace_t = HRESULT(WINAPI*)(void* list, void* group, int item, winrt::Windows::Foundation::Point* place, int* across, int* down);
+MenuPlace_t g_menuPlace;
+void* g_menuTarget;
+
+HRESULT WINAPI MenuPlace(void* list, void* group, int item, winrt::Windows::Foundation::Point* place, int* across, int* down) {
+    HRESULT result = g_menuPlace(list, group, item, place, across, down);
+    // Its middle above the middle of the button, as it is with a taskbar below or above.
+    if (SUCCEEDED(result) && place && across && *across == (int)wux::HorizontalAlignment::Center) {
+        place->X += ShiftAt({(LONG)place->X, (LONG)place->Y});
+    }
+    return result;
+}
+
+// Where a function of Windows is, from the file that Flix Desk has made of
+// Microsoft's symbols for exactly this build (src/symbols.rs).
+void* Find(HMODULE module, std::string_view name) {
+    auto base = (BYTE const*)module;
+    auto header = (IMAGE_NT_HEADERS const*)(base + ((IMAGE_DOS_HEADER const*)base)->e_lfanew);
+    auto const& directory = header->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_DEBUG];
+    auto entry = (IMAGE_DEBUG_DIRECTORY const*)(base + directory.VirtualAddress);
+    WCHAR id[64] = {};
+    for (DWORD i = 0; i < directory.Size / sizeof(*entry) && !*id; i++) {
+        struct CodeView {
+            DWORD signature;
+            GUID guid;
+            DWORD age;
+        };
+        auto info = (CodeView const*)(base + entry[i].AddressOfRawData);
+        if (entry[i].Type == IMAGE_DEBUG_TYPE_CODEVIEW && entry[i].AddressOfRawData && info->signature == 'SDSR') {
+            GUID const& g = info->guid;
+            swprintf_s(id, L"%08X%04X%04X%02X%02X%02X%02X%02X%02X%02X%02X%X", (unsigned)g.Data1, g.Data2, g.Data3, g.Data4[0], g.Data4[1], g.Data4[2],
+                       g.Data4[3], g.Data4[4], g.Data4[5], g.Data4[6], g.Data4[7], (unsigned)info->age);
+        }
+    }
+    HANDLE file = CreateFileW(Beside((L"symbols\\" + std::wstring(id) + L".txt").c_str()).c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING, 0, nullptr);
+    if (!*id || file == INVALID_HANDLE_VALUE) {
+        return nullptr;
+    }
+    std::string text((std::min)(GetFileSize(file, nullptr), (DWORD)1 << 20), 0);
+    DWORD size = 0;
+    bool read = ReadFile(file, text.data(), (DWORD)text.size(), &size, nullptr);
+    CloseHandle(file);
+    text.resize(read ? size : 0);
+    // "offset<TAB>name" in each line.
+    size_t at = text.find("\t" + std::string(name) + "\n");
+    if (at == text.npos) {
+        return nullptr;
+    }
+    size_t line = text.rfind('\n', at);
+    DWORD offset = strtoul(text.c_str() + (line == text.npos ? 0 : line + 1), nullptr, 16);
+    return offset && offset < header->OptionalHeader.SizeOfImage ? (void*)(base + offset) : nullptr;
+}
+
+// False if it has to be tried again: the symbols come from the internet after
+// Windows was updated.
+bool HookMenu() {
+    if (g_menuTarget) {
+        return true;
+    }
+    HMODULE taskbar = GetModuleHandleW(L"taskbar.dll");
+    void* target = taskbar ? Find(taskbar, kMenuPlace) : nullptr;
+    if (!target) {
+        return false;
+    }
+    if (MH_Initialize() == MH_OK) {
+        if (MH_CreateHook(target, (void*)MenuPlace, (void**)&g_menuPlace) == MH_OK && MH_EnableHook(target) == MH_OK) {
+            g_menuTarget = target;
+        } else {
+            MH_Uninitialize();
+        }
+    }
+    return true;
+}
+
+void UnhookMenu() {
+    if (g_menuTarget) {
+        MH_DisableHook(g_menuTarget);
+        MH_Uninitialize();
+        g_menuTarget = nullptr;
+    }
+}
+
+// How far the programs of all taskbars are drawn to the right just now.
+void NoteShifts() {
+    std::vector<Shift> now;
+    for (auto const& frame : g_frames) {
+        auto element = frame.element.get();
+        auto root = element ? element.XamlRoot() : nullptr;
+        if (root && frame.shift) {
+            double dots = root.RasterizationScale();
+            now.push_back({(int)std::lround(element.ActualWidth() * dots), (int)std::lround(frame.moved * dots), (int)std::lround(frame.end * dots)});
+        }
+    }
+    AcquireSRWLockExclusive(&g_shiftLock);
+    g_shifts = std::move(now);
+    ReleaseSRWLockExclusive(&g_shiftLock);
+}
+
 void Decenter(Frame& frame) {
     if (!frame.shift) {
         return;
@@ -567,7 +707,12 @@ void Center(Frame& frame) {
             button.RenderTransform(frame.shift);
         }
     }
+    bool more = std::fabs(right - frame.end) >= .5;
+    frame.end = right;
     if (std::fabs(to - frame.moved) < .01) {
+        if (first || more) {
+            NoteShifts();
+        }
         return;
     }
     double from = frame.shift.X();
@@ -587,6 +732,7 @@ void Center(Frame& frame) {
     slide.Begin();
     frame.slide = slide;
     frame.moved = to;
+    NoteShifts();
 }
 
 void CenterOf(winrt::weak_ref<FrameworkElement> const& which) {
@@ -973,6 +1119,8 @@ void Leave() {
     }
     g_frames.clear();
     RestoreAll();
+    // Here, on the taskbar's thread, nobody is in the middle of it.
+    UnhookMenu();
 }
 
 // Runs it on the taskbar's thread and waits for it.
@@ -1118,7 +1266,7 @@ void FindFrames() {
 }
 
 LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM wParam, LPARAM lParam) {
-    static int turns;
+    static int turns, tries;
     switch (message) {
         // Another screen, or taskbars on all of them.
         case WM_DISPLAYCHANGE:
@@ -1127,6 +1275,13 @@ LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM wParam, LPARAM lPa
             SetTimer(window, 1, 2000, nullptr);
             return 0;
         case WM_TIMER:
+            if (wParam == 2) {
+                // After an update of Windows the symbols take a moment: for ten minutes.
+                if (HookMenu() || ++tries >= 120) {
+                    KillTimer(window, 2);
+                }
+                return 0;
+            }
             if (g_frameCount < Taskbars() || turns > 0) {
                 FindFrames();
             }
@@ -1161,6 +1316,9 @@ DWORD WINAPI Start(LPVOID) {
         type.lpszClassName = L"GlassBar.Logo";
         RegisterClassW(&type);
         g_window = CreateWindowExW(WS_EX_TOOLWINDOW, type.lpszClassName, nullptr, WS_POPUP, 0, 0, 0, 0, nullptr, nullptr, g_self, nullptr);
+        if (!HookMenu()) {
+            SetTimer(g_window, 2, 5000, nullptr);
+        }
         MSG message;
         while (!g_leaving && GetMessageW(&message, nullptr, 0, 0) > 0) {
             DispatchMessageW(&message);
@@ -1200,6 +1358,8 @@ extern "C" __declspec(dllexport) DWORD WINAPI GB_Command(LPVOID command) {
     if (!OnTaskbar(Leave)) {
         return 1;  // The taskbar doesn't answer: this file has to stay.
     }
+    // Without a taskbar there was nobody to do it.
+    UnhookMenu();
     g_queue = nullptr;
     // The taskbar's thread may still be on its way out of the last message.
     g_watcher.detach();

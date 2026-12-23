@@ -14,6 +14,7 @@ mod look;
 mod net;
 mod notch;
 mod notes;
+mod panel;
 mod over;
 mod paint;
 mod pc;
@@ -67,7 +68,7 @@ fn change(app: &AppHandle, new: Settings) -> Result<(), String> {
     let size = new.window_size;
     let resized = std::mem::replace(&mut *state.settings.lock().unwrap(), new.clone()).window_size != size;
     if let (true, Some(window)) = (resized, app.get_webview_window("main")) {
-        fit(&window, size);
+        panel::fit(&window, size);
     }
     state.battery.apply(new.clone());
     state.desk.apply(&new);
@@ -483,31 +484,23 @@ fn stop(app: AppHandle) {
     quit(&app);
 }
 
-/// The panel's size when everything in it is drawn as it was designed.
-const PANEL: (f64, f64) = (1220.0, 840.0);
-
-/// How large the panel is drawn on a screen with this much room, all of it in
-/// proportion: about two thirds of an HD screen, more of a smaller one so that
-/// it can still be read, and larger only where it would get lost.
-fn zoom(size: u32, (w, h): (f64, f64), scale: f64) -> f64 {
-    let least = (0.95 / scale).clamp(0.62, 0.72);
-    let suits = (w * 0.62 / PANEL.0).min(h * 0.72 / PANEL.1).clamp(least, 1.0).max((h * 0.5 / PANEL.1).min(1.5));
-    (suits * size as f64 / 100.0).min(w * 0.96 / PANEL.0).min(h * 0.94 / PANEL.1)
+/// The page says that it has been drawn as src/panel.rs asked it to.
+#[tauri::command]
+fn drawn(window: tauri::WebviewWindow, turn: u32) {
+    panel::drawn(&window, turn);
 }
 
-/// Gives the panel the size that suits its screen, in the middle of it.
-fn fit(window: &WebviewWindow, size: u32) {
-    let screen = window.current_monitor().ok().flatten().or_else(|| window.primary_monitor().ok().flatten());
-    let Some(screen) = screen else { return };
-    let (area, scale) = (screen.work_area(), screen.scale_factor());
-    let zoom = zoom(size, (area.size.width as f64 / scale, area.size.height as f64 / scale), scale);
-    let (w, h) = ((PANEL.0 * zoom * scale).round(), (PANEL.1 * zoom * scale).round());
-    let _ = window.set_size(tauri::PhysicalSize::new(w as u32, h as u32));
-    let _ = window.set_zoom(zoom);
-    let _ = window.set_position(tauri::PhysicalPosition::new(
-        area.position.x + (area.size.width as i32 - w as i32) / 2,
-        area.position.y + (area.size.height as i32 - h as i32) / 2,
-    ));
+/// Someone has dragged the window to another size: kept for the next time.
+/// Nothing else is told, as nothing else depends on it.
+fn sized(app: &AppHandle, size: u32) {
+    let state = app.state::<App>();
+    let new = {
+        let mut settings = state.settings.lock().unwrap();
+        settings.window_size = size;
+        settings.clone()
+    };
+    let _ = new.save(&setup::dir().join("settings.json"));
+    let _ = app.emit_to("main", "window-size", size);
 }
 
 /// The window is made when it's asked for and gone when it's closed, so that
@@ -526,8 +519,8 @@ fn show(app: &AppHandle, page: &str) {
         let window = WebviewWindowBuilder::new(&app, "main", WebviewUrl::App(format!("index.html#{page}").into()))
             .title("Flix Desk")
             .additional_browser_args(over::BROWSER)
-            .inner_size(PANEL.0, PANEL.1)
-            .resizable(false)
+            .inner_size(panel::PANEL.0, panel::PANEL.1)
+            .resizable(true)
             .maximizable(false)
             .decorations(false)
             .transparent(true)
@@ -536,7 +529,15 @@ fn show(app: &AppHandle, page: &str) {
             .visible(false)
             .build();
         let Ok(window) = window else { return };
-        fit(&window, app.state::<App>().settings().window_size);
+        let own = app.clone();
+        panel::watch(&window, move |size, done| {
+            if done {
+                sized(&own, size);
+            } else {
+                let _ = own.emit_to("main", "window-sizing", size);
+            }
+        });
+        panel::fit(&window, app.state::<App>().settings().window_size);
         let _ = window.show();
         let _ = window.set_focus();
         // Nothing is drawn while it is minimised.
@@ -665,7 +666,7 @@ fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .invoke_handler(tauri::generate_handler![
-            load, status, save, set_autostart, restart_explorer, retry, refresh_batteries, export, import, look_save, look_open, stop, uninstall,
+            load, status, save, drawn, set_autostart, restart_explorer, retry, refresh_batteries, export, import, look_save, look_open, stop, uninstall,
             check_update, install_update, project_page,
             get_icue, icue_page, desk_load, desk_keep, desk_region, desk_through, desk_arrange, desk_move, desk_notify, recite, copy_text, open_verse, open_settings,
             dock_picture, dock_choose, dock_item, dock_icon, dock_reset,
@@ -796,23 +797,4 @@ fn main() {
                 api.prevent_exit();
             }
         });
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// The panel on the screens people have: width and height at 100 %, scaling.
-    #[test]
-    fn the_panel_suits_the_screen() {
-        for (w, h, scale) in [(1366, 768, 1.0), (1920, 1080, 1.0), (1920, 1080, 1.25), (1920, 1080, 1.5), (2560, 1440, 1.0), (2560, 1440, 1.25), (3840, 2160, 1.0), (3840, 2160, 1.5), (3840, 2160, 2.0), (5120, 1440, 1.0)] {
-            let room = (w as f64 / scale, h as f64 / scale - 48.0);
-            let z = zoom(100, room, scale);
-            let (pw, ph) = (PANEL.0 * z / room.0, PANEL.1 * z / room.1);
-            println!("{w}x{h} at {scale}: zoom {z:.2}, {:.0} % x {:.0} % of the screen, {:.0}x{:.0} px", pw * 100.0, ph * 100.0, PANEL.0 * z * scale, PANEL.1 * z * scale);
-            assert!(pw < 0.7 && ph < 0.85 && z * scale >= 0.7);
-            assert!(zoom(160, room, scale) * PANEL.1 <= room.1);
-        }
-        assert_eq!(zoom(100, (5120.0, 1404.0), 1.0), 1.0);
-    }
 }
