@@ -13,8 +13,7 @@ const places = [
   ['tauri.conf.json', /"version": "([\d.]+)"/], ['installer/tauri.conf.json', /"version": "([\d.]+)"/],
   ['Cargo.lock', /name = "flix-desk"\r?\nversion = "([\d.]+)"/], ['installer/Cargo.lock', /name = "flix-desk-setup"\r?\nversion = "([\d.]+)"/],
 ];
-// Copies up to 1.3 ask for the setup by its old name, so it is there twice.
-const setup = 'Flix-Desk-Setup.exe', older = 'GlassBar-Setup.exe', news = JSON.parse(read('ui/news.json'))[version];
+const setup = 'Flix-Desk-Setup.exe', news = JSON.parse(read('ui/news.json'))[version];
 
 if (what === 'version') {
   for (const [file, where] of places) fs.writeFileSync(at(file), read(file).replace(where, (line, old) => line.replace(`"${old}"`, `"${version}"`)));
@@ -29,8 +28,7 @@ if (what === 'version') {
   const put = (name, text) => fs.writeFileSync(path.join(folder, name), text);
   // What an installed Flix Desk reads (src/update.rs).
   put('latest.json', JSON.stringify({ version, size: file.length, sha256 }) + '\n');
-  fs.copyFileSync(path.join(folder, setup), path.join(folder, older));
-  put('SHA256SUMS.txt', `${sha256}  ${setup}\n${sha256}  ${older}\n`);
+  put('SHA256SUMS.txt', `${sha256}  ${setup}\n`);
   const list = entries => entries.map(([, title, text]) => `- **${title}**: ${text}`).join('\n');
   put('notes.md', `${list(news.en)}
 
@@ -43,7 +41,7 @@ ${list(news.ar)}
 ---
 
 **${setup}** is all you need. Inside Flix Desk the update shows up by itself, and your settings stay as they are.
-Flix Desk was called GlassBar until 1.3. ${older} is the same file under its old name, for copies of that time that update themselves.
+Flix Desk was called GlassBar until 1.3. A copy of that time can't fetch this version by itself: run ${setup} once, and your settings stay.
 
 SHA-256: \`${sha256}\`
 Built on GitHub from this tag. To check: \`gh attestation verify ${setup} -R ${process.env.GITHUB_REPOSITORY || 'Sattout-Flix/Flix-Desk'}\`

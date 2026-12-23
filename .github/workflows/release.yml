@@ -66,7 +66,7 @@ jobs:
           subject-path: dist/*-Setup.exe
       # A draft until all files are up, so nobody gets half a release.
       - run: |
-          gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "Flix Desk ${GITHUB_REF_NAME#v}" --notes-file dist/notes.md dist/Flix-Desk-Setup.exe dist/GlassBar-Setup.exe dist/latest.json dist/SHA256SUMS.txt
+          gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "Flix Desk ${GITHUB_REF_NAME#v}" --notes-file dist/notes.md dist/Flix-Desk-Setup.exe dist/latest.json dist/SHA256SUMS.txt
           gh release edit "$GITHUB_REF_NAME" --draft=false --latest
         env:
           GH_TOKEN: ${{ github.token }}
