@@ -72,6 +72,11 @@ pub fn pids() -> Vec<u32> {
     }
 }
 
+/// A thread that can be told apart from the others when something is slow.
+pub fn task(name: &str, work: impl FnOnce() + Send + 'static) {
+    let _ = std::thread::Builder::new().name(name.into()).spawn(work);
+}
+
 /// The names of the programs that run.
 pub fn names() -> Vec<String> {
     let mut out = Vec::new();

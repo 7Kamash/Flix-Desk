@@ -2,17 +2,25 @@
   "2.0.0": {
     "ar": [
       ["update", "اسم جديد: Flix Desk", "GlassBar صار اسمه Flix Desk. نفس البرنامج ونفس إعداداتك، وما في شي لازم تعمله."],
+      ["program", "أسرع وأخف", "بيشتغل مع تسجيل الدخول لويندوز مباشرة بدل ما يستنى دوره بين باقي البرامج، وبيصرف ذاكرة ومعالج أقل."],
       ["notch", "نوتشي بعيونه بس", "وهو مسكّر بيبيّنوا العيون بالنص وبس. وإذا بدك الساعة أو الطقس أو البطارية جنبهم، حطها من إعداداته. وفي شكلين: ملتصق بالحافة، أو عائم."],
       ["dock", "النقط بتصير أيقونات", "وقّف الماوس على النقط اللي تحت بنوتشي، وبتطلع أيقونة لكل صفحة مع ترس بيفتح إعداداتها."],
       ["control", "صفحة تحكم جديدة بنوتشي", "السطوع والصوت أعمدة كبيرة، وجنبهم Wi-Fi وبلوتوث والأغنية وباقي الأزرار."],
-      ["desk", "إعدادات لكل شي بنوتشي", "اللون والمكان والتنبيهات والأصوات واختصارات الكيبورد وكلمات الأغاني، وصفحة إعدادات لكل صفحة فيه."]
+      ["desk", "إعدادات لكل شي بنوتشي", "اللون والمكان والتنبيهات والأصوات واختصارات الكيبورد وكلمات الأغاني، وصفحة إعدادات لكل صفحة فيه."],
+      ["clock", "ساعة زجاج متعرّجة", "نمط جديد لساعة سطح المكتب: كل رقم بينزل لحاله لحد الجبل أو المباني اللي بخلفيتك، وما بيختفي منه شي. وكل الساعات صارت بصفر قبل الرقم: 03:28."],
+      ["taskbar", "شريط مهام مرتّب", "البرامج بالنص وزر ويندوز والبحث بالزاوية، والتاريخ والساعة والأيقونات بسطر واحد. شغّلهم من صفحة شريط المهام."],
+      ["battery", "بطاريات بشكل جديد", "النسبة وجنبها رسمة البطارية، وعلامة وقت الشحن. وبطارية اللابتوب صارت معهم. وكل شاشة بتحط بطارياتها وين ما بدك لحالها. الشكل القديم بعده موجود بصفحة البطاريات."]
     ],
     "en": [
       ["update", "A new name: Flix Desk", "GlassBar is called Flix Desk now. It is the same program with your settings, and there is nothing you have to do."],
+      ["program", "Faster and lighter", "It starts as soon as you sign in, instead of waiting for its turn among the other programs, and it uses less memory and processor time."],
       ["notch", "Notchi, just its eyes", "While it is closed only the eyes show, in the middle. A clock, the weather or a battery can sit beside them if you like. It comes in two shapes: attached to the edge, or floating."],
       ["dock", "Dots become icons", "Rest the pointer on the dots at the bottom of Notchi, and there is an icon for every page, and a gear that opens its settings."],
       ["control", "New controls in Notchi", "Brightness and sound are tall sliders, and beside them are Wi-Fi, Bluetooth, the song and the other tiles."],
-      ["desk", "Settings for all of Notchi", "Its color, place, notices, sounds, keyboard shortcuts and lyrics, and a tab for each of its pages."]
+      ["desk", "Settings for all of Notchi", "Its color, place, notices, sounds, keyboard shortcuts and lyrics, and a tab for each of its pages."],
+      ["clock", "A wavy glass clock", "A new look for the desktop clock: each number reaches down to the mountains or roofs of your wallpaper by itself, and nothing of it is hidden. All clocks have two digits for the hour now: 03:28."],
+      ["taskbar", "A tidy taskbar", "Programs in the middle while Start and Search stay in the corner, and the date, the time and the icons in one line. Switch them on on the Taskbar page."],
+      ["battery", "A new look for the batteries", "The percentage with a battery next to it, and a bolt while it charges. A laptop's own battery is there too, and each screen has them in a place of its own. The old look is still on the Batteries page."]
     ]
   },
   "1.3.0": {

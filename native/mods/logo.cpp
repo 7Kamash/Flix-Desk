@@ -1,6 +1,8 @@
 // Flix Desk: the Start button's logo and the magnifying glass of the search
 // button in colors of one's own. Their drawings stay Windows' own, with all
 // that moves in them: only the brushes are exchanged, and put back at the end.
+// And the programs in the middle of the taskbar, while these two stay in the
+// corner; and by the clock everything in one line.
 // How it gets to the taskbar's elements follows the Windhawk stylers. GPL-3.0.
 #include <windows.h>
 #undef GetCurrentTime
@@ -13,16 +15,22 @@
 #include <winrt/Windows.System.h>
 #include <winrt/Windows.UI.h>
 #include <winrt/Windows.UI.Composition.h>
+#include <winrt/Windows.UI.Text.h>
 #include <winrt/Windows.UI.Xaml.h>
 #include <winrt/Windows.UI.Xaml.Automation.h>
+#include <winrt/Windows.UI.Xaml.Automation.Peers.h>
 #include <winrt/Windows.UI.Xaml.Controls.h>
 #include <winrt/Windows.UI.Xaml.Hosting.h>
 #include <winrt/Windows.UI.Xaml.Input.h>
+#include <winrt/Windows.UI.Xaml.Markup.h>
 #include <winrt/Windows.UI.Xaml.Media.h>
+#include <winrt/Windows.UI.Xaml.Media.Animation.h>
+#include <winrt/Windows.UI.Xaml.Shapes.h>
 
 #include <algorithm>
 #include <atomic>
 #include <cmath>
+#include <limits>
 #include <optional>
 #include <string>
 #include <vector>
@@ -48,6 +56,9 @@ std::atomic<int> g_frameCount;
 
 SRWLOCK g_lock = SRWLOCK_INIT;
 std::optional<Color> g_colors[2];  // Start, search
+std::atomic<bool> g_center;        // the programs in the middle
+std::atomic<bool> g_tidy;          // the clock and the icons next to it in one line
+std::atomic<bool> g_switches;      // with the sign of the control center
 
 std::wstring Beside(PCWSTR file) {
     WCHAR path[MAX_PATH];
@@ -84,6 +95,9 @@ void ReadSettings() {
     g_colors[0] = color("start");
     g_colors[1] = color("search");
     ReleaseSRWLockExclusive(&g_lock);
+    g_center = ("\n" + text).find("\ncenter=1") != std::string::npos;
+    g_tidy = ("\n" + text).find("\ntidy=1") != std::string::npos;
+    g_switches = ("\n" + text).find("\nswitches=1") != std::string::npos;
 }
 
 std::optional<Color> Wanted(int which) {
@@ -277,6 +291,11 @@ struct Icon {
 struct Frame {
     winrt::weak_ref<FrameworkElement> element;
     winrt::event_token layout, theme, pointer;
+    // The row of buttons, and how far the programs in it are moved.
+    winrt::weak_ref<FrameworkElement> row, tray;
+    wux::Media::TranslateTransform shift{nullptr};
+    wux::Media::Animation::Storyboard slide{nullptr};
+    double moved = 0;
 };
 
 std::vector<Icon> g_icons;
@@ -412,13 +431,434 @@ void Look(wux::DependencyObject const& parent, int which, int depth) {
     }
 }
 
+// ---- the programs in the middle
+
+FrameworkElement Child(FrameworkElement const& parent, PCWSTR name, int depth) {
+    int count = VisualTreeHelper::GetChildrenCount(parent);
+    for (int i = 0; i < count; i++) {
+        auto child = VisualTreeHelper::GetChild(parent, i).try_as<FrameworkElement>();
+        if (!child) {
+            continue;
+        }
+        if (child.Name() == name) {
+            return child;
+        }
+        if (depth) {
+            if (auto inside = Child(child, name, depth - 1)) {
+                return inside;
+            }
+        }
+    }
+    return nullptr;
+}
+
+FrameworkElement OfType(FrameworkElement const& parent, std::wstring_view type, int depth) {
+    int count = VisualTreeHelper::GetChildrenCount(parent);
+    for (int i = 0; i < count; i++) {
+        auto child = VisualTreeHelper::GetChild(parent, i).try_as<FrameworkElement>();
+        if (!child) {
+            continue;
+        }
+        if (winrt::get_class_name(child) == type) {
+            return child;
+        }
+        if (depth) {
+            if (auto inside = OfType(child, type, depth - 1)) {
+                return inside;
+            }
+        }
+    }
+    return nullptr;
+}
+
+bool Program(FrameworkElement const& button) {
+    std::wstring_view type = winrt::get_class_name(button);
+    return type == L"Taskbar.TaskListButton" || type.find(L"Overflow") != type.npos;
+}
+
+void Decenter(Frame& frame) {
+    if (!frame.shift) {
+        return;
+    }
+    frame.slide.Stop();
+    if (auto row = frame.row.get()) {
+        int count = VisualTreeHelper::GetChildrenCount(row);
+        for (int i = 0; i < count; i++) {
+            auto button = VisualTreeHelper::GetChild(row, i).try_as<FrameworkElement>();
+            if (button && button.RenderTransform() == frame.shift) {
+                button.ClearValue(wux::UIElement::RenderTransformProperty());
+            }
+        }
+    }
+    frame.shift = nullptr;
+    frame.slide = nullptr;
+    frame.moved = 0;
+}
+
+// Windows has everything on the left. The programs are only drawn further to
+// the right, all of them by as much: Windows' own layout, and with it what it
+// does when they get too many, stays.
+void Center(Frame& frame) {
+    auto element = frame.element.get();
+    if (!element) {
+        return;
+    }
+    if (!g_center) {
+        Decenter(frame);
+        return;
+    }
+    auto row = frame.row.get();
+    if (!row) {
+        row = Child(element, L"TaskbarFrameRepeater", 5);
+        if (!row) {
+            return;
+        }
+        Decenter(frame);
+        frame.row = row;
+    }
+    double left = 1e9, right = -1, width = element.ActualWidth(), end = width;
+    std::vector<FrameworkElement> programs, others;
+    int count = VisualTreeHelper::GetChildrenCount(row);
+    for (int i = 0; i < count; i++) {
+        auto button = VisualTreeHelper::GetChild(row, i).try_as<FrameworkElement>();
+        // The ones that are kept for later are far outside.
+        if (!button || button.ActualOffset().x < -500) {
+            continue;
+        }
+        double from = button.ActualOffset().x, to = from + button.ActualWidth();
+        if (Program(button)) {
+            left = (std::min)(left, from);
+            right = (std::max)(right, to);
+            programs.push_back(button);
+        } else {
+            others.push_back(button);
+        }
+    }
+    // What is by the clock is in the same row, or next to it in older Windows.
+    if (auto beside = OfType(element, L"SystemTray.SystemTrayFrame", 1)) {
+        if (auto icons = Child(beside, L"SystemTrayFrameGrid", 2)) {
+            end = icons.TransformToVisual(element).TransformPoint({0, 0}).X;
+        }
+    }
+    for (auto const& button : others) {
+        double from = button.ActualOffset().x;
+        if (from >= right) {
+            end = (std::min)(end, from);
+        }
+    }
+    double to = 0;
+    if (right > left && width > 0) {
+        to = (std::max)(0., (std::min)((width - right + left) / 2 - left, end - right - 8));
+        auto root = element.XamlRoot();
+        double dots = root ? root.RasterizationScale() : 1;
+        to = std::round(to * dots) / dots;
+    }
+    bool first = !frame.shift;
+    if (first) {
+        frame.shift = wux::Media::TranslateTransform();
+        frame.slide = wux::Media::Animation::Storyboard();
+        frame.moved = to;
+        frame.shift.X(to);
+    }
+    for (auto const& button : programs) {
+        if (button.RenderTransform() != frame.shift) {
+            button.RenderTransform(frame.shift);
+        }
+    }
+    if (std::fabs(to - frame.moved) < .01) {
+        return;
+    }
+    double from = frame.shift.X();
+    frame.slide.Stop();
+    frame.shift.X(to);
+    wux::Media::Animation::DoubleAnimation move;
+    move.From(from);
+    move.To(to);
+    move.Duration(wux::DurationHelper::FromTimeSpan(std::chrono::milliseconds(180)));
+    wux::Media::Animation::CubicEase ease;
+    ease.EasingMode(wux::Media::Animation::EasingMode::EaseOut);
+    move.EasingFunction(ease);
+    wux::Media::Animation::Storyboard::SetTarget(move, frame.shift);
+    wux::Media::Animation::Storyboard::SetTargetProperty(move, L"X");
+    auto slide = wux::Media::Animation::Storyboard();
+    slide.Children().Append(move);
+    slide.Begin();
+    frame.slide = slide;
+    frame.moved = to;
+}
+
+void CenterOf(winrt::weak_ref<FrameworkElement> const& which) {
+    auto element = which.get();
+    for (auto& frame : g_frames) {
+        if (element && frame.element.get() == element) {
+            try {
+                Center(frame);
+            } catch (...) {
+            }
+            return;
+        }
+    }
+}
+
+// ---- the corner by the clock
+
+struct Change {
+    winrt::weak_ref<wux::DependencyObject> element;
+    wux::DependencyProperty property{nullptr};
+    winrt::Windows::Foundation::IInspectable before{nullptr};
+};
+
+struct Clock {
+    winrt::weak_ref<wux::Controls::TextBlock> time, date, own;
+    winrt::weak_ref<wux::Controls::Panel> panel;
+    int64_t token = 0;
+};
+
+struct Sign {
+    winrt::weak_ref<wux::Controls::Panel> panel;
+    winrt::weak_ref<wux::Controls::Grid> drawing;
+};
+
+std::vector<Change> g_changes;
+std::vector<Clock> g_clocks;
+std::vector<Sign> g_signs;
+
+// Once for each element; what was there comes back at the end.
+void Set(wux::DependencyObject const& element, wux::DependencyProperty const& property, winrt::Windows::Foundation::IInspectable const& value) {
+    for (auto const& change : g_changes) {
+        if (change.property == property && change.element.get() == element) {
+            return;
+        }
+    }
+    g_changes.push_back({element, property, element.ReadLocalValue(property)});
+    element.SetValue(property, value);
+}
+
+// "Wed 23 Dec  03:21", in the language and with the hours Windows has.
+std::wstring Now(std::wstring_view windows) {
+    FILETIME now;
+    GetSystemTimeAsFileTime(&now);
+    // Never a minute behind because Windows told a moment too early.
+    ULARGE_INTEGER ticks{{now.dwLowDateTime, now.dwHighDateTime}};
+    ticks.QuadPart += 5000000;
+    now = {ticks.LowPart, ticks.HighPart};
+    SYSTEMTIME utc, local;
+    FileTimeToSystemTime(&now, &utc);
+    SystemTimeToTzSpecificLocalTime(nullptr, &utc, &local);
+    WCHAR format[80]{}, date[80]{}, time[80]{};
+    GetLocaleInfoEx(LOCALE_NAME_USER_DEFAULT, LOCALE_SSHORTTIME, format, ARRAYSIZE(format));
+    bool all = wcschr(format, L'H');
+    bool seconds = std::count_if(windows.begin(), windows.end(), [](wchar_t c) { return c == L':' || c == 0x2236; }) > 1;
+    std::wstring pattern = all ? L"HH'\x2236'mm" : L"hh'\x2236'mm";
+    if (seconds) {
+        pattern += L"'\x2236'ss";
+    }
+    GetDateFormatEx(LOCALE_NAME_USER_DEFAULT, 0, &local, L"ddd d MMM", date, ARRAYSIZE(date), nullptr);
+    GetTimeFormatEx(LOCALE_NAME_USER_DEFAULT, 0, &local, pattern.c_str(), time, ARRAYSIZE(time));
+    return std::wstring(date) + L"\x2002\x2002" + time;
+}
+
+void Tell(Clock const& clock) {
+    auto time = clock.time.get();
+    auto own = clock.own.get();
+    if (time && own) {
+        auto text = Now(time.Text());
+        if (own.Text() != text) {
+            own.Text(text);
+        }
+    }
+}
+
+void OneLine(wux::Controls::Panel const& panel) {
+    auto time = Child(panel, L"TimeInnerTextBlock", 0).try_as<wux::Controls::TextBlock>();
+    auto date = Child(panel, L"DateInnerTextBlock", 0).try_as<wux::Controls::TextBlock>();
+    if (!time || !date) {
+        return;
+    }
+    auto known = std::find_if(g_clocks.begin(), g_clocks.end(), [&](Clock const& clock) { return clock.panel.get() == panel; });
+    if (known == g_clocks.end()) {
+        wux::Controls::TextBlock own;
+        own.FontFamily(time.FontFamily());
+        own.FontSize(14);
+        own.FontWeight({600});
+        own.VerticalAlignment(wux::VerticalAlignment::Center);
+        own.IsHitTestVisible(false);
+        wux::Automation::AutomationProperties::SetAccessibilityView(own, wux::Automation::Peers::AccessibilityView::Raw);
+        Clock clock{time, date, own, panel};
+        clock.token = time.RegisterPropertyChangedCallback(wux::Controls::TextBlock::TextProperty(), [which = winrt::make_weak(panel)](auto const&, auto const&) {
+            for (auto const& clock : g_clocks) {
+                if (clock.panel.get() == which.get()) {
+                    try {
+                        Tell(clock);
+                    } catch (...) {
+                    }
+                }
+            }
+        });
+        g_clocks.push_back(clock);
+        known = g_clocks.end() - 1;
+        Tell(*known);
+        // Windows decides on its own whether they are visible.
+        for (auto const& text : {time, date}) {
+            Set(text, wux::UIElement::OpacityProperty(), winrt::box_value(0.));
+            Set(text, FrameworkElement::MaxWidthProperty(), winrt::box_value(0.));
+            Set(text, FrameworkElement::MaxHeightProperty(), winrt::box_value(0.));
+        }
+        panel.Children().Append(own);
+    }
+    if (auto own = known->own.get()) {
+        if (own.Foreground() != time.Foreground()) {
+            own.Foreground(time.Foreground());
+        }
+    }
+}
+
+// Two switches, next to Windows' own icons in the button that opens the
+// control center.
+void Switches(FrameworkElement const& button, FrameworkElement const& icons) {
+    auto panel = VisualTreeHelper::GetChildrenCount(button) ? VisualTreeHelper::GetChild(button, 0).try_as<wux::Controls::Panel>() : nullptr;
+    auto stack = icons.try_as<wux::Controls::StackPanel>();
+    if (!panel || !stack) {
+        return;
+    }
+    auto known = std::find_if(g_signs.begin(), g_signs.end(), [&](Sign const& sign) { return sign.panel.get() == panel; });
+    if (known == g_signs.end()) {
+        auto drawing = wux::Markup::XamlReader::Load(LR"(<Grid xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+            Width="32" HorizontalAlignment="Right" IsHitTestVisible="False"><Canvas Width="16" Height="16" VerticalAlignment="Center">
+            <Path StrokeThickness="1.15" Data="M3.5,1 H12.5 A3,3 0 0 1 12.5,7 H3.5 A3,3 0 0 1 3.5,1 Z M3.5,9 H12.5 A3,3 0 0 1 12.5,15 H3.5 A3,3 0 0 1 3.5,9 Z"/>
+            <Path Data="M3.6,2.5 A1.5,1.5 0 0 1 3.6,5.5 A1.5,1.5 0 0 1 3.6,2.5 Z M12.4,10.5 A1.5,1.5 0 0 1 12.4,13.5 A1.5,1.5 0 0 1 12.4,10.5 Z"/>
+            </Canvas></Grid>)").as<wux::Controls::Grid>();
+        panel.Children().Append(drawing);
+        g_signs.push_back({panel, drawing});
+        known = g_signs.end() - 1;
+    }
+    auto drawing = known->drawing.get();
+    auto letter = Child(icons, L"InnerTextBlock", 12).try_as<wux::Controls::TextBlock>();
+    if (drawing && letter) {
+        auto parts = drawing.Children().GetAt(0).as<wux::Controls::Canvas>().Children();
+        auto line = parts.GetAt(0).as<wux::Shapes::Path>(), knobs = parts.GetAt(1).as<wux::Shapes::Path>();
+        if (line.Stroke() != letter.Foreground()) {
+            line.Stroke(letter.Foreground());
+            knobs.Fill(letter.Foreground());
+        }
+    }
+}
+
+void Untidy() {
+    for (auto const& clock : g_clocks) {
+        try {
+            if (auto time = clock.time.get()) {
+                time.UnregisterPropertyChangedCallback(wux::Controls::TextBlock::TextProperty(), clock.token);
+            }
+            auto panel = clock.panel.get();
+            auto own = clock.own.get();
+            uint32_t at;
+            if (panel && own && panel.Children().IndexOf(own, at)) {
+                panel.Children().RemoveAt(at);
+            }
+        } catch (...) {
+        }
+    }
+    g_clocks.clear();
+    for (auto const& sign : g_signs) {
+        try {
+            auto panel = sign.panel.get();
+            auto drawing = sign.drawing.get();
+            uint32_t at;
+            if (panel && drawing && panel.Children().IndexOf(drawing, at)) {
+                panel.Children().RemoveAt(at);
+            }
+        } catch (...) {
+        }
+    }
+    g_signs.clear();
+    for (auto const& change : g_changes) {
+        try {
+            if (auto element = change.element.get()) {
+                if (change.before == wux::DependencyProperty::UnsetValue()) {
+                    element.ClearValue(change.property);
+                } else {
+                    element.SetValue(change.property, change.before);
+                }
+            }
+        } catch (...) {
+        }
+    }
+    g_changes.clear();
+}
+
+void Tidy(Frame& frame) {
+    auto tray = frame.tray.get();
+    if (!tray) {
+        auto element = frame.element.get();
+        tray = element ? Child(element, L"SystemTrayFrameGrid", 6) : nullptr;
+        if (!tray) {
+            return;
+        }
+        frame.tray = tray;
+    }
+    if (auto panel = Child(tray, L"DateTimeStackPanel", 14).try_as<wux::Controls::Panel>()) {
+        OneLine(panel);
+    }
+    // One icon every 32 pixels, as Windows has them further on. "ENG" takes
+    // the room it needs instead of a second line.
+    if (auto language = OfType(tray, L"SystemTray.LanguageTextIconContent", 14)) {
+        Set(language, FrameworkElement::WidthProperty(), winrt::box_value(std::numeric_limits<double>::quiet_NaN()));
+        Set(language, FrameworkElement::MinWidthProperty(), winrt::box_value(32.));
+        if (auto letters = Child(language, L"InnerTextBlock", 4)) {
+            Set(letters, wux::Controls::TextBlock::TextWrappingProperty(), winrt::box_value(wux::TextWrapping::NoWrap));
+            Set(letters, wux::Controls::TextBlock::FontSizeProperty(), winrt::box_value(13.));
+            Set(letters, wux::Controls::TextBlock::FontWeightProperty(), winrt::box_value(winrt::Windows::UI::Text::FontWeight{600}));
+        }
+    }
+    if (auto button = Child(tray, L"ControlCenterButton", 1)) {
+        auto icons = OfType(button, L"Windows.UI.Xaml.Controls.StackPanel", 4);
+        if (icons && VisualTreeHelper::GetChildrenCount(icons)) {
+            Set(icons, wux::Controls::StackPanel::PaddingProperty(), winrt::box_value(wux::Thickness{}));
+            Set(icons, wux::Controls::StackPanel::SpacingProperty(), winrt::box_value(0.));
+            // Only the icons themselves can be clicked in there. So there are
+            // no gaps between them, and the last one goes on under our sign.
+            bool room = g_switches;
+            for (int i = VisualTreeHelper::GetChildrenCount(icons) - 1; i >= 0; i--) {
+                auto icon = OfType(VisualTreeHelper::GetChild(icons, i).as<FrameworkElement>(), L"SystemTray.IconView", 2);
+                auto content = icon ? Child(icon, L"ContentGrid", 3) : nullptr;
+                if (!content || icon.Visibility() != wux::Visibility::Visible) {
+                    continue;
+                }
+                double more = room ? 32 : 0;
+                Set(icon, FrameworkElement::MinWidthProperty(), winrt::box_value(32 + more));
+                Set(content, FrameworkElement::MarginProperty(), winrt::box_value(wux::Thickness{0, 0, more, 0}));
+                // Another one was the last before, or Windows made it anew: at
+                // sign-in the icons come one by one.
+                if (icon.MinWidth() != 32 + more) {
+                    icon.MinWidth(32 + more);
+                }
+                if (content.Margin().Right != more) {
+                    content.Margin({0, 0, more, 0});
+                }
+                room = false;
+            }
+            if (g_switches) {
+                Switches(button, icons);
+            }
+        }
+    }
+}
+
 void LookAll() {
     std::erase_if(g_icons, [](Icon const& icon) { return !icon.element.get(); });
     std::erase_if(g_frames, [](Frame const& frame) { return !frame.element.get(); });
+    std::erase_if(g_changes, [](Change const& change) { return !change.element.get(); });
+    std::erase_if(g_clocks, [](Clock const& clock) { return !clock.panel.get(); });
+    std::erase_if(g_signs, [](Sign const& sign) { return !sign.panel.get(); });
     g_frameCount = (int)g_frames.size();
-    for (auto const& frame : g_frames) {
+    for (auto& frame : g_frames) {
         try {
             if (auto element = frame.element.get()) {
+                Center(frame);
+                if (g_tidy) {
+                    Tidy(frame);
+                }
                 Look(element, -1, 12);
             }
         } catch (...) {
@@ -447,7 +887,12 @@ void AddFrame(FrameworkElement const& element) {
         }
     }
     Frame frame{element};
-    frame.layout = element.LayoutUpdated([](auto const&, auto const&) { Soon(); });
+    frame.layout = element.LayoutUpdated([which = winrt::make_weak(element)](auto const&, auto const&) {
+        if (g_center) {
+            CenterOf(which);
+        }
+        Soon();
+    });
     frame.theme = element.ActualThemeChanged([](auto const&, auto const&) { Soon(); });
     frame.pointer = element.PointerEntered([](auto const&, auto const&) { Soon(); });
     g_frames.push_back(frame);
@@ -463,6 +908,7 @@ void RestoreAll() {
         }
     }
     g_icons.clear();
+    Untidy();
 }
 
 void Leave() {
@@ -471,11 +917,15 @@ void Leave() {
         g_timer.Tick(g_tick);
         g_timer = nullptr;
     }
-    for (auto const& frame : g_frames) {
+    for (auto& frame : g_frames) {
         if (auto element = frame.element.get()) {
             element.LayoutUpdated(frame.layout);
             element.ActualThemeChanged(frame.theme);
             element.PointerEntered(frame.pointer);
+        }
+        try {
+            Decenter(frame);
+        } catch (...) {
         }
     }
     g_frames.clear();

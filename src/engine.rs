@@ -115,7 +115,7 @@ fn wanted(part: Part, s: &Settings) -> bool {
         Part::SettingsApp => s.settings_app.on,
         Part::Explorer => s.explorer.on,
         Part::Toolbar => s.explorer.on && s.explorer.clear_winui_bg,
-        Part::Logo => !s.logo.start.is_empty() || !s.logo.search.is_empty(),
+        Part::Logo => s.logo.center || s.logo.tidy || !s.logo.start.is_empty() || !s.logo.search.is_empty(),
     }
 }
 
@@ -127,7 +127,10 @@ fn cfg(part: Part, s: &Settings) -> String {
         Part::SettingsApp => s.settings_app.cfg(),
         // Both read the same file.
         Part::Explorer | Part::Toolbar => s.explorer_ini(),
-        Part::Logo => format!("start={}\nsearch={}\n", s.logo.start, s.logo.search),
+        Part::Logo => format!(
+            "start={}\nsearch={}\ncenter={}\ntidy={}\nswitches={}\n",
+            s.logo.start, s.logo.search, s.logo.center as u8, s.logo.tidy as u8, s.control.on as u8
+        ),
     }
 }
 
@@ -179,6 +182,7 @@ struct Shared {
 #[derive(Clone)]
 pub struct Engine {
     shared: Arc<(Mutex<Shared>, Condvar)>,
+    dir: PathBuf,
 }
 
 pub struct Status {
@@ -191,10 +195,11 @@ impl Engine {
     pub fn start(dir: &Path, settings: Settings) -> Result<Self, String> {
         let log = Log::open(dir);
         let engine_dir = unpack(dir)?;
-        let engine = Self { shared: Arc::default() };
+        let engine = Self { shared: Arc::default(), dir: dir.into() };
+        crate::setup::corner(dir, settings.logo.center);
         engine.shared.0.lock().unwrap().settings = Some(settings);
         let shared = engine.shared.clone();
-        std::thread::spawn(move || Worker::new(shared, engine_dir, log).run());
+        crate::process::task("engine", move || Worker::new(shared, engine_dir, log).run());
         Ok(engine)
     }
 
@@ -204,6 +209,7 @@ impl Engine {
     }
 
     pub fn apply(&self, settings: Settings) {
+        crate::setup::corner(&self.dir, settings.logo.center);
         self.change(|s| s.settings = Some(settings));
     }
 
@@ -228,6 +234,7 @@ impl Engine {
         self.change(|s| s.stop = true);
         let guard = self.shared.0.lock().unwrap();
         let _ = self.shared.1.wait_timeout_while(guard, Duration::from_secs(7), |s| !s.stopped);
+        crate::setup::corner(&self.dir, false);
     }
 }
 
@@ -358,9 +365,22 @@ fn renew(pids: &[u32]) -> bool {
         if RmStartSession(&mut session, 0, key.as_mut_ptr()) != 0 {
             return false;
         }
-        let done = RmRegisterResources(session, 0, std::ptr::null(), list.len() as u32, list.as_ptr(), 0, std::ptr::null()) == 0
-            && RmShutdown(session, RmForceShutdown as u32, None) == 0
-            && RmRestart(session, 0, None) == 0;
+        // Windows would give an Explorer that doesn't answer half a minute. It
+        // has saved what it wants to keep long before that.
+        let (over, wait) = std::sync::mpsc::channel::<()>();
+        let old = pids.to_vec();
+        let watch = std::thread::spawn(move || {
+            let late = wait.recv_timeout(Duration::from_secs(6)).is_err();
+            if late {
+                old.into_iter().filter_map(Process::open).for_each(|process| process.terminate());
+            }
+            late
+        });
+        let gone = RmRegisterResources(session, 0, std::ptr::null(), list.len() as u32, list.as_ptr(), 0, std::ptr::null()) == 0
+            && RmShutdown(session, RmForceShutdown as u32, None) == 0;
+        let _ = over.send(());
+        // Ended by force, Windows brings it back by itself: not a second one.
+        let done = !watch.join().unwrap_or(true) && gone && RmRestart(session, 0, None) == 0;
         RmEndSession(session);
         done
     }

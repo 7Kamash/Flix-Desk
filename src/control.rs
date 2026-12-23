@@ -67,7 +67,7 @@ impl Control {
             open: AtomicBool::new(false),
         });
         let own = shared.clone();
-        std::thread::spawn(move || run(own));
+        crate::process::task("control center", move || run(own));
         Self(shared)
     }
 

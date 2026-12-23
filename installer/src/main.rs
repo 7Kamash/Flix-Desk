@@ -10,7 +10,7 @@ use std::io::{Read, Seek, SeekFrom, Write};
 use std::os::windows::io::AsRawHandle;
 use std::os::windows::process::CommandExt;
 use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 use tauri::{AppHandle, Emitter, WebviewUrl, WebviewWindowBuilder};
 use windows_sys::Win32::Foundation::{CloseHandle, ERROR_SUCCESS, HANDLE, WAIT_OBJECT_0};
@@ -101,6 +101,8 @@ fn autostart(on: Option<&Path>) -> Result<(), String> {
         Some(program) => put(RUN, "GlassBar", &format!("\"{}\" --tray", program.display())),
         None => {
             unsafe { RegDeleteKeyValueW(HKEY_CURRENT_USER, wide(RUN).as_ptr(), wide("GlassBar").as_ptr()) };
+            // The program makes it for itself, see src/early.rs.
+            let _ = Command::new("schtasks").args(["/Delete", "/TN", "Flix Desk", "/F"]).creation_flags(NO_WINDOW).stdout(Stdio::null()).stderr(Stdio::null()).status();
             Ok(())
         }
     }
@@ -119,8 +121,10 @@ fn running() -> bool {
 /// own look back first.
 fn end(how: &str) -> Result<(), String> {
     let start = Instant::now();
+    // Explorer may take half a minute to close, and restarts before the end.
+    let patience = Duration::from_secs(90);
     while running() {
-        if start.elapsed() > Duration::from_secs(30) {
+        if start.elapsed() > patience {
             return Err("running".into());
         }
         // Again after a while: it may have been starting just now.
@@ -557,6 +561,7 @@ fn do_uninstall(settings: bool) -> Result<(), String> {
     for file in list.lines().filter(|l| !l.is_empty() && !l.contains("..") && !l.contains(':')) {
         let _ = std::fs::remove_file(dir.join(file));
     }
+    let _ = std::fs::remove_dir(dir.join("licenses"));
     let _ = std::fs::remove_file(data().join("glassbar.log"));
     let _ = std::fs::remove_dir_all(data().join("update"));
     if settings {
@@ -569,7 +574,14 @@ fn do_uninstall(settings: bool) -> Result<(), String> {
     }
     let _ = std::fs::remove_dir(data());
     // What its windows' browser engine kept: nothing of the person's.
-    let _ = std::fs::remove_dir_all(local().join("local.glassbar"));
+    // It lets go of its files a moment after the program.
+    let kept = local().join("local.glassbar");
+    for _ in 0..50 {
+        if !kept.exists() || std::fs::remove_dir_all(&kept).is_ok() {
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(100));
+    }
     autostart(None)?;
     for link in [LINK, OLD[2]].map(links).concat() {
         let _ = std::fs::remove_file(link);

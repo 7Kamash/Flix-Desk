@@ -158,7 +158,7 @@ function glassClock(el) {
   const zoom = zoomOf(el), text = el.dataset.time, dpr = devicePixelRatio, place = wallpaper(), k = 1 / dpr, mid = Math.round(r.left + r.width / 2), top = Math.round(r.top), left = mid - DeskGlass.row(text).width * unit / 2;
   const wall = { image: place && wallImage, color: WALL?.color, ...place, x: (place?.x ?? 0) - SCREEN.offset[0] * k, y: (place?.y ?? 0) - SCREEN.offset[1] * k };
   const of = [WALL?.url, WALL?.position, unit, mid, top, innerWidth, innerHeight].join(); if (of !== landOf && !held) { landOf = of; land = DeskGlass.land({ wall, unit, mid, top, height: innerHeight }); }
-  const size = DeskGlass.fit(text, unit, left, room, land), pad = Math.ceil(unit * .2), now = [of, text, Math.round(size.h), C.color, dpr].join();
+  const size = DeskGlass[el.dataset.wavy ? 'drape' : 'fit'](text, unit, left, room, land), pad = Math.ceil(unit * .2), now = [of, text, size.each?.map(Math.round) ?? Math.round(size.h), C.color, dpr].join();
   el.style.height = size.h / zoom + 'px';
   let next = r.top + size.h + GAP;
   for (const [k, top, height] of below.sort((a, b) => a[1] - b[1])) { const at = Math.max(top, next); itemOf(k).style.top = Math.round(at) + 'px'; next = at + height + GAP; }
@@ -258,7 +258,7 @@ async function times() {
   if (!got?.official) setTimeout(() => { if (tableOf === of) { tableOf = ''; times(); } }, 10 * 60e3);
   tick();
 }
-const clockTime = (ms, p) => new Intl.DateTimeFormat(en() ? 'en-US' : 'ar-u-nu-latn', { timeZone: p.tz, hour: 'numeric', minute: '2-digit', hour12: !C.hour24 }).format(ms);
+const clockTime = (ms, p) => new Intl.DateTimeFormat(en() ? 'en-US' : 'ar-u-nu-latn', { timeZone: p.tz, hour: '2-digit', minute: '2-digit', hourCycle: C.hour24 ? 'h23' : 'h12' }).format(ms);
 function left(ms) {
   const all = Math.max(1, Math.ceil((ms - Date.now()) / 60e3)), hours = Math.floor(all / 60), m = all % 60;
   return t('inTime', { t: hours ? t('hm', { h: hours, m }) : t('mOnly', { m }) });

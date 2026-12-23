@@ -65,6 +65,8 @@ impl PartialEq for Screen {
 
 struct Row {
     window: HWND,
+    /// The screen of its taskbar.
+    screen: String,
     drawn: String,
     at: (i32, i32),
 }
@@ -74,8 +76,9 @@ struct Ui {
     on_event: Box<dyn Fn(Event)>,
     host: HWND,
     rows: HashMap<isize, Row>,
-    /// Where the pointer and the row were when the drag began.
-    drag: Option<(i32, i32)>,
+    /// The row that is dragged, by its screen, and where the pointer and the
+    /// row were when that began.
+    drag: Option<(String, i32, i32)>,
 }
 
 thread_local! {
@@ -150,7 +153,9 @@ pub fn screens() -> Vec<Screen> {
 
 fn taskbars() -> Vec<Taskbar> {
     let main = unsafe { FindWindowW(wide("Shell_TrayWnd").as_ptr(), std::ptr::null()) };
-    let others = children(std::ptr::null_mut()).into_iter().filter(|w| class_of(*w) == "Shell_SecondaryTrayWnd" && unsafe { IsWindowVisible(*w) } != 0);
+    let class = wide("Shell_SecondaryTrayWnd");
+    let next = |after: HWND| Some(unsafe { FindWindowExW(std::ptr::null_mut(), after, class.as_ptr(), std::ptr::null()) }).filter(|w| !w.is_null());
+    let others = std::iter::successors(next(std::ptr::null_mut()), |w| next(*w)).filter(|w| unsafe { IsWindowVisible(*w) } != 0);
     let mut out = Vec::new();
     for window in std::iter::once(main).filter(|w| !w.is_null()).chain(others) {
         let Some(rect) = rect_of(window) else { continue };
@@ -185,10 +190,15 @@ pub fn covered() -> Option<String> {
 }
 
 fn wanted(d: &Device, b: &Battery) -> bool {
-    d.known() && match d.kind { Kind::Mouse => b.show_mouse, Kind::Keyboard => b.show_keyboard, Kind::Headset => b.show_headset, Kind::Controller => b.show_controller, Kind::Other => b.show_other }
+    d.known() && match d.kind { Kind::Laptop => b.show_laptop, Kind::Mouse => b.show_mouse, Kind::Keyboard => b.show_keyboard, Kind::Headset => b.show_headset, Kind::Controller => b.show_controller, Kind::Other => b.show_other }
 }
 
 impl Ui {
+    /// How far from its place the row of this screen is.
+    fn offset(&self, screen: &str) -> i32 {
+        self.shared.state.lock().unwrap().settings.battery.seat(screen).offset_x
+    }
+
     /// Puts each row where it belongs, and draws it again if it looks different.
     fn place(&mut self) {
         let (b, devices) = {
@@ -222,17 +232,19 @@ impl Ui {
                 }
                 continue;
             }
-            let row = self.rows.entry(key).or_insert_with(|| Row { window: create(true), drawn: String::new(), at: (0, 0) });
+            let row = self.rows.entry(key).or_insert_with(|| Row { window: create(true), screen: String::new(), drawn: String::new(), at: (0, 0) });
+            row.screen.clone_from(&t.screen.name);
             let height = t.rect.bottom - t.rect.top;
             let same = format!("{list}|{look}|{}|{height}|{:?}", t.dpi, (t.rect.left, t.rect.top, t.rect.right, t.tray));
             if row.drawn != same {
                 let (bitmap, width) = draw::row(&devices, &b, t.dpi, height);
-                let x = b.offset_x + match b.anchor.as_str() {
+                let seat = b.seat(&t.screen.name);
+                let x = seat.offset_x + match seat.anchor.as_str() {
                     "left" => t.rect.left + (12.0 * t.dpi) as i32,
                     "center" => t.rect.left + (t.rect.right - t.rect.left - width) / 2,
                     _ => t.tray - width - (11.0 * t.dpi).round() as i32,
                 };
-                row.at = (x, t.rect.top + b.offset_y);
+                row.at = (x, t.rect.top + seat.offset_y);
                 show(row.window, bitmap, width, height, row.at);
                 row.drawn = same;
             }
@@ -247,7 +259,8 @@ impl Ui {
         {
             let mut s = self.shared.state.lock().unwrap();
             let (alerts, level, ar) = (s.settings.battery.alerts, s.settings.battery.alert_level, s.settings.lang == "ar");
-            for d in s.devices.iter_mut().filter(|d| d.known()) {
+            // Windows tells about the computer's own.
+            for d in s.devices.iter_mut().filter(|d| d.known() && d.kind != Kind::Laptop) {
                 let percent = d.percent.unwrap_or(100) as u32;
                 if percent > level + 5 {
                     d.told = false;
@@ -259,12 +272,12 @@ impl Ui {
                             (Kind::Keyboard, true) => format!("بطارية الكيبورد منخفضة: {percent}%"),
                             (Kind::Headset, true) => format!("بطارية السماعة منخفضة: {percent}%"),
                             (Kind::Controller, true) => format!("بطارية اليد منخفضة: {percent}%"),
-                            (Kind::Other, true) => format!("بطارية {} منخفضة: {percent}%", if d.name.is_empty() { "الجهاز" } else { &d.name }),
                             (Kind::Controller, false) => format!("The controller battery is low: {percent}%"),
-                            (Kind::Other, false) => format!("The battery of {} is low: {percent}%", if d.name.is_empty() { "a device" } else { &d.name }),
                             (Kind::Mouse, false) => format!("The mouse battery is low: {percent}%"),
                             (Kind::Keyboard, false) => format!("The keyboard battery is low: {percent}%"),
                             (Kind::Headset, false) => format!("The headset battery is low: {percent}%"),
+                            (_, true) => format!("بطارية {} منخفضة: {percent}%", if d.name.is_empty() { "الجهاز" } else { &d.name }),
+                            (_, false) => format!("The battery of {} is low: {percent}%", if d.name.is_empty() { "a device" } else { &d.name }),
                         });
                     }
                 }
@@ -374,7 +387,10 @@ unsafe extern "system" fn procedure(window: HWND, message: u32, w: WPARAM, l: LP
             with(|ui| waiting.iter().for_each(|(title, text)| ui.note(Some((title, text, NIIF_INFO)))));
         }
         WM_TIMER if w == PLACE_TIMER => {
-            with(|ui| ui.place());
+            with(|ui| {
+                super::laptop(&mut ui.shared.state.lock().unwrap().devices, super::laptop_level());
+                ui.place();
+            });
         }
         WM_TIMER if w == NOTE_TIMER => {
             KillTimer(window, NOTE_TIMER);
@@ -382,28 +398,28 @@ unsafe extern "system" fn procedure(window: HWND, message: u32, w: WPARAM, l: LP
         }
         WM_LBUTTONDOWN => {
             SetCapture(window);
-            with(|ui| ui.drag = Some((pointer().x, ui.shared.state.lock().unwrap().settings.battery.offset_x)));
+            with(|ui| {
+                let Some(screen) = ui.rows.values().find(|r| r.window == window).map(|r| r.screen.clone()) else { return };
+                let offset = ui.offset(&screen);
+                ui.drag = Some((screen, pointer().x, offset));
+            });
         }
         WM_MOUSEMOVE => {
             with(|ui| {
-                let Some((from, offset)) = ui.drag else { return };
+                let Some((screen, from, offset)) = ui.drag.clone() else { return };
                 let to = (offset + pointer().x - from).clamp(-2500, 2500);
-                {
-                    let mut s = ui.shared.state.lock().unwrap();
-                    if s.settings.battery.offset_x == to {
-                        return;
-                    }
-                    s.settings.battery.offset_x = to;
+                if ui.offset(&screen) != to {
+                    ui.shared.state.lock().unwrap().settings.battery.shift(&screen, to);
+                    ui.place();
                 }
-                ui.place();
             });
         }
         WM_LBUTTONUP => {
             with(|ui| {
-                if let Some((_, was)) = ui.drag.take() {
-                    let now = ui.shared.state.lock().unwrap().settings.battery.offset_x;
+                if let Some((screen, _, was)) = ui.drag.take() {
+                    let now = ui.offset(&screen);
                     if now != was {
-                        (ui.on_event)(Event::Moved(now));
+                        (ui.on_event)(Event::Moved(screen, now));
                     }
                 }
             });

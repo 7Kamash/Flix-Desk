@@ -75,7 +75,7 @@ impl Desk {
             arranging: AtomicBool::new(false),
         });
         let own = shared.clone();
-        std::thread::spawn(move || run(own));
+        crate::process::task("desktop", move || run(own));
         Self(shared)
     }
 
@@ -323,7 +323,7 @@ fn wanted(desk: &settings::Desk) -> HashMap<String, Screen> {
         return HashMap::new();
     }
     let all = screens();
-    let mut list: Vec<Screen> = all.iter().filter(|s| desk.monitor == "all" || desk.monitor == s.name).cloned().collect();
+    let mut list: Vec<Screen> = all.iter().filter(|s| desk.monitor == "all" || desk.monitor == s.name || desk.monitor == "primary" && s.primary).cloned().collect();
     // The chosen screen is unplugged.
     if list.is_empty() {
         list.extend(all.into_iter().find(|s| s.primary));
@@ -333,6 +333,7 @@ fn wanted(desk: &settings::Desk) -> HashMap<String, Screen> {
 
 fn create(shared: &Shared, label: &str, screen: &Screen) -> Option<HWND> {
     let window = WebviewWindowBuilder::new(&shared.app, label, WebviewUrl::App("desk/index.html".into()))
+        .additional_browser_args(crate::over::BROWSER)
         .title("Flix Desk")
         .decorations(false)
         .transparent(true)

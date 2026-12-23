@@ -111,7 +111,7 @@ const said = k => h('p', { className: 'foot-note', textContent: ot(k) });
 
 const notchTabs = {
   place() {
-    const where = [['primary', t('mo.primary')], ...screens.filter(s => !s.primary).map(s => [s.name, `${t('screen')} ${screens.indexOf(s) + 1}`])], [get, set] = setting('monitor');
+    const where = SCREENS(), [get, set] = setting('monitor');
     return [within(screens.length > 1 ? row(ot('monitor_'), '', seg(where, get, set)) : null,
       nChoice('open', ['hover', 'click'], v => ot('open.' + v), 'open_'), nFlip('place.last'), nFlip('place.stay'), nFlip('place.icons'),
       row(ot('place.x'), noted('place.x'), h('button', { className: 'ghost', textContent: ot('place.x.do'), onclick: () => { S.notch.place.x = .5; changed(true); } })), nFlip('place.locked'),

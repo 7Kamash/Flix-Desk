@@ -82,7 +82,7 @@ impl Notch {
             taken: Mutex::default(),
         });
         let own = shared.clone();
-        std::thread::spawn(move || run(own));
+        crate::process::task("notchi", move || run(own));
         Self(shared)
     }
 

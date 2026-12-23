@@ -217,7 +217,7 @@ function dockPage() {
   const choose = folder => () => invoke('dock_choose', { folder }).then(item => item?.path && put(item)).catch(fail);
   draw();
 
-  const where = [['primary', t('mo.primary')], ['all', t('mo.all')], ...screens.filter(s => !s.primary).map(s => [s.name, `${t('screen')} ${screens.indexOf(s) + 1}`])];
+  const [first, ...others] = SCREENS(), where = [first, ['all', t('mo.all')], ...others];
   return [
     head('dock', () => S.dock = { ...copy(D.dock), items: d.items }),
     master('dock', 'dock', 'dock', t('dock')),

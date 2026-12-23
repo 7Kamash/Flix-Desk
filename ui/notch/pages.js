@@ -25,9 +25,11 @@ const pill = (text, onclick, cls = '') => h('button', { className: 'pill ' + cls
 const choice = (list, get, set) => list.map(([v, text]) => pill(text, () => { set(v); draw(); }, 'tiny' + (get() === v ? ' on' : '')));
 
 const fmt = (at, o) => new Intl.DateTimeFormat(en() ? 'en-US' : 'ar-u-nu-latn', o).format(at);
-const clock = (at, tz) => fmt(at, { hour: 'numeric', minute: '2-digit', hour12: !A.hour24, timeZone: tz });
+/// Two digits, and 00 at midnight: "hour12: false" would make it 24.
+const hours = () => ({ hour: '2-digit', hourCycle: A.hour24 ? 'h23' : 'h12' });
+const clock = (at, tz) => fmt(at, { ...hours(), minute: '2-digit', timeZone: tz });
 /// Without "AM" and "PM": beside the eyes there is no room for them.
-const bare = at => new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', hour12: !A.hour24, hourCycle: A.hour24 ? 'h23' : undefined }).formatToParts(at).filter(p => p.type !== 'dayPeriod').map(p => p.value).join('').trim();
+const bare = at => new Intl.DateTimeFormat('en-US', { ...hours(), minute: '2-digit' }).formatToParts(at).filter(p => p.type !== 'dayPeriod').map(p => p.value).join('').trim();
 const two = n => String(n).padStart(2, '0');
 function span(ms) {
   const s = Math.max(0, Math.round(ms / 1000)), hours = Math.floor(s / 3600);
@@ -384,7 +386,7 @@ const PAGES = {
     const six = (n, f) => h('div', { className: 'six' }, ...Array.from({ length: 6 }, (_, k) => f(n + k)));
     return [col('card mid2', icon(sky(c.weather_code, c.is_day)).also(el => el.style.cssText = 'width:4rem;height:4rem'), h('span', { className: 'huge', dir: 'ltr', textContent: deg(c.temperature_2m) }), soft(en() ? p.en : p.ar)).also(el => { el.style.width = '12rem'; el.style.gap = '.5rem'; }),
       col('grow', row('', soft(t('feels', { t: deg(c.apparent_temperature) })), soft(`${t('humid')} ${c.relative_humidity_2m}%`), soft(`${t('wind')} ‎${wind(c.wind_speed_10m)}`)).also(el => el.style.gap = '1.4rem'),
-        six(i, k => h('div', {}, h('span', { className: 'soft', textContent: fmt(W.hourly.time[k] * 1000, { hour: 'numeric', hour12: !A.hour24, timeZone: p.tz }) }), icon(sky(W.hourly.weather_code[k], W.hourly.is_day[k])), h('b', { dir: 'ltr', textContent: deg(W.hourly.temperature_2m[k]) }))),
+        six(i, k => h('div', {}, h('span', { className: 'soft', textContent: fmt(W.hourly.time[k] * 1000, { ...hours(), timeZone: p.tz }) }), icon(sky(W.hourly.weather_code[k], W.hourly.is_day[k])), h('b', { dir: 'ltr', textContent: deg(W.hourly.temperature_2m[k]) }))),
         six(0, k => h('div', {}, h('span', { className: 'soft', textContent: k ? fmt(W.daily.time[k] * 1000 + 12 * 60 * MIN, { weekday: 'short' }) : t('today') }), h('span', { dir: 'ltr', textContent: `${deg(W.daily.temperature_2m_max[k])} ${deg(W.daily.temperature_2m_min[k])}` })))).also(el => el.style.justifyContent = 'space-between')];
   },
   notes() {

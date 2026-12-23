@@ -35,11 +35,17 @@ unsafe extern "system" fn procedure(window: HWND, message: u32, w: WPARAM, l: LP
     }
 }
 
+/// For the engine that shows the pages, the same for all of them. The first
+/// two are what Tauri gives it by itself. All pages are of one site, so that
+/// one process does for all of them instead of one for each.
+pub const BROWSER: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --autoplay-policy=no-user-gesture-required --process-per-site";
+
 /// The page is loaded and laid out, but nothing of it is there yet: neither
 /// to be seen nor to be clicked.
 pub fn create(app: &AppHandle, label: &str, page: &str, place: RECT) -> Option<(WebviewWindow, HWND)> {
     let window = WebviewWindowBuilder::new(app, label, WebviewUrl::App(page.into()))
         .title("Flix Desk")
+        .additional_browser_args(BROWSER)
         .decorations(false)
         .transparent(true)
         .shadow(false)

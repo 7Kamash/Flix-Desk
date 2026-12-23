@@ -3,12 +3,16 @@ use super::icons::{expand, scheme, BIN};
 use crate::process::{image_path, wide};
 use crate::settings::DockItem;
 use std::collections::HashMap;
+use std::sync::{LazyLock, Mutex};
+use std::time::SystemTime;
 use windows_sys::core::BOOL;
 use windows_sys::Win32::Foundation::{CloseHandle, ERROR_SUCCESS, HWND, LPARAM, RECT};
 use windows_sys::Win32::Graphics::Dwm::{DwmGetWindowAttribute, DWMWA_CLOAKED};
 use windows_sys::Win32::Graphics::Gdi::{MonitorFromWindow, MONITOR_DEFAULTTONEAREST};
+use windows_sys::Win32::Storage::FileSystem::{GetDriveTypeW, GetLogicalDrives};
 use windows_sys::Win32::System::Com::{CoInitializeEx, CoUninitialize, COINIT_APARTMENTTHREADED};
 use windows_sys::Win32::System::Diagnostics::ToolHelp::*;
+use windows_sys::Win32::System::WindowsProgramming::DRIVE_FIXED;
 use windows_sys::Win32::System::Registry::{RegGetValueW, HKEY_CURRENT_USER, RRF_RT_REG_DWORD};
 use windows_sys::Win32::UI::Shell::*;
 use windows_sys::Win32::UI::WindowsAndMessaging::*;
@@ -19,12 +23,16 @@ use windows_sys::Win32::UI::WindowsAndMessaging::*;
 pub struct Programs(HashMap<u32, String>);
 
 impl Programs {
-    /// Only asks about the ones that are new.
-    pub fn refresh(&mut self) {
-        let now = names();
-        self.0.retain(|pid, _| now.contains_key(pid));
-        for (pid, name) in now {
-            self.0.entry(pid).or_insert_with(|| image_path(pid).unwrap_or(name).to_lowercase());
+    /// Only asks about the ones that are new, and for all the names only when
+    /// Windows doesn't tell where one of them is.
+    pub fn refresh(&mut self, now: &[u32]) {
+        self.0.retain(|pid, _| now.contains(pid));
+        let mut names = None;
+        for pid in now {
+            self.0.entry(*pid).or_insert_with(|| {
+                let path = image_path(*pid).or_else(|| names.get_or_insert_with(self::names).remove(pid));
+                path.unwrap_or_default().to_lowercase()
+            });
         }
     }
 
@@ -52,6 +60,8 @@ fn names() -> HashMap<u32, String> {
 
 /// Which programs belong to an item.
 pub struct Owner {
+    /// The item's own path, as it is written there.
+    pub path: String,
     /// Its program itself.
     exact: String,
     /// The folder below which its other programs are, if no other item
@@ -67,9 +77,13 @@ fn folder(path: &str) -> &str {
 }
 
 impl Owner {
+    pub fn all(items: &[DockItem]) -> Vec<Self> {
+        items.iter().filter_map(|item| Self::of(item, items)).collect()
+    }
+
     pub fn of(item: &DockItem, all: &[DockItem]) -> Option<Self> {
         let path = expand(&item.path).to_lowercase();
-        let mut owner = Owner { exact: String::new(), below: None, package: None, steam: None };
+        let mut owner = Owner { path: item.path.clone(), exact: String::new(), below: None, package: None, steam: None };
         if let Some(id) = path.strip_prefix("steam://rungameid/") {
             owner.steam = id.trim_matches('/').parse().ok();
             return owner.steam.map(|_| owner);
@@ -274,6 +288,26 @@ pub fn takes_files(item: &DockItem) -> bool {
 }
 
 pub fn bin_full() -> bool {
+    // The person's own folder of the bin on each drive changes when something
+    // comes in or goes out. Asking Windows itself takes a hundred times as long.
+    static LAST: Mutex<(Vec<Option<SystemTime>>, bool)> = Mutex::new((Vec::new(), false));
+    static WHO: LazyLock<Option<String>> = LazyLock::new(crate::early::person);
+    let drives = unsafe { GetLogicalDrives() };
+    let mut now = Vec::new();
+    for letter in (0..26u8).filter(|n| drives >> n & 1 != 0).map(|n| (b'A' + n) as char) {
+        if unsafe { GetDriveTypeW(wide(&format!("{letter}:\\")).as_ptr()) } == DRIVE_FIXED {
+            let own = WHO.as_ref().map(|who| format!("{letter}:\\$Recycle.Bin\\{who}"));
+            now.push(own.and_then(|path| std::fs::metadata(path).ok()?.modified().ok()));
+        }
+    }
+    let mut last = LAST.lock().unwrap();
+    if last.0 != now || !now.iter().any(Option::is_some) {
+        *last = (now, ask_bin());
+    }
+    last.1
+}
+
+fn ask_bin() -> bool {
     let mut info: SHQUERYRBINFO = unsafe { std::mem::zeroed() };
     info.cbSize = size_of::<SHQUERYRBINFO>() as u32;
     unsafe { SHQueryRecycleBinW(std::ptr::null(), &mut info) >= 0 && info.i64NumItems > 0 }
@@ -296,4 +330,36 @@ pub fn throw_away(files: Vec<String>) {
         todo.fFlags = (FOF_ALLOWUNDO | FOF_WANTNUKEWARNING) as u16;
         SHFileOperationW(&mut todo);
     });
+}
+
+#[cfg(test)]
+mod speed {
+    use super::*;
+
+    /// By hand: how long each look at the computer takes.
+    #[test]
+    #[ignore]
+    fn looks_are_quick() {
+        let items = crate::settings::Settings::load(&crate::setup::dir().join("settings.json")).dock.items;
+        let time = |name: &str, f: &mut dyn FnMut()| {
+            let since = std::time::Instant::now();
+            (0..5).for_each(|_| f());
+            println!("{name}: {:.2} ms", since.elapsed().as_secs_f64() * 200.0);
+        };
+        let mut programs = Programs::default();
+        programs.refresh(&crate::process::pids());
+        let (mut list, mut owners) = (Vec::new(), Vec::new());
+        time("numbers", &mut || drop(crate::process::pids()));
+        time("programs, all new", &mut || { programs = Programs::default(); programs.refresh(&crate::process::pids()) });
+        time("programs", &mut || programs.refresh(&crate::process::pids()));
+        assert_eq!(bin_full(), ask_bin());
+        time("bin, asked", &mut || drop(ask_bin()));
+        time("bin", &mut || drop(bin_full()));
+        time("screens", &mut || drop(crate::battery::screens()));
+        time("covered", &mut || drop(crate::battery::covered()));
+        time("windows", &mut || list = windows());
+        time("owners", &mut || owners = Owner::all(&items));
+        time("runs", &mut || drop(owners.iter().filter(|o| o.runs(&programs, &list)).count()));
+        println!("{} items, {} programs, {} windows", items.len(), programs.0.len(), list.len());
+    }
 }

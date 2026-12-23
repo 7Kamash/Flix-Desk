@@ -29,7 +29,7 @@ use windows_sys::Win32::Graphics::Gdi::{EnumDisplayMonitors, HDC, HMONITOR};
 use windows_sys::Win32::Storage::FileSystem::{CreateFileW, OPEN_EXISTING};
 use windows_sys::Win32::System::Com::{CoInitializeEx, COINIT_MULTITHREADED};
 use windows_sys::Win32::System::IO::DeviceIoControl;
-use windows_sys::Win32::System::Power::{GetSystemPowerStatus, SetSuspendState, SYSTEM_POWER_STATUS};
+use windows_sys::Win32::System::Power::SetSuspendState;
 use windows_sys::Win32::System::Shutdown::LockWorkStation;
 use windows_sys::Win32::System::SystemInformation::{GlobalMemoryStatusEx, MEMORYSTATUSEX};
 use windows_sys::Win32::System::Threading::GetSystemTimes;
@@ -100,7 +100,7 @@ impl Pc {
         let shared = Arc::new(Shared { app: app.clone(), state: Mutex::default(), cover: Mutex::default() });
         let (todo, list) = channel();
         let (own, back) = (shared.clone(), todo.clone());
-        std::thread::spawn(move || run(own, list, back));
+        crate::process::task("computer", move || run(own, list, back));
         Self { shared, todo }
     }
 
@@ -419,12 +419,7 @@ fn net() -> Value {
 
 /// The battery of a laptop.
 fn power() -> Value {
-    let mut p: SYSTEM_POWER_STATUS = unsafe { std::mem::zeroed() };
-    // 128 is no battery, 255 is not known.
-    if unsafe { GetSystemPowerStatus(&mut p) } == 0 || p.BatteryFlag & 128 != 0 || p.BatteryLifePercent > 100 {
-        return Value::Null;
-    }
-    json!({ "percent": p.BatteryLifePercent, "charging": p.ACLineStatus == 1 })
+    crate::battery::laptop_level().map_or(Value::Null, |(percent, charging)| json!({ "percent": percent, "charging": charging }))
 }
 
 /// How busy the processor was since the last look, and how full the memory is.

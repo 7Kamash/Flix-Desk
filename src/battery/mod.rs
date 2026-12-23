@@ -9,9 +9,10 @@ mod system;
 mod widget;
 
 pub use icue::fetch as fetch_icue;
+pub use system::laptop as laptop_level;
 pub use widget::{class_of, covered, notify, pointer, rect_of, screens, Screen};
 
-use crate::process::wide;
+use crate::process::{task, wide};
 use crate::settings::Settings;
 use serde::{Deserialize, Serialize};
 use std::collections::VecDeque;
@@ -25,6 +26,8 @@ use windows_sys::Win32::UI::WindowsAndMessaging::PostMessageW;
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Kind {
+    /// The computer itself.
+    Laptop,
     Mouse,
     Keyboard,
     Headset,
@@ -41,6 +44,8 @@ enum Source {
     Own,
     /// Battery Hub's files, iCUE and Windows.
     Others,
+    /// The computer's own battery: Windows always knows it, see `laptop`.
+    Computer,
 }
 
 #[derive(Clone, Serialize, Debug)]
@@ -67,6 +72,11 @@ pub struct Device {
 }
 
 impl Device {
+    #[cfg(test)]
+    fn sample(kind: Kind, percent: u8, charging: bool) -> Self {
+        Self { key: String::new(), source: Source::Others, kind, name: String::new(), percent: Some(percent), charging, patience: 1, levels: VecDeque::new(), fails: 0, told: false }
+    }
+
     fn known(&self) -> bool {
         self.percent.is_some() && self.fails < self.patience
     }
@@ -89,7 +99,8 @@ impl Device {
 
 /// What the person did on the taskbar.
 pub enum Event {
-    Moved(i32),
+    /// They were dragged to there on this screen.
+    Moved(String, i32),
     Open,
     Hide,
 }
@@ -131,13 +142,13 @@ impl Battery {
         let shared = Arc::new(Shared { state: Mutex::new(state), wake: Condvar::new(), window: AtomicIsize::new(0) });
         let window = shared.clone();
         let own = shared.clone();
-        std::thread::spawn(move || run(&own, Source::Own, |_| read::all()));
+        task("batteries", move || run(&own, Source::Own, |_| read::all()));
         let others = shared.clone();
         std::thread::spawn(move || {
             let (mut hub, mut icue) = (hub::Hub::default(), icue::Icue::default());
             run(&others, Source::Others, |asked| ask_others(&others, &mut hub, &mut icue, asked));
         });
-        std::thread::spawn(move || widget::run(window, Box::new(on_event)));
+        task("battery row", move || widget::run(window, Box::new(on_event)));
         Self(shared)
     }
 
@@ -273,6 +284,19 @@ fn usb(key: &str) -> Option<(u16, u16)> {
     })
 }
 
+/// Costs nothing to ask, so it is up to date all the time: a cable that is put
+/// in shows at once.
+fn laptop(devices: &mut Vec<Device>, battery: Option<(u8, bool)>) {
+    devices.retain(|d| d.source != Source::Computer || battery.is_some());
+    let Some((percent, charging)) = battery else { return };
+    if let Some(d) = devices.iter_mut().find(|d| d.source == Source::Computer) {
+        (d.percent, d.charging) = (Some(percent), charging);
+        return;
+    }
+    let device = Device { key: "computer".into(), source: Source::Computer, kind: Kind::Laptop, name: String::new(), percent: Some(percent), charging, patience: 1, levels: VecDeque::new(), fails: 0, told: false };
+    devices.insert(0, device);
+}
+
 /// So many misses in a row and a device is forgotten.
 const LONG_AWAY: u32 = 60;
 
@@ -310,6 +334,21 @@ fn merge(devices: &mut Vec<Device>, readings: Vec<read::Reading>, source: Source
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_computers_own_battery_comes_first_and_stays() {
+        let mut d = Vec::new();
+        super::merge(&mut d, vec![read::Reading { key: "a".into(), kind: Kind::Mouse, percent: Some(50), patience: 1, ..Default::default() }], Source::Others);
+        laptop(&mut d, Some((77, false)));
+        laptop(&mut d, Some((78, true)));
+        // The others name what they know, and it isn't among that.
+        super::merge(&mut d, vec![], Source::Others);
+        super::merge(&mut d, vec![], Source::Own);
+        assert_eq!(d.iter().filter(|d| d.known()).map(|d| (d.kind, d.percent, d.charging)).collect::<Vec<_>>(), [(Kind::Laptop, Some(78), true)]);
+        assert_eq!(d[0].kind, Kind::Laptop);
+        laptop(&mut d, None);
+        assert!(d.iter().all(|d| d.kind != Kind::Laptop));
+    }
 
     fn reading(key: &str, kind: Kind, percent: Option<u8>) -> read::Reading {
         read::Reading { key: key.into(), kind, percent, charging: Some(false), patience: 3, ..Default::default() }

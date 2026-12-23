@@ -103,8 +103,8 @@ impl Dock {
                 after.poke();
             }
         });
-        std::thread::spawn(move || work(&worker));
-        std::thread::spawn(move || window::run(view, send));
+        crate::process::task("dock programs", move || work(&worker));
+        crate::process::task("dock", move || window::run(view, send));
         Self(shared)
     }
 
@@ -171,10 +171,17 @@ fn work(shared: &Shared) {
     let mut programs = open::Programs::default();
     let mut found: HashSet<String> = HashSet::new();
     let mut turn = 0u32;
+    let mut seen: Vec<u32> = Vec::new();
+    // Which programs belong to the items that were there last.
+    let mut owners: (Vec<DockItem>, Vec<open::Owner>) = Default::default();
     loop {
         let look = shared.state.lock().unwrap().look.clone();
         if look.on {
-            programs.refresh();
+            let now = crate::process::pids();
+            if now != seen {
+                programs.refresh(&now);
+                seen = now;
+            }
             let rival = !crate::setup::trial() && programs.has("\\winstep\\nexus.exe");
             let bin = turn % 3 == 0 && look.items.iter().any(|i| i.path == icons::BIN) && open::bin_full();
             let (bin_full, changed) = {
@@ -205,7 +212,11 @@ fn work(shared: &Shared) {
                 }
                 if look.dots {
                     let windows = open::windows();
-                    let runs = look.items.iter().filter(|i| open::Owner::of(i, &look.items).is_some_and(|o| o.runs(&programs, &windows))).map(|i| i.path.clone()).collect();
+                    if owners.0 != look.items {
+                        let all = open::Owner::all(&look.items);
+                        owners = (look.items.clone(), all);
+                    }
+                    let runs = owners.1.iter().filter(|o| o.runs(&programs, &windows)).map(|o| o.path.clone()).collect();
                     let mut s = shared.state.lock().unwrap();
                     if s.runs != runs {
                         s.runs = runs;

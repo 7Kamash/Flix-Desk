@@ -12,6 +12,7 @@
 
   const CLOCKS = {
     glass: `<div class="ck-glass fade" data-k="glass"></div>`,
+    wave: `<div class="ck-glass fade" data-k="glass" data-wavy="1"></div>`,
     minimal: `<div class="ck-minimal fade">${HM}</div>`,
     glow: `<div class="ck-glow fade"><div class="greet" data-k="greet"></div><div class="big" dir="ltr">${HM}${PERIOD}</div></div>`,
     ring: `<div class="ck-ring"><div class="disc glass"></div><svg class="fade" viewBox="0 0 236 236">${many(24, k => spoke(118, k, 24, k % 6 ? 108 : 106, 112, 'tick'))}
@@ -22,7 +23,7 @@
     analog: `<div class="ck-analog"><div class="disc glass"></div><svg class="fade" viewBox="0 0 240 240">${many(60, k => k % 5 ? spoke(120, k, 60, 108, 111, 'tick') : spoke(120, k, 60, k % 15 ? 101 : 95, 111, 'tick hour'))}
       <line class="hand h" data-k="hour" x1="120" y1="130" x2="120" y2="66"/><line class="hand m" data-k="minute" x1="120" y1="134" x2="120" y2="38"/><circle class="pin" cx="120" cy="120" r="5.500"/></svg></div>`,
     flip: `<div class="ck-flip" dir="ltr"><div class="leaf glass"><b class="fade" data-k="hh"></b></div><div class="leaf glass"><b class="fade" data-k="mm"></b></div></div>`,
-    stack: `<div class="ck-stack fade" dir="ltr"><b data-k="h2"></b><b class="mm" data-k="mm"></b></div>`,
+    stack: `<div class="ck-stack fade" dir="ltr"><b data-k="hh"></b><b class="mm" data-k="mm"></b></div>`,
     neon: `<div class="ck-neon fade">${HM}</div>`,
     dots: `<div class="ck-dots fade" dir="ltr" data-k="dots"></div>`,
     arabic: `<div class="ck-arabic fade" dir="ltr"><b data-k="hhAr"></b><i class="colon">:</i><b data-k="mmAr"></b></div>`,
@@ -44,12 +45,12 @@
   function paint(root, now, o) {
     const each = (k, f) => root.querySelectorAll(`[data-k="${k}"]`).forEach(f), put = (k, v) => each(k, el => el.textContent !== v && (el.textContent = v));
     const h = now.getHours(), m = now.getMinutes(), two = n => String(n).padStart(2, '0');
-    const hh = o.hour24 ? two(h) : String(h % 12 || 12), arabic = s => s.replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
-    put('hh', hh); put('h2', two(+hh)); put('mm', two(m)); put('hhAr', arabic(hh)); put('mmAr', arabic(two(m)));
+    const hh = two(o.hour24 ? h : h % 12 || 12), arabic = s => s.replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
+    put('hh', hh); put('mm', two(m)); put('hhAr', arabic(hh)); put('mmAr', arabic(two(m)));
     put('period', o.hour24 ? '' : o.t(h < 12 ? 'am' : 'pm'));
     put('greet', o.t(h >= 4 && h < 12 ? 'morning' : h >= 12 && h < 17 && o.en ? 'afternoon' : 'evening'));
     // On the desktop the glass is cut from the wallpaper (glassClock() in desk.js).
-    each('glass', el => o.wall ? el.dataset.time = hh + ':' + two(m) : DeskGlass.sample(el, hh + ':' + two(m), o.ink ?? [255, 255, 255]));
+    each('glass', el => o.wall ? el.dataset.time = hh + ':' + two(m) : DeskGlass.sample(el, hh + ':' + two(m), o.ink ?? [255, 255, 255], el.dataset.wavy));
     each('dots', el => el.dataset.of !== hh + m && (el.innerHTML = dots(hh + ':' + two(m)), el.dataset.of = hh + m));
     const turn = (k, deg, c) => each(k, el => el.setAttribute('transform', `rotate(${deg} ${c} ${c})`));
     turn('hour', (h % 12) * 30 + m / 2, 120); turn('minute', m * 6, 120);

@@ -27,7 +27,7 @@
 
 ### Taskbar
 
-Height, icon size and button width to the pixel. Fully clear, frosted, or as Windows has it, with any tint. The Windows logo and the search glass each take a color of their own, animations included.
+Height, icon size and button width to the pixel. Fully clear, frosted, or as Windows has it, with any tint. The Windows logo and the search glass each take a color of their own, animations included. The programs can sit in the middle while Start and Search stay in the corner, and the date, the time and the icons can share one line.
 
 <p align="center"><img src="docs/readme/en/taskbar.webp" alt="The taskbar page of Flix Desk" width="860"></p>
 
@@ -75,7 +75,7 @@ It tells you when it is time to pray, even while do not disturb is on, when a so
 
 ### Batteries
 
-Your wireless mouse, keyboard, headset and controller on the taskbar, with a warning when one runs low.
+Your wireless mouse, keyboard, headset and controller on the taskbar, and the battery of the laptop itself, with a warning when a device runs low. Three looks: a battery with its percentage, the number inside it, or a thin line.
 
 <p align="center"><img src="docs/readme/en/battery.webp" alt="The batteries page of Flix Desk" width="860"></p>
 

@@ -1,7 +1,7 @@
 //! What the person chose, and the form each module reads it in.
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::path::Path;
 
 const DEFAULTS: &str = include_str!("../defaults.json");
@@ -142,6 +142,10 @@ pub struct Glass {
 pub struct Logo {
     pub start: String,
     pub search: String,
+    /// The programs in the middle, these two in the corner.
+    pub center: bool,
+    /// The clock, the date and the icons next to them in one line.
+    pub tidy: bool,
 }
 
 #[derive(Serialize, Deserialize, Clone)]
@@ -185,6 +189,7 @@ pub struct Battery {
     pub refresh_seconds: u32,
     pub alerts: bool,
     pub alert_level: u32,
+    pub show_laptop: bool,
     pub show_mouse: bool,
     pub show_keyboard: bool,
     pub show_headset: bool,
@@ -192,12 +197,15 @@ pub struct Battery {
     pub show_other: bool,
     pub icons: bool,
     pub percent: bool,
+    /// pill, inside or line
+    pub look: String,
     pub bar: bool,
     pub glow: bool,
     pub scale: u32,
     pub spacing: u32,
     pub font: String,
     pub color: String,
+    pub laptop_color: String,
     pub mouse_color: String,
     pub keyboard_color: String,
     pub headset_color: String,
@@ -213,6 +221,31 @@ pub struct Battery {
     pub anchor: String,
     pub offset_x: i32,
     pub offset_y: i32,
+    /// The three for each screen where they were changed; the others have the
+    /// ones above.
+    #[serde(default)]
+    pub seats: BTreeMap<String, Seat>,
+}
+
+#[derive(Serialize, Deserialize, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct Seat {
+    pub anchor: String,
+    pub offset_x: i32,
+    pub offset_y: i32,
+}
+
+impl Battery {
+    /// Where they are on this screen's taskbar.
+    pub fn seat(&self, screen: &str) -> Seat {
+        self.seats.get(screen).cloned().unwrap_or(Seat { anchor: self.anchor.clone(), offset_x: self.offset_x, offset_y: self.offset_y })
+    }
+
+    /// They were dragged along it.
+    pub fn shift(&mut self, screen: &str, x: i32) {
+        let seat = Seat { offset_x: x, ..self.seat(screen) };
+        self.seats.insert(screen.into(), seat);
+    }
 }
 
 /// How a thing on the desktop looks, in percent; `blur` is in pixels.
@@ -375,7 +408,8 @@ fn base() -> Value {
     static OWN: std::sync::OnceLock<Option<Value>> = std::sync::OnceLock::new();
     let mut all: Value = serde_json::from_str(DEFAULTS).expect("defaults.json");
     let own = OWN.get_or_init(|| {
-        let own: Value = serde_json::from_str(&std::fs::read_to_string(crate::setup::dir().join("my-look.json")).ok()?).ok()?;
+        let mut own: Value = serde_json::from_str(&std::fs::read_to_string(crate::setup::dir().join("my-look.json")).ok()?).ok()?;
+        new_batteries(&mut own);
         let mut all = all.clone();
         merge(&mut all, own.clone());
         serde_json::from_value::<Settings>(all).ok().map(|_| own)
@@ -384,6 +418,18 @@ fn base() -> Value {
         merge(&mut all, own.clone());
     }
     all
+}
+
+/// The batteries got another look in 2.0.0. What a file from before has as it
+/// was at first, and not because someone chose it, goes along.
+fn new_batteries(own: &mut Value) {
+    let Some(b) = own.get_mut("battery").and_then(Value::as_object_mut).filter(|b| !b.contains_key("look")) else { return };
+    if b.get("font").is_some_and(|f| f == "Tahoma") {
+        b.insert("font".into(), "Segoe UI Semibold".into());
+    }
+    if b.contains_key("glow") {
+        b.insert("glow".into(), false.into());
+    }
 }
 
 /// `over` wins; what it leaves out comes from `base`.
@@ -418,7 +464,8 @@ impl Settings {
         serde_json::from_value(base()).expect("defaults.json")
     }
 
-    pub fn from_value(value: Value) -> Result<Self, String> {
+    pub fn from_value(mut value: Value) -> Result<Self, String> {
+        new_batteries(&mut value);
         let mut all = base();
         merge(&mut all, value);
         same_kind(&base()["notch"], &mut all["notch"]);
@@ -450,10 +497,14 @@ impl Settings {
         s.explorer.effect = s.explorer.effect.min(4);
         let b = &mut s.battery;
         b.refresh_seconds = b.refresh_seconds.clamp(10, 3600);
+        if !["pill", "inside", "line"].contains(&b.look.as_str()) {
+            b.look = "pill".into();
+        }
         b.scale = b.scale.clamp(50, 250);
         b.spacing = b.spacing.min(100);
         b.offset_x = b.offset_x.clamp(-5000, 5000);
         b.offset_y = b.offset_y.clamp(-100, 100);
+        b.seats.values_mut().for_each(|s| (s.offset_x, s.offset_y) = (s.offset_x.clamp(-5000, 5000), s.offset_y.clamp(-100, 100)));
         let d = &mut s.desk;
         for i in [&mut d.clock, &mut d.date, &mut d.prayers, &mut d.reminders, &mut d.verse] {
             (i.scale, i.opacity, i.fill, i.blur) = (i.scale.clamp(30, 400), i.opacity.min(100), i.fill.min(100), i.blur.min(100));
@@ -577,6 +628,20 @@ fn line(text: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn each_screen_has_its_batteries_where_they_were_dragged() {
+        let mut b = Settings::defaults().battery;
+        (b.anchor, b.offset_x, b.offset_y) = ("tray".into(), -11, 2);
+        b.shift("B", 40);
+        let at = |b: &Battery, s| { let s = b.seat(s); (s.anchor, s.offset_x, s.offset_y) };
+        assert_eq!(at(&b, "A"), ("tray".into(), -11, 2));
+        assert_eq!(at(&b, "B"), ("tray".into(), 40, 2));
+        // What was saved before there were seats is read as it is.
+        let mut old = serde_json::to_value(&b).unwrap();
+        old.as_object_mut().unwrap().remove("seats");
+        assert_eq!(at(&serde_json::from_value(old).unwrap(), "B"), ("tray".into(), -11, 2));
+    }
 
     #[test]
     fn defaults_are_whole() {

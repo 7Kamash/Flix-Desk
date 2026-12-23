@@ -21,7 +21,9 @@
   },
   "logo": {
     "start": "",
-    "search": ""
+    "search": "",
+    "center": false,
+    "tidy": false
   },
   "start": {
     "on": true,
@@ -526,6 +528,7 @@
     "refreshSeconds": 60,
     "alerts": true,
     "alertLevel": 20,
+    "showLaptop": true,
     "showMouse": true,
     "showKeyboard": true,
     "showHeadset": true,
@@ -533,12 +536,14 @@
     "showOther": true,
     "icons": true,
     "percent": true,
+    "look": "pill",
     "bar": true,
-    "glow": true,
+    "glow": false,
     "scale": 100,
     "spacing": 16,
-    "font": "Tahoma",
+    "font": "Segoe UI Semibold",
     "color": "#39E039",
+    "laptopColor": "",
     "mouseColor": "",
     "keyboardColor": "",
     "headsetColor": "",

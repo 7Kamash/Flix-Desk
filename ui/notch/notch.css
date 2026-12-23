@@ -37,19 +37,15 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round
 .tell .tip, .line .tip { grid-template-columns: auto minmax(0, 1fr) auto; gap: 1.3rem; } .tell .mid { flex-direction: column; align-items: stretch; line-height: 1.25; }
 .line .mid { justify-content: center; } .sung { overflow: hidden; text-overflow: ellipsis; animation: come .24s; --from: 0; } .tell .mid b, .tell .mid small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center; } .tell .mid small { color: var(--soft); font-size: 1.15rem; }
 .tell .art { width: 3.2rem; height: 3.2rem; border-radius: .9rem; } .tip .lead > svg { color: var(--a2); }
-.waves { display: flex; align-items: center; gap: .25rem; height: 1.6rem; } .waves i { width: .3rem; height: 100%; border-radius: .2rem; background: linear-gradient(var(--a2), var(--a)); transform: scaleY(.25); animation: wave .9s ease-in-out infinite alternate; }
-.waves i:nth-child(2) { animation-duration: .62s; } .waves i:nth-child(3) { animation-duration: .78s; } .waves i:nth-child(4) { animation-duration: .55s; } .still .waves i { animation-play-state: paused; }
-@keyframes wave { to { transform: scaleY(1); } }
+.waves { display: flex; align-items: center; gap: .25rem; height: 1.6rem; } .waves i { width: .3rem; height: 100%; border-radius: .2rem; background: linear-gradient(var(--a2), var(--a)); transform: scaleY(.25); will-change: transform; }
 
 /* The eyes: they follow the pointer, blink, are glad with music and get
    tired at night. */
 .eyes { display: inline-flex; gap: .55rem; align-items: center; height: 1.8rem; transform: translate(calc(var(--gx, 0) * .35rem), calc(var(--gy, 0) * .25rem)); transition: transform .16s ease-out; }
-.eyes i { width: .8rem; height: 1.3rem; border-radius: .5rem; background: var(--fg); transition: height .18s, border-radius .18s, transform .18s; animation: blink 5.200s infinite; }
-@keyframes blink { 0%, 93%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.08); } }
-.glad .eyes i { height: .8rem; width: 1rem; border-radius: 1rem 1rem 0 0; background: transparent; border: .28rem solid var(--fg); border-bottom: 0; animation: bob .5s ease-in-out infinite alternate; } .glad .eyes i + i { animation-delay: .08s; }
-@keyframes bob { to { transform: translateY(-.15rem); } }
-.tired .eyes i { height: .5rem; border-radius: 0 0 .5rem .5rem; animation-duration: 8s; }
-.wide .eyes i { height: 1.500rem; width: .95rem; animation: none; }
+.eyes i { width: .8rem; height: 1.3rem; border-radius: .5rem; background: var(--fg); transition: height .18s, border-radius .18s; }
+.glad .eyes i { height: .8rem; width: 1rem; border-radius: 1rem 1rem 0 0; background: transparent; border: .28rem solid var(--fg); border-bottom: 0; will-change: transform; }
+.tired .eyes i { height: .5rem; border-radius: 0 0 .5rem .5rem; }
+.wide .eyes i { height: 1.500rem; width: .95rem; }
 .no-eyes .eyes { display: none; }
 
 /* Open */

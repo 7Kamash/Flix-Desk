@@ -1,14 +1,15 @@
 //! Where Flix Desk keeps its files, starting with Windows, and one Flix Desk at
 //! a time. Putting it on the computer is the installer's work.
 use crate::process::wide;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 use windows_sys::Win32::Foundation::{CloseHandle, GetLastError, ERROR_ALREADY_EXISTS, ERROR_SUCCESS, HANDLE, WAIT_OBJECT_0};
 use windows_sys::Win32::System::Registry::*;
 use windows_sys::Win32::System::Threading::{CreateEventW, CreateMutexW, OpenEventW, SetEvent, WaitForMultipleObjects, EVENT_MODIFY_STATE, INFINITE};
+use windows_sys::Win32::UI::WindowsAndMessaging::{FindWindowW, SendNotifyMessageW, HWND_BROADCAST, WM_SETTINGCHANGE};
 
 const RUN: &str = "Software\\Microsoft\\Windows\\CurrentVersion\\Run";
-const NAME: &str = "GlassBar";
+pub const NAME: &str = "GlassBar";
 
 /// A build that is tried out next to the installed programs: GLASSBAR_DIR
 /// names its folder.
@@ -99,7 +100,43 @@ pub fn set_autostart(on: bool) -> Result<(), String> {
             RegDeleteKeyValueW(HKEY_CURRENT_USER, wide(RUN).as_ptr(), wide(NAME).as_ptr())
         }
     };
+    crate::early::keep();
     if code == ERROR_SUCCESS || !on && !autostart() { Ok(()) } else { Err(format!("registry error {code}")) }
+}
+
+/// At sign-in Flix Desk can be there before the taskbar is.
+pub fn await_taskbar() {
+    for _ in 0..600 {
+        if unsafe { !FindWindowW(wide("Shell_TrayWnd").as_ptr(), std::ptr::null()).is_null() } {
+            return;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(50));
+    }
+}
+
+/// Has Windows put Start in the corner while the programs are in the middle by
+/// themselves. How it was before is kept in `dir` and comes back after.
+pub fn corner(dir: &Path, on: bool) {
+    let (key, name) = (wide("Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced"), wide("TaskbarAl"));
+    let set = |value: Option<u32>| unsafe {
+        match value {
+            Some(v) => RegSetKeyValueW(HKEY_CURRENT_USER, key.as_ptr(), name.as_ptr(), REG_DWORD, (&raw const v).cast(), 4),
+            None => RegDeleteKeyValueW(HKEY_CURRENT_USER, key.as_ptr(), name.as_ptr()),
+        };
+        SendNotifyMessageW(HWND_BROADCAST, WM_SETTINGCHANGE, 0, wide("TraySettings").as_ptr() as isize);
+    };
+    let before = dir.join("taskbar-align.txt");
+    if on {
+        let (mut now, mut size) = (0u32, 4u32);
+        let there = unsafe { RegGetValueW(HKEY_CURRENT_USER, key.as_ptr(), name.as_ptr(), RRF_RT_REG_DWORD, std::ptr::null_mut(), (&raw mut now).cast(), &mut size) } == ERROR_SUCCESS;
+        if there && now == 0 || !before.exists() && std::fs::write(&before, if there { now.to_string() } else { String::new() }).is_err() {
+            return;
+        }
+        set(Some(0));
+    } else if let Ok(value) = std::fs::read_to_string(&before) {
+        set(value.parse().ok());
+        let _ = std::fs::remove_file(before);
+    }
 }
 
 /// The installer leaves it next to FlixDesk.exe.

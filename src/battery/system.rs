@@ -8,6 +8,7 @@ use std::collections::HashMap;
 use windows_sys::core::GUID;
 use windows_sys::Win32::Devices::DeviceAndDriverInstallation::*;
 use windows_sys::Win32::Foundation::DEVPROPKEY;
+use windows_sys::Win32::System::Power::{GetSystemPowerStatus, SYSTEM_POWER_STATUS};
 use windows_sys::Win32::UI::Input::XboxController::*;
 
 const BATTERY: DEVPROPKEY = DEVPROPKEY { fmtid: GUID::from_u128(0x104ea319_6ee2_4701_bd47_8ddbf425bbe5), pid: 2 };
@@ -104,6 +105,17 @@ fn xbox() -> Vec<Reading> {
     out
 }
 
+/// The battery of a laptop, and whether it is plugged in.
+pub fn laptop() -> Option<(u8, bool)> {
+    let mut p: SYSTEM_POWER_STATUS = unsafe { std::mem::zeroed() };
+    (unsafe { GetSystemPowerStatus(&mut p) } != 0).then_some(p).and_then(|p| level(&p))
+}
+
+fn level(p: &SYSTEM_POWER_STATUS) -> Option<(u8, bool)> {
+    // 128 is no battery, 255 is not known.
+    (p.BatteryFlag & 128 == 0 && p.BatteryLifePercent <= 100).then_some((p.BatteryLifePercent, p.ACLineStatus == 1))
+}
+
 pub fn read() -> Vec<Reading> {
     let mut out = bluetooth();
     // Over Bluetooth a controller tells its level exactly.
@@ -114,6 +126,14 @@ pub fn read() -> Vec<Reading> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_laptops_battery() {
+        let of = |line, flag, percent| super::level(&super::SYSTEM_POWER_STATUS { ACLineStatus: line, BatteryFlag: flag, BatteryLifePercent: percent, ..unsafe { std::mem::zeroed() } });
+        assert_eq!((of(0, 1, 77), of(1, 8, 42), of(1, 9, 100)), (Some((77, false)), Some((42, true)), Some((100, true))));
+        // A computer without one, and one that doesn't know.
+        assert_eq!((of(1, 128, 255), of(255, 255, 255), of(0, 0, 255)), (None, None, None));
+    }
+
     #[test]
     fn addresses() {
         assert_eq!(super::address("BTHENUM\\DEV_0C8CDC112233\\7&1&0&BLUETOOTHDEVICE").as_deref(), Some("0c8cdc112233"));

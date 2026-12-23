@@ -16,6 +16,7 @@ const T = {
     'reset': 'رجّع الشكل الأصلي', 'reset.done': 'رجع مثل ما كان', retry: 'جرّب مرة ثانية',
     'taskbar.lead': 'الحجم والشفافية والألوان. التغيير بيبين على الشريط فورًا.',
     accent: 'لون البرنامج', 'accent.note': 'لون الأزرار والإضاءة بهالنافذة', 'c.orange': 'برتقالي', 'c.blue': 'أزرق', 'c.yellow': 'أصفر', 'c.green': 'أخضر', 'c.purple': 'بنفسجي',
+    place: 'ترتيب الشريط', middle: 'البرامج بالنص', 'middle.note': 'زر ويندوز والبحث بيضلّوا بالزاوية', tidy: 'الساعة والأيقونات بسطر واحد', 'tidy.note': 'التاريخ جنب الساعة، ونفس المسافة بين كل الأيقونات',
     logo: 'لون زر ابدأ والبحث', logoStart: 'شعار ويندوز', 'logoStart.note': 'زر ابدأ على شريط المهام', logoSearch: 'عدسة البحث', 'logoSearch.note': 'الأيقونة اللي جنب زر ابدأ', 'logo.same': 'مثل ويندوز',
     'size.note': 'ارتفاع الشريط وحجم الأيقونات', height: 'ارتفاع الشريط', icon: 'حجم الأيقونة', button: 'عرض الزر',
     small: 'الأيقونات الصغيرة', 'small.note': 'بتنعمل بس إذا ويندوز صغّر الأيقونات', iconSmall: 'حجم الأيقونة الصغيرة', buttonSmall: 'عرض الزر الصغير',
@@ -47,15 +48,15 @@ const T = {
     remove: 'إزالة Flix Desk', 'remove.note': 'بيفتح برنامج الإزالة، وهناك بتقرر', 'remove.do': 'افتحه',
     battery: 'البطاريات', 'battery.lead': 'بطاريات أجهزتك اللاسلكية على شريط المهام. فيك تسحبها بالماوس يمين ويسار.',
     'st.noDevice': 'ما لقى ولا جهاز موصول', 'st.battery.conflict': 'في برنامج بطاريات ثاني شغال. سكّره عشان تبين هون',
-    'd.mouse': 'الماوس', 'd.keyboard': 'الكيبورد', 'd.headset': 'السماعة', 'd.controller': 'يد اللعب', 'd.other': 'أجهزة تانية', charging: 'عم يشحن', away: 'مو موصول',
+    'd.laptop': 'اللابتوب', 'laptop.none': 'هالكمبيوتر بلا بطارية', 'd.mouse': 'الماوس', 'd.keyboard': 'الكيبورد', 'd.headset': 'السماعة', 'd.controller': 'يد اللعب', 'd.other': 'أجهزة تانية', charging: 'عم يشحن', away: 'مو موصول',
     'icue.on': 'موصول. بطاريات أجهزة Corsair جاية من iCUE', 'icue.refused': 'iCUE ما سمح لنا نقرأ. افتح إعدادات iCUE وشغّل خيار SDK', 'icue.missing': 'حتى نقرأ بطاريات Corsair من iCUE، لازم ملف صغير من صفحة Corsair الرسمية (340 كيلوبايت). تنزيله يعني إنك موافق على رخصة Corsair',
     'icue.get': 'نزّله', 'icue.page': 'صفحته ورخصته', 'icue.wait': 'عم ينزل…', 'icue.done': 'نزل الملف. ثواني وبتبين أجهزة Corsair',
     'g.look': 'الشكل', 'g.place': 'المكان', 'g.alerts': 'التنبيه والتحديث',
-    icons: 'الأيقونات', percent: 'النسبة', bar: 'شريط التقدم', glow: 'توهج الأيقونات', scale: 'الحجم', 'scale.note': 'بالمية من الحجم العادي', spacing: 'المسافة بين الأجهزة',
-    color: 'اللون الأساسي', mouseColor: 'لون الماوس', keyboardColor: 'لون الكيبورد', headsetColor: 'لون السماعة', controllerColor: 'لون يد اللعب', otherColor: 'لون الأجهزة التانية', same: 'مثل الأساسي', 'same.note': 'نفس اللون الأساسي',
+    icons: 'الأيقونات', percent: 'النسبة', look: 'الشكل', 'look.note': 'كيف بتنرسم كل بطارية', 'lk.pill': 'بطارية', 'lk.inside': 'الرقم جوّا', 'lk.line': 'خط', bar: 'رسمة البطارية', glow: 'توهج الأيقونات', scale: 'الحجم', 'scale.note': 'بالمية من الحجم العادي', spacing: 'المسافة بين الأجهزة',
+    color: 'اللون الأساسي', laptopColor: 'لون اللابتوب', mouseColor: 'لون الماوس', keyboardColor: 'لون الكيبورد', headsetColor: 'لون السماعة', controllerColor: 'لون يد اللعب', otherColor: 'لون الأجهزة التانية', same: 'مثل الأساسي', 'same.note': 'نفس اللون الأساسي',
     low: 'لما تصير البطارية منخفضة', 'low.note': 'تحت هالنسبة بيتغير اللون', textColor: 'لون النسبة', font: 'الخط',
-    monitors: 'على أي شاشة', 'mo.primary': 'الرئيسية', 'mo.all': 'كل الشاشات', 'mo.selected': 'أنا بختار', screen: 'شاشة', main: 'الرئيسية',
-    anchor: 'وين على الشريط', 'a.tray': 'جنب الساعة', 'a.center': 'بالنص', 'a.left': 'على اليسار', offsetX: 'لليمين أو اليسار', offsetY: 'لفوق أو تحت',
+    monitors: 'على أي شاشة', 'mo.primary': 'الشاشة الرئيسية', 'mo.all': 'كل الشاشات', 'mo.selected': 'أنا بختار', screen: 'شاشة',
+    seat: 'رتّبها على أي شاشة', 'seat.note': 'كل شاشة إلها مكانها، والثانية بتضل مطرحها', anchor: 'وين على الشريط', 'a.tray': 'جنب الساعة', 'a.center': 'بالنص', 'a.left': 'على اليسار', offsetX: 'لليمين أو اليسار', offsetY: 'لفوق أو تحت',
     alerts: 'نبّهني لما تنخفض', alertLevel: 'التنبيه عند', refresh: 'يقرأ البطاريات كل', 'refresh.now': 'اقرأها هلأ', sec: n => n + ' ثانية', min: n => n === 1 ? 'دقيقة' : n === 2 ? 'دقيقتين' : n + ' دقايق', sure: 'متأكد؟ اضغط مرة ثانية', error: 'ما زبط: ',
   },
   en: {
@@ -70,6 +71,7 @@ const T = {
     'reset': 'Back to the original look', 'reset.done': 'Back to how it was', retry: 'Try again',
     'taskbar.lead': 'Size, transparency and colors. Changes show on the taskbar right away.',
     accent: 'Color of the program', 'accent.note': 'The color of the buttons and the light in this window', 'c.orange': 'Orange', 'c.blue': 'Blue', 'c.yellow': 'Yellow', 'c.green': 'Green', 'c.purple': 'Purple',
+    place: 'Arrangement', middle: 'Programs in the middle', 'middle.note': 'The Start button and Search stay in the corner', tidy: 'Clock and icons in one line', 'tidy.note': 'The date next to the time, and the same space between all icons',
     logo: 'Color of the Start button and Search', logoStart: 'Windows logo', 'logoStart.note': 'The Start button on the taskbar', logoSearch: 'Magnifying glass', 'logoSearch.note': 'The search button next to Start', 'logo.same': 'As Windows has it',
     'size.note': 'The height of the bar and the size of its icons', height: 'Bar height', icon: 'Icon size', button: 'Button width',
     small: 'Small icons', 'small.note': 'Used only when Windows makes the icons smaller', iconSmall: 'Small icon size', buttonSmall: 'Small button width',
@@ -101,15 +103,15 @@ const T = {
     remove: 'Remove Flix Desk', 'remove.note': 'Opens the uninstaller, where you decide', 'remove.do': 'Open it',
     battery: 'Batteries', 'battery.lead': 'The batteries of your wireless devices on the taskbar. Drag them left or right with the mouse.',
     'st.noDevice': 'No connected device found', 'st.battery.conflict': 'Another battery program is running. Close it to see them here',
-    'd.mouse': 'Mouse', 'd.keyboard': 'Keyboard', 'd.headset': 'Headset', 'd.controller': 'Controller', 'd.other': 'Other devices', charging: 'Charging', away: 'Not connected',
+    'd.laptop': 'Laptop', 'laptop.none': 'This computer has no battery', 'd.mouse': 'Mouse', 'd.keyboard': 'Keyboard', 'd.headset': 'Headset', 'd.controller': 'Controller', 'd.other': 'Other devices', charging: 'Charging', away: 'Not connected',
     'icue.on': 'Connected. The batteries of Corsair devices come from iCUE', 'icue.refused': "iCUE doesn't let us read. Open iCUE's settings and turn on the SDK", 'icue.missing': "To read Corsair batteries from iCUE, a small file from Corsair's official page is needed (340 KB). Downloading it means you accept Corsair's licence",
     'icue.get': 'Download', 'icue.page': 'Page and licence', 'icue.wait': 'Downloading…', 'icue.done': 'Downloaded. Your Corsair devices show up in a few seconds',
     'g.look': 'Look', 'g.place': 'Place', 'g.alerts': 'Alerts and updates',
-    icons: 'Icons', percent: 'Percentage', bar: 'Progress bar', glow: 'Icon glow', scale: 'Size', 'scale.note': 'Percent of the normal size', spacing: 'Space between devices',
-    color: 'Main color', mouseColor: 'Mouse color', keyboardColor: 'Keyboard color', headsetColor: 'Headset color', controllerColor: 'Controller color', otherColor: 'Color of other devices', same: 'Use main color', 'same.note': 'Same as the main color',
+    icons: 'Icons', percent: 'Percentage', look: 'Look', 'look.note': 'How each battery is drawn', 'lk.pill': 'Battery', 'lk.inside': 'Number inside', 'lk.line': 'Line', bar: 'Drawing of the battery', glow: 'Icon glow', scale: 'Size', 'scale.note': 'Percent of the normal size', spacing: 'Space between devices',
+    color: 'Main color', laptopColor: 'Laptop color', mouseColor: 'Mouse color', keyboardColor: 'Keyboard color', headsetColor: 'Headset color', controllerColor: 'Controller color', otherColor: 'Color of other devices', same: 'Use main color', 'same.note': 'Same as the main color',
     low: 'When a battery is low', 'low.note': 'The color changes below this percentage', textColor: 'Percentage color', font: 'Font',
-    monitors: 'On which screen', 'mo.primary': 'Main', 'mo.all': 'All screens', 'mo.selected': 'I choose', screen: 'Screen', main: 'main',
-    anchor: 'Where on the taskbar', 'a.tray': 'By the clock', 'a.center': 'Center', 'a.left': 'Left', offsetX: 'Move left or right', offsetY: 'Move up or down',
+    monitors: 'On which screen', 'mo.primary': 'Main screen', 'mo.all': 'All screens', 'mo.selected': 'I choose', screen: 'Screen',
+    seat: 'Arrange them on which screen', 'seat.note': 'Each screen has its own place, and the others stay as they are', anchor: 'Where on the taskbar', 'a.tray': 'By the clock', 'a.center': 'Center', 'a.left': 'Left', offsetX: 'Move left or right', offsetY: 'Move up or down',
     alerts: 'Tell me when one is low', alertLevel: 'Tell me at', refresh: 'Read the batteries every', 'refresh.now': 'Read now', sec: n => n + ' seconds', min: n => n === 1 ? 'minute' : n + ' minutes', sure: 'Sure? Press again', error: "Didn't work: ",
   },
 };
@@ -125,6 +127,7 @@ const ICON = {
   explorer: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2.500h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
   program: '<circle cx="12" cy="12" r="3.200"/><path d="M12 3v2.600M12 18.400V21M3 12h2.600M18.400 12H21M5.600 5.600l1.900 1.900M16.500 16.500l1.900 1.900M18.400 5.600l-1.900 1.900M7.500 16.500l-1.900 1.900"/><circle cx="12" cy="12" r="6.400"/>',
   battery: '<rect x="2.500" y="7.500" width="16.500" height="9" rx="2.500"/><path d="M21.500 10.800v2.400M6 10.500v3M9.200 10.500v3M12.400 10.500v3"/>',
+  laptop: '<rect x="4.500" y="5" width="15" height="10.500" rx="2"/><path d="M2.500 19h19"/>',
   mouse: '<rect x="6.500" y="3" width="11" height="18" rx="5.500"/><path d="M6.500 10h11M12 3v7"/>',
   keyboard: '<rect x="2.500" y="6.500" width="19" height="11" rx="2.500"/><path d="M6 10h.01M9 10h.01M12 10h.01M15 10h.01M18 10h.01M8 14h8"/>',
   headset: '<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="13.500" width="4.500" height="6.500" rx="1.800"/><rect x="16.500" y="13.500" width="4.500" height="6.500" rx="1.800"/>',
@@ -153,13 +156,15 @@ const THEMES = {
 const LAYOUTS = ['', 'default', 'forceNewLayout', 'newLayoutSideBySide', 'disableNewLayoutKeepPhoneLink', 'legacyClassicLayout'];
 const PAGES = ['home', 'taskbar', 'start', 'notify', 'settingsApp', 'explorer', 'battery', 'desk', 'dock', 'control', 'notch', 'program', 'about'];
 const ACCENTS = ['orange', 'blue', 'yellow', 'green', 'purple'];
-const DEVICES = ['mouse', 'keyboard', 'headset', 'controller', 'other'];
-const FONTS = ['Tahoma', 'Segoe UI Semibold', 'Segoe UI', 'Segoe UI Variable Display', 'Arial', 'Consolas'];
+const DEVICES = ['mouse', 'keyboard', 'headset', 'controller', 'laptop', 'other'];
+const FONTS = ['Segoe UI Semibold', 'Segoe UI', 'Tahoma', 'Segoe UI Variable Display', 'Arial', 'Consolas'];
 /// The parts that switch on and off, the page of each, and whose state it shows.
 const PARTS = [['size', 'taskbar', 'taskbar', 'taskbar'], ['glass', 'taskbar', 'glass', 'taskbar'], ['start', 'start', 'start', 'start'],
   ['notify', 'notify', 'notify', 'notify'], ['settingsApp', 'settingsApp', 'settingsApp', 'settingsApp'], ['explorer', 'explorer', 'explorer', 'explorer'],
   ['battery', 'battery', 'battery', 'battery'], ['desk', 'desk', 'desk', 'desk'], ['dock', 'dock', 'dock', 'dock'], ['control', 'control', 'control', 'control'], ['notch', 'notch', 'notch', 'notch']];
 
+/// The screen whose batteries are arranged.
+let seatOf = '';
 let S, D, autostart, installed, screens = [], states = {}, page = 'home', timer;
 const t = (k, ...a) => { const v = T[S?.lang === 'en' ? 'en' : 'ar'][k]; return typeof v === 'function' ? v(...a) : v ?? k; };
 
@@ -233,6 +238,10 @@ function master(ico, key, state, title, note, onset) {
 const group = k => h('h4', { className: 'group', textContent: t(k) });
 const rows = (key, ...kids) => h('div', { className: 'rows', 'data-rows': key }, ...kids);
 const copy = v => structuredClone(v);
+/// Each page offers them so: the main screen, whichever that is, and the others.
+const SCREENS = () => [['primary', t('mo.primary')], ...screens.filter(s => !s.primary).map(s => [s.name, named(s)])];
+/// A screen's name on the pages: the main one, or its number.
+const named = s => s.primary ? t('mo.primary') : `${t('screen')} ${screens.indexOf(s) + 1}`;
 
 const build = {
   desk: deskPage,
@@ -252,6 +261,11 @@ const build = {
       $('.label', el).append(state);
       return el;
     };
+    const place = (k, name) => {
+      const el = row(t(name), t(name + '.note'), toggle(() => S.logo[k], v => S.logo[k] = v, t(name)));
+      $('.label', el).append(h('span', { className: 'state', hidden: true, 'data-logo': k }));
+      return el;
+    };
     return [
       head('taskbar', () => { S.taskbar = copy(D.taskbar); S.glass = copy(D.glass); S.logo = copy(D.logo); }),
       master('size', 'taskbar', 'taskbar', t('size'), t('size.note')),
@@ -262,6 +276,8 @@ const build = {
         row(t('tint'), t('tint.note'), number(0, 100, alpha, v => g.tint = g.tint.slice(0, 7) + hex2(v * 2.55), t('tint')), color(() => g.tint.slice(0, 7), v => g.tint = v + g.tint.slice(7), t('tint'))),
         row(t('line'), t('line.note'), toggle(() => g.line, v => g.line = v, t('line'))),
         row(t('taskView'), t('taskView.note'), toggle(() => g.taskViewNormal, v => g.taskViewNormal = v, t('taskView')))),
+      group('place'),
+      rows('', place('center', 'middle'), place('tidy', 'tidy')),
       group('logo'),
       rows('', logo('start', '#4cc2ff'), logo('search', '#0078d4')),
       group('small'), h('p', { className: 'foot-note', textContent: t('small.note') }),
@@ -305,9 +321,23 @@ const build = {
         h('div', { className: 'label' }, h('b', { textContent: t('d.' + k) }), h('span', { className: 'level' }), h('small', { className: 'model', dir: 'ltr' })),
         toggle(() => b[key], v => b[key] = v, t('d.' + k)), h('div', { className: 'charge' }, h('i')));
     };
-    const picks = screens.map((s, i) => row(`${t('screen')} ${i + 1}`, `\u200e${s.width} × ${s.height}\u200e` + (s.primary ? ' · ' + t('main') : ''),
-      toggle(() => b.selected.includes(s.name), v => b.selected = v ? [...b.selected, s.name] : b.selected.filter(n => n !== s.name), t('screen') + ' ' + (i + 1))));
+    const picks = screens.map(s => row(named(s), `\u200e${s.width} × ${s.height}\u200e`,
+      toggle(() => b.selected.includes(s.name), v => { b.selected = v ? [...b.selected, s.name] : b.selected.filter(n => n !== s.name); seats(); }, named(s))));
     const pick = h('div', { className: 'rows', hidden: b.monitors !== 'selected' }, ...picks);
+    // Where they are, on one screen at a time.
+    const place = h('div', { className: 'rows' });
+    const seats = () => {
+      const shown = screens.filter(s => b.monitors === 'all' || (b.monitors === 'selected' ? b.selected.includes(s.name) : s.primary));
+      const on = shown.find(s => s.name === seatOf) ?? shown[0] ?? screens[0];
+      const seat = () => b.seats?.[on?.name] ?? { anchor: b.anchor, offsetX: b.offsetX, offsetY: b.offsetY };
+      const sit = patch => (b.seats ??= {})[on.name] = { ...seat(), ...patch };
+      const move = (k, least, most) => row(t(k), '', number(least, most, () => seat()[k], v => sit({ [k]: v }), t(k)));
+      place.replaceChildren(...[
+        shown.length > 1 ? row(t('seat'), t('seat.note'), h('div', { className: 'seg' }, ...shown.map(s => h('button', { textContent: named(s), className: s === on ? 'on' : '', ariaPressed: s === on, onclick: () => { seatOf = s.name; seats(); } })))) : null,
+        row(t('anchor'), '', h('div', { dir: 'ltr' }, seg(['left', 'center', 'tray'].map(a => [a, t('a.' + a)]), () => seat().anchor, v => sit({ anchor: v })))),
+        move('offsetX', -2500, 2500), move('offsetY', -20, 20)].filter(Boolean));
+    };
+    seats();
     const times = [15, 30, 60, 120, 300, 600];
     /// Corsair's program: only while it runs.
     const get = h('button', { className: 'ghost', textContent: t('icue.get'), onclick: async () => {
@@ -320,19 +350,16 @@ const build = {
     return [
       head('battery', () => S.battery = copy(D.battery)),
       master('battery', 'battery', 'battery', t('battery')),
-      h('div', { className: 'cells' }, ...DEVICES.slice(0, 3).map(cell)),
-      h('div', { className: 'cells two' }, ...DEVICES.slice(3).map(cell)),
+      h('div', { className: 'cells' }, ...DEVICES.map(cell)),
       rows('battery', icue),
       group('g.look'),
-      rows('battery', ...['icons', 'percent', 'bar', 'glow'].map(flip), num('scale', 70, 170, t('scale.note')), num('spacing', 4, 40),
-        tone('color'), own('mouseColor'), own('keyboardColor'), own('headsetColor'), own('controllerColor'), own('otherColor'), tone('textColor'),
+      rows('battery', row(t('look'), t('look.note'), seg(['pill', 'inside', 'line'].map(k => [k, t('lk.' + k)]), () => b.look, v => b.look = v)), ...['icons', 'percent', 'bar', 'glow'].map(flip), num('scale', 70, 170, t('scale.note')), num('spacing', 4, 40),
+        tone('color'), own('laptopColor'), own('mouseColor'), own('keyboardColor'), own('headsetColor'), own('controllerColor'), own('otherColor'), tone('textColor'),
         row(t('low'), t('low.note'), number(0, 50, () => b.lowLevel, v => b.lowLevel = v, t('low')), color(() => b.lowColor, v => b.lowColor = v, t('low'))),
         row(t('font'), '', select([...new Set([b.font, ...FONTS])].map(f => [f, f]), () => b.font, v => b.font = v, t('font')))),
       group('g.place'),
       rows('battery',
-        row(t('monitors'), '', seg(['primary', 'all', 'selected'].map(m => [m, t('mo.' + m)]), () => b.monitors, v => { b.monitors = v; pick.hidden = v !== 'selected'; })), pick,
-        row(t('anchor'), '', h('div', { dir: 'ltr' }, seg(['left', 'center', 'tray'].map(a => [a, t('a.' + a)]), () => b.anchor, v => b.anchor = v))),
-        num('offsetX', -2500, 2500), num('offsetY', -20, 20)),
+        row(t('monitors'), '', seg(['primary', 'all', 'selected'].map(m => [m, t('mo.' + m)]), () => b.monitors, v => { b.monitors = v; pick.hidden = v !== 'selected'; seats(); })), pick, place),
       group('g.alerts'),
       rows('battery', flip('alerts'), num('alertLevel', 5, 50),
         row(t('refresh'), '', h('button', { className: 'ghost', textContent: t('refresh.now'), onclick: () => invoke('refresh_batteries') }),
@@ -450,7 +477,7 @@ function live() {
     el.textContent = text + (el.dataset.note && s === 'on' ? ' · ' + el.dataset.note : '');
     el.title = el.textContent;
   });
-  // The colors have no switch of their own: only trouble is told.
+  // These have no line of their own for how they do: only trouble is told.
   document.querySelectorAll('[data-logo]').forEach(el => {
     const bad = S.logo[el.dataset.logo] && ['failed', 'conflict', 'paused'].includes(states.logo);
     el.hidden = !bad;
@@ -472,7 +499,7 @@ function batteries() {
     const mine = all.filter(d => d.kind === el.dataset.device), d = mine[0];
     el.classList.toggle('enabled', !!d);
     el.classList.toggle('low', mine.some(d => d.percent <= S.battery.lowLevel));
-    $('.level', el).textContent = mine.map(d => '\u200e' + d.percent + '%\u200e' + (d.charging ? ' · ' + t('charging') : '')).join(S.lang === 'en' ? ', ' : '، ') || t('away');
+    $('.level', el).textContent = mine.map(d => '\u200e' + d.percent + '%\u200e' + (d.charging ? ' · ' + t('charging') : '')).join(S.lang === 'en' ? ', ' : '، ') || t(el.dataset.device === 'laptop' ? 'laptop.none' : 'away');
     $('.model', el).textContent = $('.model', el).title = mine.map(d => d.name).filter(Boolean).join(' · ');
     $('.charge i', el).style.width = (d?.percent ?? 0) + '%';
   });
@@ -564,5 +591,7 @@ window.__TAURI__.webview.getCurrentWebview().onDragDropEvent(({ payload: p }) =>
 window.__TAURI__.event.listen('page', e => go(e.payload));
 updateListen();
 
-for (const e of ['focus', 'blur']) addEventListener(e, () => document.body.classList.toggle('away', !document.hasFocus()));
+// The light around the picture, while someone looks. Not as an endless
+// animation: that is drawn as often as the screen shows a picture.
+setInterval(() => { if (page === 'home' && document.hasFocus()) $('.beam span').style.offsetDistance = performance.now() / 140 % 100 + '%'; }, 1000 / 20);
 load().then(async () => { states = await invoke('status'); render(); go(location.hash.slice(1)); setInterval(poll, 1000); news(); }).catch(fail);

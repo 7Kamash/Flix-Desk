@@ -1,6 +1,8 @@
 // The glass clock. Its numbers are cut from the wallpaper itself, as tall as
 // the sky behind them: they reach down to the mountains, the trees or the
-// roofs, and stand behind them. Drawn once a minute, so it costs nothing at rest.
+// roofs, and stand behind them. In the wavy look each number has a height of
+// its own and ends above the land, so that nothing of it is hidden. Drawn once
+// a minute, so it costs nothing at rest.
 (() => {
   const clamp = (v, a, b) => v < a ? a : v > b ? b : v, PI = Math.PI;
   const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -46,23 +48,24 @@
     if (g <= to) return Math.abs(Math.sqrt((x - a) ** 2 + (y - b) ** 2) - r);
     return Math.min(Math.hypot(x - a - r * Math.cos(from), y - b - r * Math.sin(from)), Math.hypot(x - a - r * Math.cos(to), y - b - r * Math.sin(to)));
   }
-  /// How far each pixel is from the edge of the numbers: less than nothing is inside.
-  function field(text, unit, h, pad, W, H) {
+  /// How far each pixel is from the edge of the numbers: less than nothing is
+  /// inside. each: how tall every one of them is, if they are not all `h`.
+  function field(text, unit, h, each, pad, W, H) {
     // Large numbers are measured at every other pixel, what is between follows from that.
     if (unit > 70) {
-      const w = (W >> 1) + 2, half = field.at(text, unit / 2, h / 2, pad / 2, w, (H >> 1) + 2), all = new Float32Array(W * H);
+      const w = (W >> 1) + 2, half = field.at(text, unit / 2, h / 2, each?.map(v => v / 2), pad / 2, w, (H >> 1) + 2), all = new Float32Array(W * H);
       for (let y = 0; y < H; y++) {
         const v = Math.max(0, y / 2 - .25), q = v | 0, fy = v - q;
         for (let x = 0; x < W; x++) { const u = Math.max(0, x / 2 - .25), p = u | 0, fx = u - p, i = q * w + p; all[y * W + x] = 2 * ((half[i] * (1 - fx) + half[i + 1] * fx) * (1 - fy) + (half[i + w] * (1 - fx) + half[i + w + 1] * fx) * fy); }
       }
       return all;
     }
-    return field.at(text, unit, h, pad, W, H);
+    return field.at(text, unit, h, each, pad, W, H);
   }
-  field.at = (text, unit, h, pad, W, H) => {
-    const out = new Float32Array(W * H).fill(unit), reach = pad / unit, tall = h / unit;
-    for (const { c, x, w } of row(text).list) {
-      const parts = c === ':' ? [[[S / 2, Math.min(tall * .5, 1.45), S / 2, Math.min(tall * .5, 1.45) + .001]]] : strokes(+c, tall);
+  field.at = (text, unit, h, each, pad, W, H) => {
+    const out = new Float32Array(W * H).fill(unit), reach = pad / unit;
+    for (const [n, { c, x, w }] of row(text).list.entries()) {
+      const tall = (each ? each[n] : h) / unit, parts = c === ':' ? [[[S / 2, Math.min(tall * .5, 1.45), S / 2, Math.min(tall * .5, 1.45) + .001]]] : strokes(+c, tall);
       const x0 = Math.max(0, Math.floor((x - reach) * unit + pad)), x1 = Math.min(W, Math.ceil((x + w + reach) * unit + pad));
       for (let py = 0; py < H; py++) for (let px = x0; px < x1; px++) {
         const u = (px + .5 - pad) / unit - x, v = (py + .5 - pad) / unit; let d = 9;
@@ -70,7 +73,7 @@
           let e = 9;
           for (const p of part) e = Math.min(e, far(p, u, v));
           // Where two strokes meet they flow into each other.
-          const k = .07, m = Math.max(0, k - Math.abs(d - e)) / k;
+          const k = .15, m = Math.max(0, k - Math.abs(d - e)) / k;
           d = Math.min(d, e) - (parts.length > 1 ? m * m * k / 4 : 0);
         }
         const i = py * W + px, s = (d - S / 2) * unit;
@@ -255,33 +258,40 @@
   // ================= the glass =================
   /// Paints the numbers. back: the wallpaper behind the sheet, soft; see: how
   /// much of each pixel is free (null for all); ink: the color of the glass.
-  function paint(canvas, { text, unit, h, pad, back, see, ink, dpr = 1 }) {
-    const W = back.width, H = back.height, d = field(text, unit, h, pad, W, H), B = back.data, s = S * unit;
+  function paint(canvas, { text, unit, h, each, pad, back, see, ink, dpr = 1 }) {
+    const W = back.width, H = back.height, d = field(text, unit, h, each, pad, W, H), B = back.data, s = S * unit;
     canvas.width = W; canvas.height = H;
     const x2d = canvas.getContext('2d'), out = x2d.createImageData(W, H), O = out.data;
-    const bevel = s * .3, bend = s * .42, line = 1.15 * dpr, sx = Math.round(1.6 * dpr), sy = Math.round(2.6 * dpr), soft = 7 * dpr;
+    const half = s / 2, bend = s * .62, line = 1.05 * dpr, sx = Math.round(1.2 * dpr), sy = Math.round(4 * dpr), soft = 10 * dpr;
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const i = y * W + x, free = see ? see[i] : 1;
       if (free <= 0) continue;
       const e = d[i], cover = clamp(.5 - e, 0, 1);
       // the shadow on the sky, away from the light
-      const j = Math.max(0, y - sy) * W + Math.max(0, x - sx), dark = e < soft * 2 ? .3 * (1 - smooth(-soft * .4, soft, d[j])) : 0;
+      const j = Math.max(0, y - sy) * W + Math.max(0, x - sx), dark = e < soft * 2 ? .26 * (1 - smooth(-soft * .5, soft, d[j])) : 0;
       if (!cover && dark < .004) continue;
       let r = 0, g = 0, b = 0;
       if (cover) {
         const l = d[y * W + Math.max(0, x - 1)], q = d[y * W + Math.min(W - 1, x + 1)], u = d[Math.max(0, y - 1) * W + x], v = d[Math.min(H - 1, y + 1) * W + x];
         let nx = q - l, ny = v - u; const n = Math.sqrt(nx * nx + ny * ny) || 1; nx /= n; ny /= n;
-        const deep = Math.max(0, -e), t = clamp(deep / bevel, 0, 1), curve = (1 - t) * (1 - t);
-        // The round edge shows the wallpaper from beside it, as a lens does.
-        const px = clamp(x + nx * bend * curve, 0, W - 1.01), py = clamp(y + ny * bend * curve, 0, H - 1.01), ix = px | 0, iy = py | 0, fx = px - ix, fy = py - iy;
-        const p = (iy * W + ix) * 4, w = W * 4, at = c => (B[p + c] * (1 - fx) + B[p + 4 + c] * fx) * (1 - fy) + (B[p + w + c] * (1 - fx) + B[p + w + 4 + c] * fx) * fy;
-        r = at(0); g = at(1); b = at(2);
-        const light = (.299 * r + .587 * g + .114 * b) / 255, lit = -(nx * .5 + ny * .866);
-        // On a bright sky the glass gets its body from its edges, on a dark one from its light.
-        const film = .25 + .1 * smooth(.25, .7, light) - .08 * (1 - smooth(0, .12, light)), rim = Math.exp(-((deep - line * .8) ** 2) / (line * line));
-        const glow = film + curve * (.1 + .16 * lit) + rim * (.2 + .42 * Math.max(0, lit) + .16 * Math.max(0, -lit)), shade = curve * Math.max(0, -lit) * .16 + smooth(.8, 1, light) * (.07 + .2 * curve);
-        const a = clamp(glow, 0, .95), z = 1 - shade;
-        r = (r + (ink[0] - r) * a) * z; g = (g + (ink[1] - g) * a) * z; b = (b + (ink[2] - b) * a) * z;
+        // A line of glass is round, highest in its middle: t is how far in, flat how level it is there.
+        const deep = Math.max(0, -e), t = clamp(deep / half, 0, 1), side = 1 - t, flat = Math.sqrt(1 - side * side * .96), edge = side * side * side;
+        // It shows the wallpaper from beside it, as a lens does, each color a little differently.
+        const at = (c, by) => {
+          const px = clamp(x + nx * by, 0, W - 1.01), py = clamp(y + ny * by, 0, H - 1.01), ix = px | 0, iy = py | 0, fx = px - ix, fy = py - iy, p = (iy * W + ix) * 4 + c, w = W * 4;
+          return (B[p] * (1 - fx) + B[p + 4] * fx) * (1 - fy) + (B[p + w] * (1 - fx) + B[p + w + 4] * fx) * fy;
+        };
+        const by = bend * edge;
+        r = at(0, by * 1.14); g = at(1, by); b = at(2, by * .88);
+        const light = (.299 * r + .587 * g + .114 * b) / 255, bright = smooth(.55, .95, light), lift = 1.05 + .1 * (1 - bright), gray = light * 255;
+        r = (gray + (r - gray) * 1.22) * lift; g = (gray + (g - gray) * 1.22) * lift; b = (gray + (b - gray) * 1.22) * lift;
+        const lit = -(nx * .45 + ny * .893), rim = Math.exp(-((deep - line * .75) ** 2) / (line * line * .8));
+        // The light runs along each line, on the side that faces it.
+        const shine = Math.max(0, -nx * side * .4 - ny * side * .62 + flat * .675) ** 22;
+        const shade = clamp(edge * Math.max(0, -lit) * .2 + Math.exp(-((deep - line * 3) ** 2) / (line * line * 2.2)) * (.05 + .16 * bright) + bright * (.05 + .16 * side), 0, .6);
+        const glow = clamp(.13 + .05 * (1 - bright) + edge * (.1 + .14 * Math.max(0, lit)) + shine * .3 + rim * (.24 + .66 * Math.max(0, lit) ** 1.3 + .4 * Math.max(0, -lit) ** 2), 0, .97);
+        const z = 1 - shade; r *= z; g *= z; b *= z;
+        r += (ink[0] - r) * glow; g += (ink[1] - g) * glow; b += (ink[2] - b) * glow;
       }
       const a = cover + dark * (1 - cover), o = i * 4;
       O[o] = r * cover / a; O[o + 1] = g * cover / a; O[o + 2] = b * cover / a; O[o + 3] = a * free * 255;
@@ -319,8 +329,29 @@
     if (ends.filter(e => e < unit * 1.5).length > 1) return plain;
     return { h: Math.min(room, unit * 5.4, Math.max(unit * LEAST, Math.max(...ends) + unit * .3)), ground };
   }
-  /// Draws the clock as fit() measured it. The sheet is `pad` larger on each side.
-  function draw(canvas, o, { h, ground }, pad) {
+  /// The same for numbers that end above the land, each where the land begins
+  /// below it. Where that is too high a number is over it, and all there.
+  function drape(text, unit, left, room, ground) {
+    const { list } = row(text), last = list.length - 1, most = Math.min(room, unit * 4.6);
+    const each = list.map((n, i) => {
+      if (n.c === ':') return 0;
+      // Without a land they stand like an arch.
+      let end = unit * (i && i < last ? 2 : 2.3);
+      if (ground) {
+        const { line, k, x } = ground, part = [...line.slice(Math.max(0, Math.floor((left - x + n.x * unit) * k)), Math.ceil((left - x + (n.x + n.w) * unit) * k))].sort((p, q) => p - q);
+        // A single branch doesn't count.
+        end = (part[Math.floor(part.length * .08)] ?? 0) / k - unit * .1;
+      }
+      return clamp(end, unit * LEAST, most);
+    });
+    // They stay one family: none is much taller than the shortest.
+    const tall = Math.min(...each.filter(Boolean)) * 1.6;
+    each.forEach((v, i) => each[i] = Math.min(v, tall));
+    list.forEach((n, i) => { if (n.c === ':') each[i] = Math.min(each[i - 1], each[i + 1]); });
+    return { h: Math.max(...each), each };
+  }
+  /// Draws the clock as fit() or drape() measured it. The sheet is `pad` larger on each side.
+  function draw(canvas, o, { h, ground, each }, pad) {
     const { width } = row(o.text), d = o.dpr, w = width * o.unit + pad * 2, tall = h + pad * 2, x = o.left - pad, y = o.top - pad;
     let see = null;
     if (ground) {
@@ -331,11 +362,11 @@
       // What makes a number readable is always there, also in front of a mountain.
       for (let q = 0; q < H; q++) { const keep = 1 - smooth(READ * o.unit, (READ + .4) * o.unit, q / d - pad); if (keep > 0) for (let p = 0; p < W; p++) { const i = q * W + p; if (see[i] < keep) see[i] = keep; } }
     }
-    paint(canvas, { text: o.text, unit: o.unit * d, h: h * d, pad: pad * d, back: view(o.wall, x, y, w, tall, d, o.unit * .05), see, ink: o.ink, dpr: d });
+    paint(canvas, { text: o.text, unit: o.unit * d, h: h * d, each: each?.map(v => v * d), pad: pad * d, back: view(o.wall, x, y, w, tall, d, o.unit * .03), see, ink: o.ink, dpr: d });
   }
 
   /// For the panel's gallery, which has no wallpaper behind it: an evening over the hills.
-  function sample(el, text, ink) {
+  function sample(el, text, ink, wavy) {
     if (el.dataset.of === text + ink) return;
     el.dataset.of = text + ink;
     const w = 230, h = 116, k = 2, scene = sheet(w * k, h * k), p = pen(scene), sky = p.createLinearGradient(0, 0, 0, h * k);
@@ -347,10 +378,10 @@
     }
     const unit = 24, wall = { image: scene, x: 0, y: 0, w, h }, left = (w - row(text).width * unit) / 2, top = 14, pad = 5, numbers = sheet(1, 1);
     const x0 = w / 2 - unit * 3, line = Float32Array.from({ length: unit * 6 }, (_, i) => 86 - 9 * Math.sin((x0 + i) / 47 + 1) - 2.7 * Math.sin((x0 + i) / 47 * 3.7 + 1) - top);
-    draw(numbers, { wall, text, unit, left, top, dpr: k, ink }, fit(text, unit, left, 90, { line, k: 1, x: x0 }), pad);
+    draw(numbers, { wall, text, unit, left, top, dpr: k, ink }, (wavy ? drape : fit)(text, unit, left, 90, { line, k: 1, x: x0 }), pad);
     p.drawImage(numbers, Math.round((left - pad) * k), (top - pad) * k);
     el.replaceChildren(scene);
   }
 
-  globalThis.DeskGlass = { row, land, fit, draw, sample, LEAST };
+  globalThis.DeskGlass = { row, land, fit, drape, draw, sample, LEAST };
 })();

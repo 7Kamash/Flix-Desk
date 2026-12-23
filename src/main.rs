@@ -7,6 +7,7 @@ mod battery;
 mod control;
 mod desk;
 mod dock;
+mod early;
 mod engine;
 mod net;
 mod notch;
@@ -31,6 +32,7 @@ use notch::Notch;
 use pc::Pc;
 use serde_json::{json, Value};
 use settings::{DockItem, Settings};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
@@ -416,8 +418,13 @@ async fn import(app: AppHandle) -> Result<bool, String> {
     change(&app, Settings::from_value(value)?).map(|_| true)
 }
 
-/// Everything back to Windows' own look, then the end.
+/// Everything back to Windows' own look, then the end. Asked for again while it
+/// is at it, it must not begin once more: Explorer would restart twice.
 fn quit(app: &AppHandle) {
+    static BEGUN: AtomicBool = AtomicBool::new(false);
+    if BEGUN.swap(true, Ordering::SeqCst) {
+        return;
+    }
     let app = app.clone();
     std::thread::spawn(move || {
         if let Some(window) = app.get_webview_window("main") {
@@ -483,6 +490,7 @@ fn show(app: &AppHandle, page: &str) {
         }
         let window = WebviewWindowBuilder::new(&app, "main", WebviewUrl::App(format!("index.html#{page}").into()))
             .title("Flix Desk")
+            .additional_browser_args(over::BROWSER)
             .inner_size(PANEL.0, PANEL.1)
             .resizable(false)
             .maximizable(false)
@@ -601,8 +609,9 @@ fn alone() {
 fn main() {
     #[cfg(feature = "alone")]
     return alone();
-    let tray = std::env::args().any(|a| a == "--tray");
-    if !setup::enter(tray) {
+    let early = std::env::args().any(|a| a == early::FLAG);
+    let tray = early || std::env::args().any(|a| a == "--tray");
+    if early && !early::wanted() || !setup::enter(tray) {
         return;
     }
     let dir = setup::dir();
@@ -615,6 +624,9 @@ fn main() {
             return;
         }
     };
+    if tray {
+        setup::await_taskbar();
+    }
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .invoke_handler(tauri::generate_handler![
@@ -666,7 +678,7 @@ fn main() {
                     let mut s = app.state::<App>().settings();
                     match event {
                         battery::Event::Open => return show(&app, "battery"),
-                        battery::Event::Moved(x) => s.battery.offset_x = x,
+                        battery::Event::Moved(screen, x) => s.battery.shift(&screen, x),
                         battery::Event::Hide => s.battery.on = false,
                     }
                     let _ = change(&app, s);
@@ -731,6 +743,7 @@ fn main() {
             if !tray {
                 show(&handle, "");
             }
+            early::keep();
             // An update that got this far, and doesn't end right away, is good.
             if std::env::args().any(|a| a == "--updated") {
                 std::thread::spawn(|| {

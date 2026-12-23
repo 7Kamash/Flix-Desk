@@ -111,6 +111,30 @@ function tip() {
   body.classList.toggle('tired', !m?.playing && (h => h >= 23 || h < 5)(new Date().getHours()));
   body.classList.toggle('no-eyes', !C.eyes);
   lay();
+  dance();
+}
+
+/// The waves and the glad eyes, for as long as music plays: in steps, like the
+/// lights of an amplifier. An endless animation of the page would be drawn
+/// with every picture of the screen, on a fast one 240 times a second.
+const BEATS = [.9, .62, .78, .55];
+let beat;
+const eyesOf = () => C.eyes ? $(open ? '.inside header .eyes' : '.tip .eyes') : null;
+function dance() {
+  const on = !hidden && mode !== 'thin' && now('media')?.playing && (!open && $('.tip .waves') || eyesOf());
+  if (!on === !beat) return;
+  if (!on) { beat = clearInterval(beat); for (const i of el.querySelectorAll('.eyes i')) i.style.transform = ''; return; }
+  beat = setInterval(() => {
+    const at = performance.now() / 1000, swing = (every, late = 0) => (1 - Math.cos((at - late) / every * Math.PI)) / 2;
+    if (!open) for (const w of el.querySelectorAll('.tip .waves')) [...w.children].forEach((i, n) => { i.style.transform = `scaleY(${(.25 + .75 * swing(BEATS[n])).toFixed(3)})`; });
+    [...eyesOf()?.children ?? []].forEach((i, n) => { i.style.transform = `translateY(${(-.15 * swing(.5, n * .08)).toFixed(3)}rem)`; });
+  }, 100);
+}
+let blinked = 0;
+function blink() {
+  if (hidden || beat || mode === 'thin' || Date.now() - blinked < (body.classList.contains('tired') ? 7500 : 4500)) return;
+  blinked = Date.now();
+  for (const i of eyesOf()?.children ?? []) i.animate({ transform: ['scaleY(1)', 'scaleY(.08)', 'scaleY(1)'] }, 360);
 }
 /// As wide as what is in it, and the middle stays in the middle.
 function measure(parts) {
@@ -288,7 +312,7 @@ function peek() {
 let newsAt = 0;
 function second() {
   if (!C) return;
-  timers(); reminders(); times(); announce(); peek(); tip();
+  timers(); reminders(); times(); announce(); peek(); tip(); blink();
   if (C.notice.news && Date.now() - newsAt > 5000) { newsAt = Date.now(); news(); }
   if (open) { $('#hour').textContent = clock(Date.now()); if (!pressed) live?.(); }
 }
@@ -343,7 +367,7 @@ listen('pc', e => {
 let switched = 0;
 listen('notch', e => apply(e.payload));
 listen('notch-gaze', e => { body.style.setProperty('--gx', e.payload[0]); body.style.setProperty('--gy', e.payload[1]); });
-listen('notch-hidden', e => { hidden = e.payload; if (hidden) close(true); });
+listen('notch-hidden', e => { hidden = e.payload; if (hidden) close(true); if (C) dance(); });
 listen('notch-filled', e => { filled = e.payload; if (C) tip(); });
 listen('notch-caps', e => C && tell({ key: 'caps', icon: 'caps', title: 'Caps Lock', text: t(e.payload ? 'on' : 'off'), ms: 1600 }));
 /// By a combination of keys, or from the settings: nobody is there with the
