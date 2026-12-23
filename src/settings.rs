@@ -1,0 +1,500 @@
+//! What the person chose, and the form each module reads it in.
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+use std::collections::HashMap;
+use std::path::Path;
+
+const DEFAULTS: &str = include_str!("../defaults.json");
+
+#[derive(Serialize, Deserialize, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct Settings {
+    pub lang: String,
+    /// The color of the panel: a name that ui/style.css knows.
+    pub accent: String,
+    /// Looks for new versions by itself.
+    pub updates: bool,
+    /// The version whose news were read.
+    pub seen: String,
+    /// The size of the panel, in percent of what suits the screen.
+    pub window_size: u32,
+    pub taskbar: Taskbar,
+    pub glass: Glass,
+    pub logo: Logo,
+    pub start: Style,
+    pub notify: Style,
+    pub settings_app: Style,
+    pub explorer: Explorer,
+    pub battery: Battery,
+    pub desk: Desk,
+    pub dock: Dock,
+}
+
+#[derive(Serialize, Deserialize, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct Taskbar {
+    pub on: bool,
+    pub height: u32,
+    pub icon: u32,
+    pub button: u32,
+    pub icon_small: u32,
+    pub button_small: u32,
+}
+
+#[derive(Serialize, Deserialize, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct Glass {
+    pub on: bool,
+    pub mode: String,
+    pub tint: String,
+    pub line: bool,
+    pub task_view_normal: bool,
+}
+
+/// The colors of the Start button and the search button, as `#RRGGBB`. An
+/// empty one is Windows' own.
+#[derive(Serialize, Deserialize, Clone)]
+pub struct Logo {
+    pub start: String,
+    pub search: String,
+}
+
+#[derive(Serialize, Deserialize, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct Style {
+    pub on: bool,
+    pub theme: String,
+    pub use_rules: bool,
+    pub rules: Vec<Rule>,
+    pub constants: Vec<String>,
+    pub variables: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub layout: Option<String>,
+}
+
+#[derive(Serialize, Deserialize, Clone)]
+pub struct Rule {
+    pub target: String,
+    pub styles: Vec<String>,
+}
+
+#[derive(Serialize, Deserialize, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct Explorer {
+    pub on: bool,
+    pub effect: u32,
+    pub clear_address: bool,
+    pub clear_bar_bg: bool,
+    #[serde(rename = "clearWinUIBg")]
+    pub clear_winui_bg: bool,
+    pub show_line: bool,
+    pub light: Color,
+    pub dark: Color,
+}
+
+/// Colors are `#RRGGBB`; an empty one follows `color`.
+#[derive(Serialize, Deserialize, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct Battery {
+    pub on: bool,
+    pub refresh_seconds: u32,
+    pub alerts: bool,
+    pub alert_level: u32,
+    pub show_mouse: bool,
+    pub show_keyboard: bool,
+    pub show_headset: bool,
+    pub show_controller: bool,
+    pub show_other: bool,
+    pub icons: bool,
+    pub percent: bool,
+    pub bar: bool,
+    pub glow: bool,
+    pub scale: u32,
+    pub spacing: u32,
+    pub font: String,
+    pub color: String,
+    pub mouse_color: String,
+    pub keyboard_color: String,
+    pub headset_color: String,
+    pub controller_color: String,
+    pub other_color: String,
+    pub low_color: String,
+    pub low_level: u32,
+    pub text_color: String,
+    /// primary, all or selected
+    pub monitors: String,
+    pub selected: Vec<String>,
+    /// tray, left or center
+    pub anchor: String,
+    pub offset_x: i32,
+    pub offset_y: i32,
+}
+
+/// How a thing on the desktop looks, in percent; `blur` is in pixels.
+#[derive(Serialize, Deserialize, Clone)]
+pub struct Item {
+    pub on: bool,
+    pub scale: u32,
+    /// The words and the drawing.
+    pub opacity: u32,
+    /// The box behind them.
+    #[serde(rename = "box")]
+    pub fill: u32,
+    pub blur: u32,
+}
+
+/// The things on the desktop. What their choices mean is in ui/desk/desk.js.
+#[derive(Serialize, Deserialize, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct Desk {
+    pub on: bool,
+    /// "all", or the name of one screen
+    pub monitor: String,
+    pub color: String,
+    pub accent: String,
+    pub clock: Item,
+    pub date: Item,
+    pub prayers: Item,
+    pub reminders: Item,
+    pub verse: Item,
+    pub clock_style: String,
+    pub hour24: bool,
+    pub date_style: String,
+    pub date_kind: String,
+    pub prayer_view: String,
+    pub prayer_method: String,
+    pub prayer_source: String,
+    pub prayer_notify: bool,
+    /// The city: a guess from the time zone until one is chosen.
+    pub place: serde_json::Value,
+    pub adhkar: bool,
+    pub virtue: bool,
+    pub verse_mode: String,
+    /// in minutes
+    pub verse_every: u32,
+    pub verse_short: bool,
+    pub verse_font: String,
+    pub verse_info: bool,
+    pub verse_buttons: String,
+    pub translation: bool,
+    pub reciter: String,
+    pub continuous: bool,
+    /// Where the person dragged each one to, by screen: the middle and the
+    /// top, as a share of the screen.
+    pub places: HashMap<String, HashMap<String, [f64; 2]>>,
+}
+
+/// The row of icons at the edge of the screen. Lengths are in pixels at 100 %.
+#[derive(Serialize, Deserialize, Clone, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Dock {
+    pub on: bool,
+    /// "primary", "all", or the name of one screen
+    pub monitor: String,
+    /// bottom or top
+    pub edge: String,
+    /// From the edge, or from the taskbar at that edge.
+    pub offset: i32,
+    pub size: u32,
+    /// Between two icons.
+    pub gap: u32,
+    /// How large an icon gets under the pointer, in percent.
+    pub grow: u32,
+    /// How many icons on each side grow along; they make room then.
+    pub spread: u32,
+    pub labels: bool,
+    pub font: String,
+    pub font_size: u32,
+    pub label_color: String,
+    pub back: String,
+    /// The box behind the icons, in percent.
+    pub fill: u32,
+    /// How soft what is behind the box gets.
+    pub blur: u32,
+    pub radius: u32,
+    /// More room around the icons.
+    pub pad: u32,
+    /// A thin line around the box, in percent.
+    pub border: u32,
+    pub border_color: String,
+    /// The lines between the icons: double, line, fade, dots, dot or space
+    pub line_style: String,
+    pub line_color: String,
+    /// All in percent, but the width: the length is one of the icon's size.
+    pub line_fill: u32,
+    pub line_length: u32,
+    pub line_width: u32,
+    /// Marks the programs that run.
+    pub dots: bool,
+    pub dot_color: String,
+    pub bounce: bool,
+    /// never, max (for maximised windows), cover (when a window needs the
+    /// place) or always; "behind" leaves it where it is, below the windows
+    pub hide: String,
+    /// Nothing can be dragged.
+    pub locked: bool,
+    pub items: Vec<DockItem>,
+}
+
+/// Something in the dock. The path is a file, a folder, an address or a
+/// `shell:` name; "-" is a line between the icons.
+#[derive(Serialize, Deserialize, Clone, PartialEq, Debug, Default)]
+#[serde(default)]
+pub struct DockItem {
+    pub name: String,
+    pub path: String,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub args: String,
+    /// Where it starts, if that isn't its own folder.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub dir: String,
+    /// "file" or "file,number"; its own one if empty.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub icon: String,
+}
+
+#[derive(Serialize, Deserialize, Clone)]
+pub struct Color {
+    pub r: u8,
+    pub g: u8,
+    pub b: u8,
+    pub a: u8,
+}
+
+/// GlassBar's own look, and over it the one in my-look.json next to the
+/// settings, if someone put one there: "back to the original look" gives that.
+fn base() -> Value {
+    static OWN: std::sync::OnceLock<Option<Value>> = std::sync::OnceLock::new();
+    let mut all: Value = serde_json::from_str(DEFAULTS).expect("defaults.json");
+    let own = OWN.get_or_init(|| {
+        let own: Value = serde_json::from_str(&std::fs::read_to_string(crate::setup::dir().join("my-look.json")).ok()?).ok()?;
+        let mut all = all.clone();
+        merge(&mut all, own.clone());
+        serde_json::from_value::<Settings>(all).ok().map(|_| own)
+    });
+    if let (Some(own), false) = (own, cfg!(test)) {
+        merge(&mut all, own.clone());
+    }
+    all
+}
+
+/// `over` wins; what it leaves out comes from `base`.
+fn merge(base: &mut Value, over: Value) {
+    match (base, over) {
+        (Value::Object(base), Value::Object(over)) => {
+            for (key, value) in over {
+                match base.get_mut(&key) {
+                    Some(old) => merge(old, value),
+                    None => {
+                        base.insert(key, value);
+                    }
+                }
+            }
+        }
+        (base, over) => *base = over,
+    }
+}
+
+impl Settings {
+    pub fn defaults() -> Self {
+        serde_json::from_value(base()).expect("defaults.json")
+    }
+
+    pub fn from_value(value: Value) -> Result<Self, String> {
+        let mut all = base();
+        merge(&mut all, value);
+        let mut s: Settings = serde_json::from_value(all).map_err(|e| e.to_string())?;
+        s.window_size = s.window_size.clamp(60, 160);
+        if !["orange", "blue", "yellow", "green", "purple"].contains(&s.accent.as_str()) {
+            s.accent = "orange".into();
+        }
+        let t = &mut s.taskbar;
+        t.height = t.height.clamp(24, 120);
+        t.icon = t.icon.clamp(8, 96);
+        t.button = t.button.clamp(16, 200);
+        t.icon_small = t.icon_small.clamp(8, 96);
+        t.button_small = t.button_small.clamp(16, 200);
+        for color in [&mut s.logo.start, &mut s.logo.search] {
+            let digits = color.strip_prefix('#').unwrap_or_default();
+            if digits.len() != 6 || !digits.bytes().all(|b| b.is_ascii_hexdigit()) {
+                color.clear();
+            }
+        }
+        s.explorer.effect = s.explorer.effect.min(4);
+        let b = &mut s.battery;
+        b.refresh_seconds = b.refresh_seconds.clamp(10, 3600);
+        b.scale = b.scale.clamp(50, 250);
+        b.spacing = b.spacing.min(100);
+        b.offset_x = b.offset_x.clamp(-5000, 5000);
+        b.offset_y = b.offset_y.clamp(-100, 100);
+        let d = &mut s.desk;
+        for i in [&mut d.clock, &mut d.date, &mut d.prayers, &mut d.reminders, &mut d.verse] {
+            (i.scale, i.opacity, i.fill, i.blur) = (i.scale.clamp(30, 400), i.opacity.min(100), i.fill.min(100), i.blur.min(100));
+        }
+        d.verse_every = d.verse_every.clamp(1, 1440);
+        let k = &mut s.dock;
+        k.offset = k.offset.clamp(0, 600);
+        (k.size, k.gap, k.grow) = (k.size.clamp(16, 128), k.gap.min(80), k.grow.clamp(100, 300));
+        (k.spread, k.font_size, k.fill, k.radius) = (k.spread.min(5), k.font_size.clamp(8, 40), k.fill.min(100), k.radius.min(80));
+        k.items.retain(|i| !i.path.trim().is_empty());
+        Ok(s)
+    }
+
+    /// What can't be read is never written over: it stays in
+    /// settings.broken.json, and the last good copy takes its place.
+    pub fn load(path: &Path) -> Self {
+        if !path.exists() {
+            // The first start. There is nothing new to tell.
+            return Self { seen: env!("CARGO_PKG_VERSION").into(), ..Self::defaults() };
+        }
+        // Another program, such as a virus scanner, may hold it for a moment.
+        let text = (0..20).find_map(|_| std::fs::read(path).inspect_err(|_| std::thread::sleep(std::time::Duration::from_millis(100))).ok()).unwrap_or_default();
+        let (good, broken) = (path.with_extension("good.json"), path.with_extension("broken.json"));
+        match Self::read(&text) {
+            Some((settings, whole)) => {
+                let _ = std::fs::write(if whole { good } else { broken }, text);
+                settings
+            }
+            None => {
+                let _ = std::fs::write(broken, text);
+                std::fs::read(good).ok().and_then(|t| Self::read(&t)).map_or_else(Self::defaults, |(settings, _)| settings)
+            }
+        }
+    }
+
+    /// Also says if all of it could be used. A part that couldn't, because
+    /// another version wrote it, gets its defaults, and only that part.
+    fn read(text: &[u8]) -> Option<(Self, bool)> {
+        let Ok(Value::Object(all)) = serde_json::from_slice(text) else { return None };
+        if let Ok(settings) = Self::from_value(Value::Object(all.clone())) {
+            return Some((settings, true));
+        }
+        let mut rest = serde_json::Map::new();
+        for (key, value) in all {
+            let one = serde_json::Map::from_iter([(key.clone(), value.clone())]);
+            if Self::from_value(Value::Object(one)).is_ok() {
+                rest.insert(key, value);
+            }
+        }
+        Some((Self::from_value(Value::Object(rest)).ok()?, false))
+    }
+
+    pub fn save(&self, path: &Path) -> Result<(), String> {
+        let text = serde_json::to_string_pretty(self).map_err(|e| e.to_string())?;
+        let part = path.with_extension("part");
+        std::fs::write(&part, text).and_then(|_| std::fs::rename(&part, path)).map_err(|e| e.to_string())
+    }
+
+    pub fn taskbar_cfg(&self) -> String {
+        // The size alone or the glass alone may be on: the other one then
+        // gets Windows' own values.
+        let t = &self.taskbar;
+        let (height, icon, button, icon_small, button_small) =
+            if t.on { (t.height, t.icon, t.button, t.icon_small, t.button_small) } else { (48, 24, 44, 16, 32) };
+        let g = &self.glass;
+        let mode = if g.on { line(&g.mode) } else { "normal".into() };
+        format!(
+            "TaskbarHeight={height}\nIconSize={icon}\nTaskbarButtonWidth={button}\nIconSizeSmall={icon_small}\n\
+             TaskbarButtonWidthSmall={button_small}\nglassMode={mode}\nglassTint={}\nglassLine={}\nglassTaskViewNormal={}\n",
+            line(&g.tint),
+            (!g.on || g.line) as u8,
+            g.task_view_normal as u8
+        )
+    }
+
+    pub fn explorer_ini(&self) -> String {
+        let e = &self.explorer;
+        let color = |c: &Color| format!("r = {}\r\ng = {}\r\nb = {}\r\na = {}\r\n", c.r, c.g, c.b, c.a);
+        format!(
+            "[config]\r\neffect = {}\r\nclearAddress = {}\r\nclearBarBg = {}\r\nclearWinUIBg = {}\r\nshowLine = {}\r\n[light]\r\n{}[dark]\r\n{}",
+            e.effect, e.clear_address, e.clear_bar_bg, e.clear_winui_bg, e.show_line, color(&e.light), color(&e.dark)
+        )
+    }
+}
+
+impl Style {
+    pub fn cfg(&self) -> String {
+        let mut out = format!("theme={}\n", line(&self.theme));
+        if let Some(layout) = &self.layout {
+            out += &format!("disableNewStartMenuLayout={}\n", line(layout));
+        }
+        if self.use_rules {
+            // The modules stop at the first empty target or style.
+            let rules = self.rules.iter().filter(|r| !r.target.trim().is_empty());
+            for (i, rule) in rules.enumerate() {
+                out += &format!("controlStyles[{i}].target={}\n", line(&rule.target));
+                for (n, style) in rule.styles.iter().filter(|s| !s.trim().is_empty()).enumerate() {
+                    out += &format!("controlStyles[{i}].styles[{n}]={}\n", line(style));
+                }
+            }
+        }
+        for (key, list) in [("styleConstants", &self.constants), ("themeResourceVariables", &self.variables)] {
+            for (i, v) in list.iter().filter(|v| !v.trim().is_empty()).enumerate() {
+                out += &format!("{key}[{i}]={}\n", line(v));
+            }
+        }
+        out
+    }
+}
+
+/// A value takes one line in the file.
+fn line(text: &str) -> String {
+    text.replace(['\r', '\n'], " ")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn defaults_are_whole() {
+        let s = Settings::defaults();
+        assert_eq!(s.start.rules.len(), 60);
+        assert_eq!(s.start.rules.iter().map(|r| r.styles.len()).sum::<usize>(), 115);
+        assert!(s.taskbar_cfg().starts_with("TaskbarHeight=36\nIconSize=18\nTaskbarButtonWidth=44\n"));
+        assert!(s.notify.cfg().contains("controlStyles[5].styles[0]=CornerRadius=25\n"));
+        assert!(s.settings_app.cfg().starts_with("theme=Translucent_Settings11\n"));
+    }
+
+    #[test]
+    fn partial_file_keeps_the_rest() {
+        let s = Settings::from_value(serde_json::json!({"taskbar": {"height": 9000}, "explorer": {"dark": {"a": 5}}})).unwrap();
+        assert_eq!((s.taskbar.height, s.taskbar.icon, s.explorer.dark.a, s.explorer.light.a), (120, 18, 5, 200));
+    }
+
+    #[test]
+    fn a_broken_file_is_kept_and_the_last_good_one_used() {
+        let dir = std::env::temp_dir().join("glassbar-test-settings");
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("settings.json");
+        let read = |name: &str| std::fs::read_to_string(dir.join(name)).unwrap_or_default();
+        assert_eq!(Settings::load(&file).seen, env!("CARGO_PKG_VERSION"));
+        // From an older version: nothing about updates yet, and news to read.
+        std::fs::write(&file, r#"{"taskbar":{"height":50},"battery":{"scale":130}}"#).unwrap();
+        let s = Settings::load(&file);
+        assert_eq!((s.taskbar.height, s.battery.scale, s.updates, s.seen.as_str()), (50, 130, true, ""));
+        // From a newer one, with something else in one part.
+        let odd = r#"{"taskbar":{"height":51},"battery":{"scale":"large"},"later":[1]}"#;
+        std::fs::write(&file, odd).unwrap();
+        let s = Settings::load(&file);
+        assert_eq!((s.taskbar.height, s.battery.scale, read("settings.broken.json").as_str()), (51, 100, odd));
+        // Cut off, empty, or no settings at all.
+        for text in ["{\"taskbar\":{\"hei", "", "[]"] {
+            std::fs::write(&file, text).unwrap();
+            let s = Settings::load(&file);
+            assert_eq!((s.taskbar.height, s.battery.scale, read("settings.broken.json").as_str()), (50, 130, text));
+        }
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn parts_switch_off_alone() {
+        let mut s = Settings::defaults();
+        s.taskbar.on = false;
+        assert!(s.taskbar_cfg().starts_with("TaskbarHeight=48\nIconSize=24\n"));
+        assert!(s.taskbar_cfg().contains("glassMode=clear\n"));
+        s.glass.on = false;
+        assert!(s.taskbar_cfg().contains("glassMode=normal\n") && s.taskbar_cfg().contains("glassLine=1\n"));
+    }
+}

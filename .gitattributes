@@ -1,0 +1,10 @@
+# Every file stays as it is, byte for byte.
+* -text
+native/minhook/** linguist-vendored
+native/mods/*-styler.cpp linguist-vendored
+native/mods/taskbar-icon-size.cpp linguist-vendored
+native/shim/windhawk_utils.h linguist-vendored
+src/battery/hub/** linguist-vendored
+ui/desk/quran.js linguist-generated
+ui/desk/tafsir.js linguist-generated
+ui/desk/en.js linguist-generated

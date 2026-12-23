@@ -1,0 +1,698 @@
+{
+  "lang": "ar",
+  "accent": "orange",
+  "updates": true,
+  "seen": "",
+  "windowSize": 100,
+  "taskbar": {
+    "on": true,
+    "height": 36,
+    "icon": 18,
+    "button": 44,
+    "iconSmall": 16,
+    "buttonSmall": 32
+  },
+  "glass": {
+    "on": true,
+    "mode": "clear",
+    "tint": "#00000000",
+    "line": false,
+    "taskViewNormal": true
+  },
+  "logo": {
+    "start": "",
+    "search": ""
+  },
+  "start": {
+    "on": true,
+    "theme": "",
+    "useRules": true,
+    "rules": [
+      {
+        "target": "Button#CloseAllAppsButton",
+        "styles": [
+          "CornerRadius=14",
+          "Margin=0,0,-32,0",
+          "Width=74",
+          "Height=26"
+        ]
+      },
+      {
+        "target": "Grid#ShowMoreSuggestions",
+        "styles": [
+          "Visibility=1"
+        ]
+      },
+      {
+        "target": "Grid#SuggestionsParentContainer",
+        "styles": [
+          "Visibility=1"
+        ]
+      },
+      {
+        "target": "Grid#TopLevelSuggestionsListHeader",
+        "styles": [
+          "Visibility=1"
+        ]
+      },
+      {
+        "target": "Button#ShowAllAppsButton",
+        "styles": [
+          "CornerRadius=14",
+          "Margin=0,0,32,0",
+          "Width=148",
+          "Height=26"
+        ]
+      },
+      {
+        "target": "StartDocked.SearchBoxToggleButton",
+        "styles": [
+          "Margin=30,0,31,28"
+        ]
+      },
+      {
+        "target": "PipsPager#PinnedListPipsPager",
+        "styles": [
+          "Visibility=1"
+        ]
+      },
+      {
+        "target": "Border#AcrylicBorder",
+        "styles": [
+          "Background:=<AcrylicBrush TintColor=\"{ThemeResource CardStrokeColorDefaultSolid}\" FallbackColor=\"{ThemeResource CardStrokeColorDefaultSolid}\" TintOpacity=\"0\" TintLuminosityOpacity=\".45\" Opacity=\"1\"/>",
+          "BorderBrush:=<AcrylicBrush TintColor=\"{ThemeResource SurfaceStrokeColorDefault}\" FallbackColor=\"{ThemeResource SurfaceStrokeColorDefault}\" TintOpacity=\"0\" TintLuminosityOpacity=\".25\" Opacity=\"1\"/>",
+          "BorderThickness=1"
+        ]
+      },
+      {
+        "target": "Grid#MainContent",
+        "styles": [
+          "CornerRadius=12"
+        ]
+      },
+      {
+        "target": "StartMenu.PinnedList",
+        "styles": [
+          "Height=100"
+        ]
+      },
+      {
+        "target": "TextBlock#DisplayName",
+        "styles": [
+          "Margin=10,10,10,10",
+          "FontSize=11",
+          "FontFamily=Aptos",
+          "Opacity=.85"
+        ]
+      },
+      {
+        "target": "TextBlock#PinnedListHeaderText",
+        "styles": [
+          "Margin=45,0,0,0",
+          "FontFamily=Aptos",
+          "Opacity=.85",
+          "FontSize=14"
+        ]
+      },
+      {
+        "target": "Border#TaskbarSearchBackground",
+        "styles": [
+          "Visibility=1"
+        ]
+      },
+      {
+        "target": "Border#AppBorder",
+        "styles": [
+          "Background:=<AcrylicBrush TintColor=\"{ThemeResource CardStrokeColorDefaultSolid}\"  FallbackColor=\"{ThemeResource CardStrokeColorDefaultSolid}\" TintOpacity=\"0\" TintLuminosityOpacity=\".85\" Opacity=\"1\"/>",
+          "BorderBrush:=<AcrylicBrush TintColor=\"{ThemeResource SurfaceStrokeColorDefault}\" FallbackColor=\"{ThemeResource SurfaceStrokeColorDefault}\" TintOpacity=\"0\" TintLuminosityOpacity=\".25\" Opacity=\"1\"/>",
+          "CornerRadius=12"
+        ]
+      },
+      {
+        "target": "Border#dropshadow",
+        "styles": [
+          "CornerRadius=12"
+        ]
+      },
+      {
+        "target": "Cortana.UI.Views.RichSearchBoxControl#SearchBoxControl",
+        "styles": [
+          "Margin=33,33,33,10"
+        ]
+      },
+      {
+        "target": "TextBlock#UserTileNameText",
+        "styles": [
+          "Visibility=1"
+        ]
+      },
+      {
+        "target": "TextBlock#AllAppsHeading",
+        "styles": [
+          "FontFamily=Aptos",
+          "Margin=-32,0,0,0",
+          "FontSize=14",
+          "Opacity=.85"
+        ]
+      },
+      {
+        "target": "Border#ContentBorder",
+        "styles": [
+          "CornerRadius=6"
+        ]
+      },
+      {
+        "target": "GridViewItem > Border#ContentBorder > Grid#DroppedFlickerWorkaroundWrapper > Border#BackgroundBorder",
+        "styles": [
+          "FocusVisualPrimaryThickness=0"
+        ]
+      },
+      {
+        "target": "StartDocked.SearchBoxToggleButton > Grid > ContentPresenter > TextBlock#PlaceholderText",
+        "styles": [
+          "Text=Write to Search ...",
+          "FontWeight=700",
+          "FontFamily=Aptos",
+          "FontSize=18",
+          "Foreground:=<SolidColorBrush Color=\"{ThemeResource FocusStrokeColorOuter}\" Opacity=\".85\"/>",
+          "Margin=10,0,0,0"
+        ]
+      },
+      {
+        "target": "StartDocked.SearchBoxToggleButton > Grid > Border",
+        "styles": [
+          "Background=transparent",
+          "BorderBrush=transparent"
+        ]
+      },
+      {
+        "target": "StartDocked.SearchBoxToggleButton > Grid > FontIcon",
+        "styles": [
+          "Transform3D:=<CompositeTransform3D  TranslateX=\"165\" TranslateY=\"-1\"/>",
+          "Foreground:=<SolidColorBrush Color=\"{ThemeResource FocusStrokeColorOuter}\" FallbackColor=\"{ThemeResource FocusStrokeColorOuter}\" Opacity=\".85\"/>",
+          "FontSize=200"
+        ]
+      },
+      {
+        "target": "Grid#TopLevelRoot",
+        "styles": [
+          "Margin=0,-8,0,0"
+        ]
+      },
+      {
+        "target": "GridViewItem",
+        "styles": [
+          "Height=100",
+          "Margin=0,0,0,2"
+        ]
+      },
+      {
+        "target": "StartDocked.UserTileView",
+        "styles": [
+          "Margin=612,-10,-2000,0"
+        ]
+      },
+      {
+        "target": "StartDocked.UserTileView > StartDocked.NavigationPaneButton > Grid > Border",
+        "styles": [
+          "CornerRadius=99",
+          "Margin=8,0,8,0"
+        ]
+      },
+      {
+        "target": "StartDocked.PowerOptionsView",
+        "styles": [
+          "Margin=-64,-10,-2000,0",
+          "CornerRadius=99",
+          "Opacity=.85"
+        ]
+      },
+      {
+        "target": "TextBlock#ShowAllAppsButtonText",
+        "styles": [
+          "FontFamily=Aptos",
+          "Opacity=.85"
+        ]
+      },
+      {
+        "target": "Button#CloseAllAppsButton > ContentPresenter > StackPanel > TextBlock",
+        "styles": [
+          "FontFamily=Aptos",
+          "Opacity=.85"
+        ]
+      },
+      {
+        "target": "Border#AcrylicOverlay",
+        "styles": [
+          "Visibility=1"
+        ]
+      },
+      {
+        "target": "Grid#AllAppsPaneHeader",
+        "styles": [
+          "Margin=64,-8,64,0"
+        ]
+      },
+      {
+        "target": "Grid#InnerContent",
+        "styles": [
+          "Margin=0,31,0,-64"
+        ]
+      },
+      {
+        "target": "TextBlock#AppDisplayName",
+        "styles": [
+          "FontFamily=Aptos",
+          "Opacity=.85",
+          "Margin=4,0,0,0"
+        ]
+      },
+      {
+        "target": "Button#Header > Border > TextBlock",
+        "styles": [
+          "FontFamily=Aptos",
+          "FontWeight=600",
+          "Opacity=.85"
+        ]
+      },
+      {
+        "target": "StartDocked.PowerOptionsView > StartDocked.NavigationPaneButton > Grid > Border",
+        "styles": [
+          "CornerRadius=99",
+          "Margin=1"
+        ]
+      },
+      {
+        "target": "TileGrid",
+        "styles": [
+          "Background:=<SolidColorBrush Color=\"{ThemeResource ControlFillColorInputActive}\" FallbackColor=\"{ThemeResource ControlFillColorInputActive}\" Opacity=\".7\"/>",
+          "CornerRadiusProtected=8",
+          "BorderThicknessProtected=1",
+          "BorderBrushProtected:=<SolidColorBrush Color=\"{ThemeResource SurfaceStrokeColorDefault}\" FallbackColor=\"{ThemeResource SurfaceStrokeColorDefault}\" Opacity=\".35\"/>"
+        ]
+      },
+      {
+        "target": "ListViewItem",
+        "styles": [
+          "Margin=1,0,-6,0",
+          "CornerRadius=4"
+        ]
+      },
+      {
+        "target": "Button#Header",
+        "styles": [
+          "Margin=4,0,-3,0"
+        ]
+      },
+      {
+        "target": "StartDocked.AllAppsPane#AllAppsPanel",
+        "styles": [
+          "Margin=-20,0,-6,0"
+        ]
+      },
+      {
+        "target": "TextBlock#PlaceholderTextContentPresenter",
+        "styles": [
+          "FontFamily=Aptos",
+          "FontSize=22",
+          "FontWeight=700",
+          "Foreground:=<SolidColorBrush Color=\"{ThemeResource FocusStrokeColorOuter}\" FallbackColor=\"{ThemeResource FocusStrokeColorOuter}\" Opacity=\".7\"/>"
+        ]
+      },
+      {
+        "target": "Microsoft.UI.Xaml.Controls.AnimatedIcon#SearchIconPlayer",
+        "styles": [
+          "Visibility=1"
+        ]
+      },
+      {
+        "target": "Button#SearchGlyphContainer",
+        "styles": [
+          "FontSize=30",
+          "Visibility=1"
+        ]
+      },
+      {
+        "target": "Cortana.UI.Views.CortanaRichSearchBox#SearchTextBox",
+        "styles": [
+          "FontSize=22",
+          "Foreground:=<SolidColorBrush Color=\"{ThemeResource TextFillColorPrimary}\" FallbackColor=\"{ThemeResource TextFillColorPrimary}\" Opacity=\".85\"/>",
+          "FontFamily=Aptos",
+          "Opacity=.85",
+          "FontWeight=ExtraBold"
+        ]
+      },
+      {
+        "target": "Border#LayerBorder",
+        "styles": [
+          "Visibility=1"
+        ]
+      },
+      {
+        "target": "Windows.UI.Xaml.Controls.FontIcon#SearchBoxOnTaskbarSearchGlyph",
+        "styles": [
+          "Visibility=0",
+          "Margin=0",
+          "FontSize=30",
+          "Opacity=.85"
+        ]
+      },
+      {
+        "target": "Cortana.UI.Views.RichSearchBoxControl#SearchBoxControl",
+        "styles": [
+          "Margin=25,32,25,13"
+        ]
+      },
+      {
+        "target": "Grid#WebViewGrid > WebView",
+        "styles": [
+          "Margin=-3,0,0,0"
+        ]
+      },
+      {
+        "target": "TextBlock#StatusMessage",
+        "styles": [
+          "Visibility=1"
+        ]
+      },
+      {
+        "target": "Border#LogoBackgroundPlate",
+        "styles": [
+          "Margin=12,0,0,0"
+        ]
+      },
+      {
+        "target": "Grid#WebViewGrid",
+        "styles": [
+          "CornerRadius=0,0,12,0"
+        ]
+      },
+      {
+        "target": "Border#DropShadow",
+        "styles": [
+          "CornerRadius=62"
+        ]
+      },
+      {
+        "target": "Border#DropShadowDismissTarget",
+        "styles": [
+          "CornerRadius=12"
+        ]
+      },
+      {
+        "target": "Windows.UI.Xaml.Controls.FlyoutPresenter[1]",
+        "styles": [
+          "Margin=-250,50,0,0"
+        ]
+      },
+      {
+        "target": "StartDocked.LauncherFrame > Grid#RootGrid > Grid#RootContent > Grid#MainContent > Grid#InnerContent > Rectangle",
+        "styles": [
+          "Visibility=Collapsed"
+        ]
+      },
+      {
+        "target": "Windows.UI.Xaml.Controls.FlyoutPresenter",
+        "styles": [
+          "Margin=-250,0,0,0"
+        ]
+      },
+      {
+        "target": "StartDocked.SearchBoxToggleButton > Grid > FontIcon#SearchGlyph",
+        "styles": [
+          "Margin=0,-3,0,0",
+          "FontSize=22",
+          "Foreground:=<SolidColorBrush Color=\"{ThemeResource FocusStrokeColorOuter}\" Opacity=\".85\"/>"
+        ]
+      },
+      {
+        "target": "StartMenu.ExpandedFolderList > Grid#Root > Border",
+        "styles": [
+          "Height=420"
+        ]
+      },
+      {
+        "target": "TextBox#ExpandedFolderNameTextBox",
+        "styles": [
+          "Margin=-15,-15,15,20"
+        ]
+      },
+      {
+        "target": "Windows.UI.Xaml.Controls.GridView#FolderList > Border",
+        "styles": [
+          "Margin=0,0,0,-60"
+        ]
+      }
+    ],
+    "constants": [],
+    "variables": [],
+    "layout": ""
+  },
+  "notify": {
+    "on": true,
+    "theme": "",
+    "useRules": true,
+    "rules": [
+      {
+        "target": "Grid#NotificationCenterGrid",
+        "styles": [
+          "CornerRadius=25"
+        ]
+      },
+      {
+        "target": "Grid#CalendarCenterGrid",
+        "styles": [
+          "CornerRadius=25"
+        ]
+      },
+      {
+        "target": "Grid#ControlCenterRegion",
+        "styles": [
+          "CornerRadius=25"
+        ]
+      },
+      {
+        "target": "Grid#MediaTransportControlsRegion",
+        "styles": [
+          "CornerRadius=25"
+        ]
+      },
+      {
+        "target": "MenuFlyoutPresenter",
+        "styles": [
+          "CornerRadius=25"
+        ]
+      },
+      {
+        "target": "Border#JumpListRestyledAcrylic",
+        "styles": [
+          "CornerRadius=25"
+        ]
+      }
+    ],
+    "constants": [],
+    "variables": []
+  },
+  "settingsApp": {
+    "on": true,
+    "theme": "Translucent_Settings11",
+    "useRules": true,
+    "rules": [],
+    "constants": [],
+    "variables": []
+  },
+  "explorer": {
+    "on": true,
+    "effect": 1,
+    "clearAddress": true,
+    "clearBarBg": true,
+    "clearWinUIBg": true,
+    "showLine": true,
+    "light": {
+      "r": 255,
+      "g": 255,
+      "b": 255,
+      "a": 200
+    },
+    "dark": {
+      "r": 0,
+      "g": 0,
+      "b": 0,
+      "a": 200
+    }
+  },
+  "battery": {
+    "on": true,
+    "refreshSeconds": 60,
+    "alerts": true,
+    "alertLevel": 20,
+    "showMouse": true,
+    "showKeyboard": true,
+    "showHeadset": true,
+    "showController": true,
+    "showOther": true,
+    "icons": true,
+    "percent": true,
+    "bar": true,
+    "glow": true,
+    "scale": 100,
+    "spacing": 16,
+    "font": "Tahoma",
+    "color": "#39E039",
+    "mouseColor": "",
+    "keyboardColor": "",
+    "headsetColor": "",
+    "controllerColor": "",
+    "otherColor": "",
+    "lowColor": "#FF5050",
+    "lowLevel": 15,
+    "textColor": "#FFFFFF",
+    "monitors": "all",
+    "selected": [],
+    "anchor": "left",
+    "offsetX": 123,
+    "offsetY": -3
+  },
+  "desk": {
+    "on": true,
+    "monitor": "all",
+    "color": "#FFFFFF",
+    "accent": "#FF8A66",
+    "clock": {
+      "on": true,
+      "scale": 100,
+      "opacity": 100,
+      "box": 0,
+      "blur": 0
+    },
+    "date": {
+      "on": true,
+      "scale": 100,
+      "opacity": 100,
+      "box": 0,
+      "blur": 0
+    },
+    "prayers": {
+      "on": true,
+      "scale": 100,
+      "opacity": 100,
+      "box": 34,
+      "blur": 16
+    },
+    "reminders": {
+      "on": true,
+      "scale": 100,
+      "opacity": 100,
+      "box": 34,
+      "blur": 16
+    },
+    "verse": {
+      "on": true,
+      "scale": 100,
+      "opacity": 100,
+      "box": 40,
+      "blur": 28
+    },
+    "clockStyle": "minimal",
+    "hour24": false,
+    "dateStyle": "plain",
+    "dateKind": "both",
+    "prayerView": "all",
+    "prayerMethod": "auto",
+    "prayerSource": "online",
+    "prayerNotify": false,
+    "place": null,
+    "adhkar": true,
+    "virtue": true,
+    "verseMode": "random",
+    "verseEvery": 60,
+    "verseShort": true,
+    "verseFont": "amiri",
+    "verseInfo": true,
+    "verseButtons": "soft",
+    "translation": false,
+    "reciter": "ar.alafasy",
+    "continuous": false,
+    "places": {}
+  },
+  "dock": {
+    "on": true,
+    "monitor": "primary",
+    "edge": "bottom",
+    "offset": 50,
+    "size": 31,
+    "gap": 15,
+    "grow": 122,
+    "spread": 0,
+    "labels": true,
+    "font": "Arial",
+    "fontSize": 13,
+    "labelColor": "#FFFFFF",
+    "back": "#000000",
+    "fill": 4,
+    "blur": 0,
+    "radius": 5,
+    "pad": 0,
+    "border": 0,
+    "borderColor": "#FFFFFF",
+    "lineStyle": "double",
+    "lineColor": "#FFFFFF",
+    "lineFill": 70,
+    "lineLength": 56,
+    "lineWidth": 1,
+    "dots": true,
+    "dotColor": "#E8202A",
+    "bounce": true,
+    "hide": "behind",
+    "locked": false,
+    "items": [
+      {
+        "name": "Settings",
+        "path": "%SystemRoot%\\System32\\Control.exe",
+        "icon": "%SystemRoot%\\System32\\shell32.dll,314"
+      },
+      {
+        "name": "This PC",
+        "path": "shell:MyComputerFolder"
+      },
+      {
+        "name": "Downloads",
+        "path": "%USERPROFILE%\\Downloads",
+        "icon": "%SystemRoot%\\System32\\shell32.dll,13"
+      },
+      {
+        "name": "Pictures",
+        "path": "%USERPROFILE%\\Pictures",
+        "icon": "%SystemRoot%\\System32\\imageres.dll,108"
+      },
+      {
+        "name": "",
+        "path": "-"
+      },
+      {
+        "name": "Microsoft Edge",
+        "path": "%ProgramFiles(x86)%\\Microsoft\\Edge\\Application\\msedge.exe"
+      },
+      {
+        "name": "Notepad",
+        "path": "%SystemRoot%\\System32\\notepad.exe"
+      },
+      {
+        "name": "Calculator",
+        "path": "%SystemRoot%\\System32\\calc.exe"
+      },
+      {
+        "name": "Terminal",
+        "path": "%SystemRoot%\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"
+      },
+      {
+        "name": "",
+        "path": "-"
+      },
+      {
+        "name": "Recycle Bin",
+        "path": "shell:RecycleBinFolder"
+      }
+    ]
+  }
+}

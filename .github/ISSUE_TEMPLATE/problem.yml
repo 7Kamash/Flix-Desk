@@ -1,0 +1,27 @@
+name: Something doesn't work / في شي ما اشتغل
+description: Tell what happened / احكي شو صار
+body:
+  - type: textarea
+    attributes:
+      label: What happened? / شو صار؟
+      description: What you did, what you expected, and what came instead. A picture helps. / شو عملت، وشو توقعت، وشو طلع. الصورة بتساعد.
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: GlassBar version / نسخة GlassBar
+      description: At the bottom of its window / مكتوبة تحت بنافذة البرنامج
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: Windows version / نسخة ويندوز
+      description: Win + R, then winver
+      placeholder: Windows 11 25H2, 26200.1234
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Log / السجل
+      description: The last lines of %LOCALAPPDATA%\GlassBar\glassbar.log / آخر سطور من هالملف
+      render: text

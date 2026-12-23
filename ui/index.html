@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <title>GlassBar</title>
+  <link rel="stylesheet" href="desk/looks.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app">
+    <aside class="side" data-tauri-drag-region>
+      <div class="brand" data-tauri-drag-region><img class="mark" src="mark.png" alt="" draggable="false"><span class="word">GLASSBAR</span></div>
+      <nav id="nav"></nav>
+      <div class="side-foot" data-tauri-drag-region><span id="ver"></span></div>
+    </aside>
+    <main>
+      <header class="bar" data-tauri-drag-region>
+        <div class="bar-title" data-tauri-drag-region id="title"></div>
+        <div class="win">
+          <button id="close" class="x" aria-label="close">✕</button>
+          <button id="min" aria-label="minimize">—</button>
+        </div>
+      </header>
+
+      <div class="update" id="update" role="status" hidden><i></i><span class="update-text"></span><span class="update-percent"></span><button class="go"></button></div>
+
+      <section class="page on" id="home">
+        <div class="hero" id="hero">
+          <div class="hero-sky"></div>
+          <div class="hero-edge"></div>
+          <div class="beam"><span></span></div>
+          <div class="hero-text">
+            <div class="eyebrow" data-t="home.eyebrow"></div>
+            <div class="hero-title"><img class="hero-mark" src="mark.png" alt="" draggable="false"><h1>GLASSBAR</h1></div>
+            <p id="hero-lead"></p>
+          </div>
+          <div class="desk">
+            <div class="desk-pop" aria-hidden="true"><i></i><i></i><i></i><b></b></div>
+            <div class="desk-bar" id="tones" role="group"></div>
+            <small data-t="home.real"></small>
+          </div>
+        </div>
+        <div class="strip" id="strip"></div>
+        <div class="parts" id="parts"></div>
+      </section>
+
+      <section class="page" id="taskbar"></section>
+      <section class="page" id="start"></section>
+      <section class="page" id="notify"></section>
+      <section class="page" id="settingsApp"></section>
+      <section class="page" id="explorer"></section>
+      <section class="page" id="battery"></section>
+      <section class="page" id="desk"></section>
+      <section class="page" id="dock"></section>
+      <section class="page" id="program"></section>
+    </main>
+  </div>
+  <div class="toast" id="toast" role="status"></div>
+  <script src="desk/prayer.js"></script>
+  <script src="desk/looks.js"></script>
+  <script src="panel-desk.js"></script>
+  <script src="panel-dock.js"></script>
+  <script src="panel-update.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

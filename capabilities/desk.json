@@ -1,0 +1,9 @@
+{
+  "identifier": "desk",
+  "windows": [
+    "desk-*"
+  ],
+  "permissions": [
+    "core:event:default"
+  ]
+}

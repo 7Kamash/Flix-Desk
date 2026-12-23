@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <title>GlassBar Setup</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app">
+    <aside class="side" data-tauri-drag-region>
+      <div class="brand" data-tauri-drag-region><img class="mark" src="mark.png" alt="" draggable="false"><span class="word">GLASSBAR</span></div>
+      <ol class="steps" id="steps">
+        <li><i>1</i><span data-t="step.setup"></span></li>
+        <li><i>2</i><span data-t="step.work"></span></li>
+        <li><i>3</i><span data-t="step.done"></span></li>
+      </ol>
+      <div class="side-foot" id="version"></div>
+    </aside>
+    <main>
+      <header class="bar" data-tauri-drag-region>
+        <div class="bar-title" data-tauri-drag-region id="title"></div>
+        <div class="lang" id="lang"><button value="ar">عربي</button><button value="en">English</button></div>
+        <div class="win"><button id="close" class="x" aria-label="close">✕</button><button id="min" aria-label="minimize">—</button></div>
+      </header>
+
+      <section class="page" id="setup">
+        <h1 id="setup-title"></h1>
+        <p class="lead" data-t="setup.lead"></p>
+        <div class="rows">
+          <div class="row">
+            <div class="part-ico"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></div>
+            <div class="label"><b data-t="dir"></b><span class="path" id="dir"></span></div>
+            <button class="ghost" id="pick" data-t="change"></button>
+          </div>
+          <div class="row compact"><div class="label"><b id="l-autostart" data-t="autostart"></b><span data-t="autostart.note"></span></div><label class="switch"><input type="checkbox" id="autostart" aria-labelledby="l-autostart" checked><i></i></label></div>
+          <div class="row compact"><div class="label"><b id="l-desktop" data-t="desktop"></b></div><label class="switch"><input type="checkbox" id="desktop" aria-labelledby="l-desktop" checked><i></i></label></div>
+          <div class="row compact"><div class="label"><b id="l-start" data-t="start"></b></div><label class="switch"><input type="checkbox" id="start" aria-labelledby="l-start" checked><i></i></label></div>
+        </div>
+        <div class="actions"><span class="muted" id="size"></span><button class="primary" id="go"></button></div>
+      </section>
+
+      <section class="page" id="work">
+        <div class="center">
+          <img class="big-mark spin" src="mark.png" alt="" draggable="false">
+          <h1 id="work-title"></h1>
+          <div class="bar-track"><div class="bar-fill" id="fill"></div></div>
+          <div class="work-row"><span id="percent"></span><span class="file" id="file"></span></div>
+        </div>
+      </section>
+
+      <section class="page" id="done">
+        <div class="center">
+          <div class="tick"><svg viewBox="0 0 24 24"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg></div>
+          <h1 id="done-title"></h1>
+          <p class="lead" id="done-lead"></p>
+          <div class="actions centered"><button class="ghost" id="finish" data-t="close"></button><button class="primary" id="run" data-t="run"></button></div>
+        </div>
+      </section>
+
+      <section class="page" id="remove">
+        <h1 data-t="rm.title"></h1>
+        <p class="lead" data-t="rm.lead"></p>
+        <div class="rows">
+          <div class="row">
+            <div class="part-ico"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></div>
+            <div class="label"><b data-t="dir"></b><span class="path" id="rm-dir"></span></div>
+          </div>
+          <div class="row">
+            <div class="part-ico"><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></div>
+            <div class="label"><b id="l-rm" data-t="rm.settings"></b><span data-t="rm.settings.note"></span></div>
+            <label class="switch"><input type="checkbox" id="rm-settings" aria-labelledby="l-rm"><i></i></label>
+          </div>
+        </div>
+        <p class="note" data-t="rm.note"></p>
+        <div class="actions"><span></span><button class="danger" id="rm-go" data-t="rm.go"></button></div>
+      </section>
+    </main>
+  </div>
+  <div class="toast" id="toast" role="status"></div>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,18 @@
+{
+  "1.1.0": {
+    "ar": [
+      ["reminders", "الأذكار بصوت العفاسي", "قرّب الماوس من أذكار الصباح أو المساء على سطح المكتب، بتتوسع وبيطلع زر التشغيل والصوت."],
+      ["start", "لون زر ابدأ والبحث", "اختار لون شعار ويندوز ولون العدسة على شريط المهام. الخيار بصفحة شريط المهام."],
+      ["glass", "لون البرنامج", "اضغط على واحد من المربعات الخمسة بالصفحة الرئيسية، وبيتلوّن البرنامج كله مثله."],
+      ["update", "التحديث من جوا البرنامج", "لما يطلع شي جديد بيبين شريط فوق، وبكبسة وحدة بيتحدث البرنامج وبيرجع لحاله."],
+      ["shield", "ملفاتك بأمان", "قبل كل تحديث بتنحفظ نسخة من إعداداتك. وإذا النسخة الجديدة ما اشتغلت، بترجع القديمة لحالها."]
+    ],
+    "en": [
+      ["reminders", "Adhkar, recited by Alafasy", "Move the mouse near the morning or evening adhkar on the desktop: they open up with a play button and the volume."],
+      ["start", "Color of the Start button and Search", "Choose a color for the Windows logo and the magnifying glass on the taskbar. It is on the Taskbar page."],
+      ["glass", "Color of the program", "Press one of the five squares on the first page, and the whole window takes its color."],
+      ["update", "Updates inside the program", "When there is something new, a bar shows up at the top. One press, and GlassBar updates and comes back by itself."],
+      ["shield", "Your files are safe", "A copy of your settings is kept before every update. If the new version doesn't start, the old one comes back by itself."]
+    ]
+  }
+}

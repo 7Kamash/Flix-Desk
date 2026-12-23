@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>GlassBar</title>
+<link rel="stylesheet" href="looks.css">
+<link rel="stylesheet" href="desk.css">
+</head>
+<body class="looks">
+  <div id="walls"></div>
+  <div id="flow">
+    <section class="item" data-item="clock"><div class="body"></div></section>
+    <section class="item" data-item="date"><div class="body"></div></section>
+    <section class="item" data-item="prayers"><div class="body"></div></section>
+    <section class="item" data-item="reminders"><div class="body"></div></section>
+    <div id="rest">
+      <section class="item" data-item="verse"><div class="body">
+        <article id="card" class="glass">
+          <div class="fade">
+            <div class="ref"><span id="surah"></span><span class="chip" id="where"></span></div>
+            <div class="ornament"><i></i><svg viewBox="0 0 24 24"><path d="M12 2l2.600 4.200L19 4.900l-1.300 4.500L22 12l-4.300 2.600 1.300 4.500-4.400-1.300L12 22l-2.600-4.200L5 19.100l1.300-4.500L2 12l4.300-2.600L5 4.900l4.400 1.300z"/><circle cx="12" cy="12" r="3"/></svg><i></i></div>
+            <p id="verse" lang="ar" dir="rtl"></p>
+            <p id="trans" lang="en" dir="ltr"></p>
+          </div>
+          <div class="actions">
+            <button id="prev" class="act"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+            <span class="gap"></span>
+            <button id="play" class="act big"><svg class="i-play" viewBox="0 0 24 24"><path d="M8 5.500v13l10.500-6.500z"/></svg><svg class="i-pause" viewBox="0 0 24 24"><path d="M9 6v12M15 6v12"/></svg></button>
+            <div class="vol" id="vol"><button id="mute" class="act"><svg viewBox="0 0 24 24"><path class="spk" d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z"/><path class="w1" d="M15 9.500a3.500 3.500 0 0 1 0 5"/><path class="w2" d="M17.500 7a7 7 0 0 1 0 10"/><path class="x" d="M16 9.500l5 5M21 9.500l-5 5"/></svg></button><input id="volume" type="range" min="0" max="100"><span id="volNum"></span></div>
+            <button id="copy" class="act"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2.500"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg></button>
+            <button id="fav" class="act"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.400-7-10a4 4 0 0 1 7-2.600A4 4 0 0 1 19 10c0 5.600-7 10-7 10z"/></svg></button>
+            <button id="tafsir" class="act"><svg viewBox="0 0 24 24"><path d="M12 6.500C10 5 7 4.500 4 5v13c3-.5 6 0 8 1.500 2-1.500 5-2 8-1.500V5c-3-.5-6 0-8 1.500z"/><path d="M12 6.500v13"/></svg></button>
+            <button id="read" class="act"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg></button>
+            <button id="shuffle" class="act"><svg viewBox="0 0 24 24"><path d="M4 7h3c4 0 6 10 10 10h3M4 17h3c1.600 0 2.800-1.600 3.900-3.600M13.100 9.600C14.200 8.100 15.400 7 17 7h3"/><path d="M18 4l3 3-3 3M18 14l3 3-3 3"/></svg></button>
+            <button id="open" class="act"><svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/></svg></button>
+            <span class="gap"></span>
+            <button id="next" class="act"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+          </div>
+          <div id="khatma" hidden><div class="line"><span id="khatmaFill"></span></div><small id="khatmaText"></small></div>
+        </article>
+      </div></section>
+    </div>
+  </div>
+  <div id="sheet" class="glass" hidden>
+    <div class="sheet-head"><b id="sheetTitle"></b><span class="gap"></span><div id="sheetTools"></div>
+      <button id="sheetClose" class="act"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div id="sheetBody"></div>
+  </div>
+  <div id="toast" class="glass" hidden></div>
+  <div id="arrange" hidden><i id="middle"></i></div>
+  <div id="hint" class="glass" hidden><span></span><button data-do="reset"></button><button data-do="done"></button></div>
+  <script src="prayer.js"></script>
+  <script src="quran.js"></script>
+  <script src="looks.js"></script>
+  <script src="desk.js"></script>
+</body>
+</html>
