@@ -17,6 +17,7 @@ const DOCK_TEXT = {
     'n.lineColor': 'لون الخط', 'n.lineFill': 'شفافية الخط', 'n.lineFill.note': 'صفر واضح تمامًا', 'n.lineLength': 'طول الخط', 'n.lineLength.note': 'بالمية من حجم الأيقونة', 'n.lineWidth': 'سماكة الخط',
     'n.monitor': 'على أي شاشة', 'n.edge': 'وين على الشاشة', 'n.bottom': 'تحت', 'n.top': 'فوق', 'n.offset': 'البعد عن الحافة',
     'n.hide': 'مع النوافذ', 'n.hide.note': 'وصّل الماوس لحافة الشاشة وبيطلع لقدّام. مع الألعاب بيختفي دايمًا', 'n.behind': 'ورا النوافذ', 'n.never': 'قدّام دايمًا', 'n.max': 'بيختفي مع نافذة مكبّرة', 'n.cover': 'بيختفي لما تغطيه نافذة', 'n.always': 'مخفي دايمًا',
+    'n.out': 'لما تسحب أيقونة لبرا', 'n.out.note': 'من الشريط نفسه، على سطح المكتب أو على مجلد مفتوح', 'n.remove.it': 'بتنحذف', 'n.shortcut': 'بيطلع اختصارها مكانها',
     'n.locked': 'قفل الأيقونات', 'n.locked.note': 'ما بتنسحب ولا بتنشال بالغلط',
   },
   en: {
@@ -36,6 +37,7 @@ const DOCK_TEXT = {
     'n.lineColor': 'Color of the line', 'n.lineFill': 'Transparency of the line', 'n.lineFill.note': 'Zero is fully solid', 'n.lineLength': 'Length of the line', 'n.lineLength.note': 'Percent of the icon size', 'n.lineWidth': 'Thickness of the line',
     'n.monitor': 'On which screen', 'n.edge': 'Where on the screen', 'n.bottom': 'Bottom', 'n.top': 'Top', 'n.offset': 'Distance from the edge',
     'n.hide': 'With windows', 'n.hide.note': 'Comes to the front when the pointer touches the edge of the screen. Always hides for games', 'n.behind': 'Behind them', 'n.never': 'Always in front', 'n.max': 'Hides for a maximized window', 'n.cover': 'Hides when a window covers it', 'n.always': 'Always hidden',
+    'n.out': 'Dragging an icon off the dock', 'n.out.note': 'Onto the desktop, or into an open folder', 'n.remove.it': 'Removes it', 'n.shortcut': 'Leaves a shortcut there',
     'n.locked': 'Lock the icons', 'n.locked.note': "They can't be moved or removed by accident",
   },
 };
@@ -245,6 +247,7 @@ function dockPage() {
       row(t('n.monitor'), '', seg(where, () => d.monitor, v => d.monitor = v)),
       row(t('n.edge'), '', seg(['bottom', 'top'].map(e => [e, t('n.' + e)]), () => d.edge, v => d.edge = v)), num('offset', 0, 400),
       row(t('n.hide'), t('n.hide.note'), select(['behind', 'never', 'max', 'cover', 'always'].map(k => [k, t('n.' + k)]), () => d.hide, v => d.hide = v, t('n.hide'))),
+      row(t('n.out'), t('n.out.note'), seg([['remove', t('n.remove.it')], ['shortcut', t('n.shortcut')]], () => d.off, v => d.off = v)),
       row(t('n.locked'), t('n.locked.note'), toggle(() => d.locked, v => { d.locked = v; draw(); }, t('n.locked')))),
   ];
 }

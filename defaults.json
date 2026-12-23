@@ -644,6 +644,7 @@
     "dotColor": "#E8202A",
     "bounce": true,
     "hide": "behind",
+    "off": "remove",
     "locked": false,
     "items": [
       {

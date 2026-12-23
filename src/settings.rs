@@ -231,6 +231,9 @@ pub struct Dock {
     /// never, max (for maximised windows), cover (when a window needs the
     /// place) or always; "behind" leaves it where it is, below the windows
     pub hide: String,
+    /// What dragging an icon off the dock does: "remove" it, or leave a
+    /// "shortcut" to it where it was let go
+    pub off: String,
     /// Nothing can be dragged.
     pub locked: bool,
     pub items: Vec<DockItem>,

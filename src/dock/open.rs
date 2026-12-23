@@ -214,7 +214,7 @@ pub fn front_rect() -> Option<RECT> {
 
 /// Runs on a thread of its own: a slow disk or Windows' question about
 /// administrator rights would hold the dock up.
-fn apart(f: impl FnOnce() + Send + 'static) {
+pub fn apart(f: impl FnOnce() + Send + 'static) {
     std::thread::spawn(move || unsafe {
         CoInitializeEx(std::ptr::null(), COINIT_APARTMENTTHREADED as u32);
         f();

@@ -41,8 +41,10 @@ pub const WM_MOUSELEAVE: u32 = 0x02A3;
 struct Slot {
     item: DockItem,
     key: String,
-    /// Its middle, from the left of the canvas.
+    /// Its middle, from the left of the canvas: where it is drawn, and where
+    /// it would be with nothing grown.
     x: f32,
+    rest: f32,
     placed: bool,
     /// From 0 to 1: how far it has grown under the pointer, and come in.
     grow: f32,
@@ -65,6 +67,9 @@ struct Bar {
     /// Whose name shows, and how clearly.
     named: usize,
     label: f32,
+    /// What the row grows around, and how much of that there is.
+    focus: f32,
+    near: f32,
     /// Where something would land.
     gap: Option<usize>,
     /// The item that opens the files over it.
@@ -227,6 +232,22 @@ fn ease(value: &mut f32, to: f32, rate: f32, dt: f32, near: f32) -> bool {
         *value = to;
     }
     true
+}
+
+/// How far each place has grown and where its middle goes, when all of them
+/// make room around `focus`. What is there stays there and everything else
+/// flows from it, so nothing jumps when the pointer goes from one icon to the
+/// next, and the ends of the row keep still.
+fn swell(rest: &[f32], focus: f32, near: f32, pitch: f32, spread: u32, extra: f32) -> (Vec<f32>, Vec<f32>) {
+    let reach = spread as f32 + 0.5;
+    let growth: Vec<f32> = rest.iter().map(|x| near * (((focus - x).abs() / pitch / reach).min(1.0) * std::f32::consts::FRAC_PI_2).cos().powi(2)).collect();
+    let to = |x: f32| {
+        let (from, until) = (focus.min(x), focus.max(x));
+        let more: f32 = rest.iter().zip(&growth).map(|(m, g)| g * extra * ((m + pitch / 2.0).min(until) - (m - pitch / 2.0).max(from)).max(0.0) / pitch).sum();
+        x + more * (x - focus).signum()
+    };
+    let places = rest.iter().map(|x| to(*x)).collect();
+    (growth, places)
 }
 
 /// A line between two icons, around this point.
@@ -417,7 +438,8 @@ impl Ui {
             let mut bar = match before {
                 Some(mut bar) => {
                     let shift = (width - bar.canvas.width) as f32 / 2.0;
-                    bar.slots.iter_mut().chain(&mut bar.leaving).for_each(|s| s.x += shift);
+                    bar.slots.iter_mut().chain(&mut bar.leaving).for_each(|s| (s.x, s.rest) = (s.x + shift, s.rest + shift));
+                    bar.focus += shift;
                     (bar.canvas, bar.screen, bar.k) = (canvas, screen, k);
                     bar
                 }
@@ -435,6 +457,8 @@ impl Ui {
                         mouse: None,
                         named: 0,
                         label: 0.0,
+                        focus: 0.0,
+                        near: 0.0,
                         gap: None,
                         onto: None,
                         shown: 0.0,
@@ -470,7 +494,7 @@ impl Ui {
                 let key = key(item, bin_full);
                 let slot = match old.iter().position(|s| s.item == *item).or_else(|| old.iter().position(|s| s.item.path == item.path && s.item.args == item.args && item.path != LINE)) {
                     Some(i) => Slot { item: item.clone(), key, ..old.remove(i) },
-                    None => Slot { item: item.clone(), key, x: 0.0, placed: false, grow: 0.0, appear: if first { 1.0 } else { 0.0 }, jump: None },
+                    None => Slot { item: item.clone(), key, x: 0.0, rest: 0.0, placed: false, grow: 0.0, appear: if first { 1.0 } else { 0.0 }, jump: None },
                 };
                 bar.slots.push(slot);
             }
@@ -535,38 +559,38 @@ impl Ui {
             goals.push(Some(left + (place as f32 + 0.5) * pitch));
             place += 1;
         }
-        // The neighbours grow along, by how near the pointer is.
-        let reach = look.spread as f32 + 0.5;
-        let grown = |n: usize, x: f32| match (hover, bar.mouse) {
-            (Some(h), _) if look.spread == 0 => (h == n) as u32 as f32,
-            (Some(_), Some((mx, _))) => {
-                let d = ((mx - x).abs() / pitch / reach).min(1.0);
-                (d * std::f32::consts::FRAC_PI_2).cos().powi(2)
+        for (slot, goal) in bar.slots.iter_mut().zip(goals) {
+            let Some(goal) = goal else { continue };
+            if !slot.placed {
+                (slot.rest, slot.placed) = (goal, true);
             }
-            _ => 0.0,
-        };
-        let growth: Vec<f32> = goals.iter().enumerate().map(|(n, x)| x.map_or(0.0, |x| if bar.slots[n].item.path == LINE { 0.0 } else { grown(n, x) })).collect();
-        if let Some(h) = hover.filter(|_| look.spread > 0) {
-            let extra = |n: usize| growth[n] * look.size as f32 * bar.k * (look.grow as f32 / 100.0 - 1.0);
-            let mut push = extra(h) / 2.0;
-            for n in h + 1..goals.len() {
-                goals[n] = goals[n].map(|x| x + push + extra(n) / 2.0);
-                push += extra(n);
-            }
-            push = extra(h) / 2.0;
-            for n in (0..h).rev() {
-                goals[n] = goals[n].map(|x| x - push - extra(n) / 2.0);
-                push += extra(n);
-            }
+            moving |= ease(&mut slot.rest, goal, 18.0, dt, 0.3);
         }
-        for (n, slot) in bar.slots.iter_mut().enumerate() {
-            if let Some(goal) = goals[n] {
-                if !slot.placed {
-                    (slot.x, slot.placed) = (goal, true);
-                }
-                moving |= ease(&mut slot.x, goal, 18.0, dt, 0.3);
+        // The neighbours grow along, by how near the pointer is.
+        let together = look.spread > 0;
+        if let (Some(_), Some((x, _)), true) = (hover, bar.mouse, together) {
+            if bar.near < 0.05 {
+                bar.focus = x;
             }
-            moving |= ease(&mut slot.grow, growth[n], 24.0, dt, 0.01);
+            moving |= ease(&mut bar.focus, x, 45.0, dt, 0.2);
+            moving |= ease(&mut bar.near, 1.0, 14.0, dt, 0.005);
+        } else {
+            moving |= ease(&mut bar.near, 0.0, 14.0, dt, 0.005);
+        }
+        let extra = look.size as f32 * bar.k * (look.grow as f32 / 100.0 - 1.0);
+        let rest: Vec<f32> = bar.slots.iter().map(|s| s.rest).collect();
+        let (growth, places) = swell(&rest, bar.focus, bar.near, pitch, look.spread, extra);
+        for (n, slot) in bar.slots.iter_mut().enumerate() {
+            // Less than a pixel is nothing for the ones that aren't growing.
+            if bar.near == 0.0 || growth[n] > 0.0 || (places[n] - slot.x).abs() > 0.8 {
+                slot.x = places[n];
+            }
+            match slot.item.path == LINE {
+                true => slot.grow = 0.0,
+                // On its own it grows in its place.
+                false if !together => moving |= ease(&mut slot.grow, (hover == Some(n)) as u32 as f32, 24.0, dt, 0.01),
+                false => slot.grow = growth[n],
+            }
             moving |= ease(&mut slot.appear, 1.0, 12.0, dt, 0.01);
             if slot.jump.is_some_and(|since| hop(since).is_none()) {
                 slot.jump = None;
@@ -855,7 +879,14 @@ impl Ui {
         }
         if away {
             let font = Font::new(if self.arabic { "Segoe UI" } else { &self.look.font }, 12.5 * k);
-            canvas.word(if self.arabic { "شيل" } else { "Remove" }, &font, 0xFFFF_FFFF, x, size + 5.0 * k, 1.0);
+            let stays = self.look.off == "shortcut" && !line;
+            let text = match (stays, self.arabic) {
+                (true, true) => "اختصار هون",
+                (true, false) => "Shortcut here",
+                (false, true) => "شيل",
+                (false, false) => "Remove",
+            };
+            canvas.word(text, &font, 0xFFFF_FFFF, x, size + 5.0 * k, 1.0);
         }
         (self.ghost.canvas, self.ghost.alpha, self.ghost.fading, self.ghost.away) = (Some(canvas), if away { 0.95 } else { 0.8 }, false, away);
         self.move_ghost();
@@ -907,7 +938,7 @@ impl Ui {
             b.slots.get_mut(drag.from).map(|s| (s, x))
         }) {
             // It slides from the hand into its place.
-            slot.0.x = slot.1;
+            (slot.0.x, slot.0.rest) = (slot.1, slot.1);
         }
         match gap {
             _ if !done => {}
@@ -917,6 +948,8 @@ impl Ui {
                 self.changed();
             }
             Some(_) => {}
+            // It stays on the dock if no shortcut can be made of it.
+            None if self.look.off == "shortcut" && self.look.items.get(drag.from).is_some_and(|i| i.path != LINE && !super::out::put(i, (p.x, p.y))) => {}
             None => {
                 if let Some(slot) = self.bar(drag.window).and_then(|b| (drag.from < b.slots.len()).then(|| b.slots.remove(drag.from))) {
                     drop(slot);
@@ -1293,5 +1326,39 @@ pub fn run(shared: Arc<Shared>, send: Sender<Event>) {
         SetTimer(window, TICK, 200, None);
         let mut message: MSG = std::mem::zeroed();
         while turn(&mut message, &mut |_| false) {}
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The pointer goes along the whole row in small steps: every icon moves
+    /// along smoothly, and the ends keep still while it is far from them.
+    #[test]
+    fn the_row_does_not_shake() {
+        let pitch = 43.0;
+        for spread in 1..=5 {
+            let rest: Vec<f32> = (0..30).map(|n| 100.0 + (n as f32 + 0.5) * pitch).collect();
+            let (mut before, mut ends): (Option<Vec<f32>>, Vec<(f32, f32)>) = (None, Vec::new());
+            for step in 0..(30.0 * pitch) as i32 * 4 {
+                let focus = 100.0 + step as f32 / 4.0;
+                let (growth, x) = swell(&rest, focus, 1.0, pitch, spread, 20.0);
+                assert!(growth.iter().all(|g| (0.0..=1.0).contains(g)));
+                assert!(x.windows(2).all(|w| w[1] - w[0] >= pitch - 0.01));
+                if let Some(before) = &before {
+                    let most = x.iter().zip(before).map(|(a, b)| (a - b).abs()).fold(0.0, f32::max);
+                    assert!(most < 0.25, "spread {spread}: {most} at {focus}");
+                }
+                if (focus - 100.0) / pitch > spread as f32 + 1.0 && (focus - 100.0) / pitch < 29.0 - spread as f32 {
+                    ends.push((x[0], x[29]));
+                }
+                before = Some(x);
+            }
+            let range = |f: fn(&(f32, f32)) -> f32| ends.iter().map(f).fold((f32::MAX, f32::MIN), |r, v| (r.0.min(v), r.1.max(v)));
+            let (l, r) = (range(|e| e.0), range(|e| e.1));
+            println!("spread {spread}: the ends move by {:.2} and {:.2}", l.1 - l.0, r.1 - r.0);
+            assert!(l.1 - l.0 < 2.0 && r.1 - r.0 < 2.0);
+        }
     }
 }
