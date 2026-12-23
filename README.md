@@ -47,6 +47,8 @@ The first look is glass: tall numbers that reach down to the hills and trees of 
 
 <p align="center"><img src="docs/readme/en/desktop.webp" alt="Clock, date, prayer times, adhkar and a verse on the desktop" width="860"></p>
 
+Icons on your desktop stay yours: one that lies below a piece shows through its glass, and you can open it and drag it as always.
+
 Move the mouse near the morning or evening adhkar and they open up: play, pause and volume, recited by Mishary Alafasy.
 
 <p align="center"><img src="docs/readme/en/adhkar.webp" alt="The adhkar with their play button and volume" width="860"></p>
@@ -90,7 +92,7 @@ It tells you when it is time to pray, even while do not disturb is on, when a so
 
 ### Batteries
 
-Your wireless mouse, keyboard, headset and controller on the taskbar, and the battery of the laptop itself, with a warning when a device runs low. Three looks: a battery with its percentage, the number inside it, or a thin line.
+Your wireless mouse, keyboard, headset and controller on the taskbar, and the battery of the laptop itself, with a warning when a device runs low. Windows' own battery next to the clock goes away meanwhile, so that it isn't there twice. Three looks: a battery with its percentage, the number inside it, or a thin line.
 
 <p align="center"><img src="docs/readme/en/battery.webp" alt="The batteries page of Flix Desk" width="860"></p>
 

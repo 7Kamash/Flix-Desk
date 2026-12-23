@@ -529,6 +529,7 @@
     "alerts": true,
     "alertLevel": 20,
     "showLaptop": true,
+    "hideWindows": true,
     "showMouse": true,
     "showKeyboard": true,
     "showHeadset": true,

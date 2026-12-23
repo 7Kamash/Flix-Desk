@@ -194,6 +194,8 @@ pub struct Battery {
     pub alerts: bool,
     pub alert_level: u32,
     pub show_laptop: bool,
+    /// Windows' own battery by the clock goes, while the laptop's is in the row.
+    pub hide_windows: bool,
     pub show_mouse: bool,
     pub show_keyboard: bool,
     pub show_headset: bool,

@@ -1,4 +1,14 @@
 {
+  "2.1.1": {
+    "ar": [
+      ["desk", "أيقونات سطح المكتب بتضل إلك", "الأيقونة اللي تحت الساعة أو الآية أو أي قطعة صارت تبيّن من خلال الزجاج، وفيك تفتحها وتسحبها بدون ما تزيح القطعة."],
+      ["battery", "بطارية وحدة باللابتوب", "لما تكون بطارية اللابتوب شغّالة بـ Flix Desk، بطارية ويندوز اللي جنب الساعة بتختفي مشان ما تتكرر. فيك ترجّعها من صفحة البطاريات."]
+    ],
+    "en": [
+      ["desk", "Your desktop icons stay yours", "An icon below the clock, the verse or any other piece shows through the glass now, and you can open it and drag it without moving the piece away."],
+      ["battery", "One battery on a laptop", "While Flix Desk shows the laptop's battery, Windows' own battery next to the clock is hidden, so that it isn't there twice. You can bring it back on the Batteries page."]
+    ]
+  },
   "2.1.0": {
     "ar": [
       ["notch", "نوتشي من جوا بشكل جديد", "صفحاته صارت أرتب وأوضح، وإله لمعة زجاج بلون البرنامج، متل زاوية Flix Desk."],
