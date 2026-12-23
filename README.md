@@ -116,7 +116,7 @@ No account, no ads, and nothing about you is collected. Texts you copy stay in N
 | A file that fits your build of Windows | msdl.microsoft.com |
 | Prayer times, and finding your city | api.aladhan.com, geocoding-api.open-meteo.com |
 | The weather on Notchi's page | api.open-meteo.com |
-| Lyrics on Notchi's page, if you switch them on: the song and its artist | lrclib.net |
+| Lyrics of the song that plays, until you switch them off in Notchi's settings: the song and its artist | lrclib.net |
 | Listening to verses and adhkar (kept afterwards) | cdn.islamic.network, everyayah.com, archive.org |
 | Corsair's iCUE file, only if you ask for it | corsairofficial.github.io |
 

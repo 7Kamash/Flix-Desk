@@ -116,7 +116,7 @@
 | ملف يناسب نسخة ويندوزك | msdl.microsoft.com |
 | مواقيت الصلاة، والبحث عن مدينتك | api.aladhan.com, geocoding-api.open-meteo.com |
 | الطقس بصفحة نوتشي | api.open-meteo.com |
-| كلمات الأغاني بنوتشي، إذا شغّلتها: اسم الأغنية والمغني | lrclib.net |
+| كلمات الأغنية اللي شغّالة، لحد ما تطفيها من إعدادات نوتشي: اسم الأغنية والمغني | lrclib.net |
 | سماع الآيات والأذكار (وبتنحفظ بعدها) | cdn.islamic.network, everyayah.com, archive.org |
 | ملف iCUE من Corsair، إذا طلبته إنت | corsairofficial.github.io |
 

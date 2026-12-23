@@ -1,0 +1,107 @@
+{
+  "taskbar": {
+    "height": 46
+  },
+  "glass": {
+    "taskViewNormal": false
+  },
+  "logo": {
+    "start": "#ffffff",
+    "search": "#ffffff",
+    "center": true,
+    "tidy": true
+  },
+  "notify": {
+    "theme": "FrostyGlass",
+    "useRules": false
+  },
+  "explorer": {
+    "light": {
+      "a": 179
+    },
+    "dark": {
+      "a": 179
+    }
+  },
+  "battery": {
+    "refreshSeconds": 300,
+    "look": "inside",
+    "glow": true,
+    "color": "#e3e3e3",
+    "anchor": "tray",
+    "offsetX": -4,
+    "offsetY": 0
+  },
+  "desk": {
+    "monitor": "primary",
+    "accent": "#72d9f3",
+    "clock": {
+      "scale": 104
+    },
+    "date": {
+      "scale": 124,
+      "opacity": 85
+    },
+    "prayers": {
+      "box": 10,
+      "blur": 20
+    },
+    "reminders": {
+      "box": 10,
+      "blur": 20
+    },
+    "verse": {
+      "box": 10,
+      "blur": 20
+    },
+    "prayerNotify": true,
+    "continuous": true
+  },
+  "control": {
+    "on": true,
+    "fill": 0,
+    "blur": 15,
+    "cover": 30,
+    "tiles": [
+      { "name": "wifi", "w": 2, "h": 1 },
+      { "name": "media", "w": 2, "h": 2 },
+      { "name": "bluetooth", "w": 1, "h": 1 },
+      { "name": "hotspot", "w": 1, "h": 1 },
+      { "name": "quiet", "w": 2, "h": 1 },
+      { "name": "lock", "w": 1, "h": 1 },
+      { "name": "airplane", "w": 1, "h": 1 },
+      { "name": "light", "w": 1, "h": 2 },
+      { "name": "sound", "w": 1, "h": 2 },
+      { "name": "capture", "w": 1, "h": 1 },
+      { "name": "settings", "w": 2, "h": 1 },
+      { "name": "power", "w": 1, "h": 1 }
+    ]
+  },
+  "notch": {
+    "on": true,
+    "scale": 99,
+    "look": {
+      "shape": "float",
+      "thick": 40
+    },
+    "place": {
+      "thin": true
+    },
+    "small": {
+      "right": "weather"
+    },
+    "notice": {
+      "caps": true,
+      "ring": "alarm"
+    },
+    "music": {
+      "lyrics": true,
+      "line": true
+    },
+    "prayer": {
+      "before": 5,
+      "sound": "alarm",
+      "pause": true
+    }
+  }
+}

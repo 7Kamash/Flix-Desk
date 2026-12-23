@@ -4,7 +4,11 @@ use serde_json::Value;
 use std::collections::{BTreeMap, HashMap};
 use std::path::Path;
 
+/// What a file that is there already leaves out. This stays as it is: whoever
+/// has Flix Desk must not get another look by an update.
 const DEFAULTS: &str = include_str!("../defaults.json");
+/// The look of a new installation, as far as it differs from that.
+const FRESH: &str = include_str!("../fresh.json");
 
 #[derive(Serialize, Deserialize, Clone)]
 #[serde(rename_all = "camelCase")]
@@ -402,9 +406,14 @@ pub struct Color {
     pub a: u8,
 }
 
-/// Flix Desk's own look, and over it the one in my-look.json next to the
-/// settings, if someone put one there: "back to the original look" gives that.
+/// Over both comes my-look.json next to the settings, if someone put one there.
 fn base() -> Value {
+    look(false)
+}
+
+/// `fresh`: as a new installation has it. "Back to the original look" gives
+/// that too.
+fn look(fresh: bool) -> Value {
     static OWN: std::sync::OnceLock<Option<Value>> = std::sync::OnceLock::new();
     let mut all: Value = serde_json::from_str(DEFAULTS).expect("defaults.json");
     let own = OWN.get_or_init(|| {
@@ -414,6 +423,9 @@ fn base() -> Value {
         merge(&mut all, own.clone());
         serde_json::from_value::<Settings>(all).ok().map(|_| own)
     });
+    if fresh {
+        merge(&mut all, serde_json::from_str(FRESH).expect("fresh.json"));
+    }
     if let (Some(own), false) = (own, cfg!(test)) {
         merge(&mut all, own.clone());
     }
@@ -461,7 +473,17 @@ fn same_kind(base: &Value, value: &mut Value) {
 
 impl Settings {
     pub fn defaults() -> Self {
-        serde_json::from_value(base()).expect("defaults.json")
+        serde_json::from_value(look(true)).expect("fresh.json")
+    }
+
+    /// The setup leaves a file with the language and this mark. The whole look
+    /// is written down at once, so that no later version changes it.
+    fn first(text: &[u8]) -> Option<Self> {
+        let given: Value = serde_json::from_slice(text).ok()?;
+        given.get("first")?.as_bool().filter(|first| *first)?;
+        let mut all = look(true);
+        merge(&mut all, given);
+        Self::from_value(all).ok()
     }
 
     pub fn from_value(mut value: Value) -> Result<Self, String> {
@@ -528,10 +550,16 @@ impl Settings {
     pub fn load(path: &Path) -> Self {
         if !path.exists() {
             // The first start. There is nothing new to tell.
-            return Self { seen: env!("CARGO_PKG_VERSION").into(), ..Self::defaults() };
+            let new = Self { seen: env!("CARGO_PKG_VERSION").into(), ..Self::defaults() };
+            let _ = new.save(path);
+            return new;
         }
         // Another program, such as a virus scanner, may hold it for a moment.
         let text = (0..20).find_map(|_| std::fs::read(path).inspect_err(|_| std::thread::sleep(std::time::Duration::from_millis(100))).ok()).unwrap_or_default();
+        if let Some(new) = Self::first(&text) {
+            let _ = new.save(path);
+            return new;
+        }
         let (good, broken) = (path.with_extension("good.json"), path.with_extension("broken.json"));
         match Self::read(&text) {
             Some((settings, whole)) => {
@@ -648,9 +676,59 @@ mod tests {
         let s = Settings::defaults();
         assert_eq!(s.start.rules.len(), 60);
         assert_eq!(s.start.rules.iter().map(|r| r.styles.len()).sum::<usize>(), 115);
-        assert!(s.taskbar_cfg().starts_with("TaskbarHeight=36\nIconSize=18\nTaskbarButtonWidth=44\n"));
-        assert!(s.notify.cfg().contains("controlStyles[5].styles[0]=CornerRadius=25\n"));
+        assert!(s.taskbar_cfg().starts_with("TaskbarHeight=46\nIconSize=18\nTaskbarButtonWidth=44\n"));
+        assert!(s.notify.cfg().starts_with("theme=FrostyGlass\n") && !s.notify.cfg().contains("controlStyles"));
         assert!(s.settings_app.cfg().starts_with("theme=Translucent_Settings11\n"));
+        let before: Settings = serde_json::from_value(base()).unwrap();
+        assert!(before.taskbar_cfg().starts_with("TaskbarHeight=36\n"));
+        assert!(before.notify.cfg().contains("controlStyles[5].styles[0]=CornerRadius=25\n"));
+        assert!(s.dock == before.dock);
+    }
+
+    /// Nothing in it is of one computer only, and all of it means something.
+    #[test]
+    fn the_fresh_look_suits_every_computer() {
+        fn known(base: &Value, over: &Value, at: &str) {
+            for (key, value) in over.as_object().into_iter().flatten() {
+                let old = base.get(key).unwrap_or_else(|| panic!("{at}/{key}"));
+                assert_eq!(std::mem::discriminant(old), std::mem::discriminant(value), "{at}/{key}");
+                known(old, value, &format!("{at}/{key}"));
+            }
+        }
+        let fresh: Value = serde_json::from_str(FRESH).unwrap();
+        known(&serde_json::from_str(DEFAULTS).unwrap(), &fresh, "");
+        for word in ["DISPLAY", ":\\", "seats", "places", "\"place\": {\"", "\"dock\"", "\"lang\"", "\"seen\""] {
+            assert!(!FRESH.contains(word), "{word}");
+        }
+        // Checking it changes nothing.
+        let whole = serde_json::to_value(Settings::defaults()).unwrap();
+        assert_eq!(serde_json::to_value(Settings::from_value(whole.clone()).unwrap()).unwrap(), whole);
+    }
+
+    #[test]
+    fn only_a_new_installation_gets_the_fresh_look() {
+        let dir = std::env::temp_dir().join("flix-desk-test-first");
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("settings.json");
+        let look = |s: &Settings| (s.taskbar.height, s.logo.center, s.control.on, s.notch.on);
+        // As the setup writes it.
+        std::fs::write(&file, r#"{"lang":"en","seen":"9.9.9","first":true}"#).unwrap();
+        let s = Settings::load(&file);
+        assert_eq!((look(&s), s.lang.as_str(), s.seen.as_str()), ((46, true, true, true), "en", "9.9.9"));
+        // From then on it is the person's own, whatever later versions bring.
+        let kept: Value = serde_json::from_slice(&std::fs::read(&file).unwrap()).unwrap();
+        assert!(kept.get("first").is_none() && kept["taskbar"]["height"] == 46 && kept["notch"]["look"]["shape"] == "float");
+        assert_eq!(look(&Settings::load(&file)), (46, true, true, true));
+        // Someone who had it before and never changed anything, or only one thing.
+        for old in [r#"{"lang":"ar","seen":"1.3.0"}"#, r#"{"lang":"ar","seen":"2.0.0"}"#, r#"{"lang":"ar","taskbar":{"icon":20}}"#] {
+            std::fs::write(&file, old).unwrap();
+            assert_eq!(look(&Settings::load(&file)), (36, false, false, false), "{old}");
+        }
+        std::fs::remove_file(&file).unwrap();
+        assert_eq!(look(&Settings::load(&file)), (46, true, true, true));
+        assert!(file.exists());
+        std::fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]

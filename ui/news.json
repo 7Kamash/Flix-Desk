@@ -1,4 +1,12 @@
 {
+  "2.0.1": {
+    "ar": [
+      ["program", "شكل جديد لأول تثبيت", "اللي بيثبّت Flix Desk أول مرة بيلاقيه مرتّب وجاهز: شريط المهام والبطاريات ولوحة التحكم ونوتشي. إعداداتك إنت ما تغيّر فيها شي، وإذا حابب تجرّب الشكل الجديد بقسم معيّن، كبس «رجّع الشكل الأصلي» فوق بصفحته."]
+    ],
+    "en": [
+      ["program", "A new look to start with", "A new installation is tidy and ready from the first moment: the taskbar, the batteries, the control center and Notchi. Nothing of your own settings has changed. To try the new look for one part, choose “Back to the original look” at the top of its page."]
+    ]
+  },
   "2.0.0": {
     "ar": [
       ["update", "اسم جديد: Flix Desk", "GlassBar صار اسمه Flix Desk. نفس البرنامج ونفس إعداداتك، وما في شي لازم تعمله."],
