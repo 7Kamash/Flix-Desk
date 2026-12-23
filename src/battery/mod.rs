@@ -37,7 +37,7 @@ pub enum Kind {
 /// time holds up only its like.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum Source {
-    /// GlassBar itself (read.rs).
+    /// Flix Desk itself (read.rs).
     Own,
     /// Battery Hub's files, iCUE and Windows.
     Others,
@@ -193,12 +193,12 @@ fn rival() -> bool {
     }
 }
 
-/// Everything that GlassBar has no reader of its own for.
+/// Everything that Flix Desk has no reader of its own for.
 fn ask_others(shared: &Shared, hub: &mut hub::Hub, icue: &mut icue::Icue, asked: bool) -> Vec<read::Reading> {
     let (state, mut out) = icue.read();
     shared.state.lock().unwrap().icue = state;
     out.extend(system::read());
-    // What answers GlassBar itself isn't asked twice. The INZONE H9 can't be shared at all.
+    // What answers Flix Desk itself isn't asked twice. The INZONE H9 can't be shared at all.
     let mut own: Vec<String> = vec!["054c:0e53".into()];
     {
         let s = shared.state.lock().unwrap();
@@ -261,7 +261,7 @@ fn run(shared: &Shared, source: Source, mut read: impl FnMut(bool) -> Vec<read::
     }
 }
 
-/// The maker's and the product's number: in the path of a device that GlassBar
+/// The maker's and the product's number: in the path of a device that Flix Desk
 /// reads itself they are written vid_1532&pid_00a4, and Battery Hub's names
 /// begin with them as 5426:164.
 fn usb(key: &str) -> Option<(u16, u16)> {
@@ -301,7 +301,7 @@ fn merge(devices: &mut Vec<Device>, readings: Vec<read::Reading>, source: Source
     for d in devices.iter_mut().filter(|d| mine(d) && d.fails == 0 && told.contains(&d.kind)) {
         d.told = true;
     }
-    // One that slept when GlassBar asked it may have answered the others.
+    // One that slept when Flix Desk asked it may have answered the others.
     let own: Vec<_> = devices.iter().filter(|d| d.source == Source::Own && d.fails == 0).filter_map(|d| usb(&d.key)).collect();
     devices.retain(|d| d.source == Source::Own || usb(&d.key).is_none_or(|u| !own.contains(&u)));
     devices.sort_by_key(|d| d.kind);

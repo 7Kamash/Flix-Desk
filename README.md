@@ -1,9 +1,9 @@
 **English** · [العربية](README.ar.md)
 
-<p align="center"><img src="docs/readme/en/cover.webp" alt="GlassBar over a desktop with its clock, prayer times and taskbar" width="860"></p>
+<p align="center"><img src="docs/readme/en/cover.webp" alt="Flix Desk over a desktop with its clock, prayer times and taskbar" width="860"></p>
 
-<h1 align="center">GlassBar</h1>
-<p align="center"><b>The look of Windows 11, from one place.</b><br>Taskbar, Start menu, notifications, File Explorer, the desktop, a dock, a control center, a notch and your batteries, in one small program.</p>
+<h1 align="center">Flix Desk</h1>
+<p align="center"><b>The look of Windows 11, from one place.</b><br>Taskbar, Start menu, notifications, File Explorer, the desktop, a dock, a control center, a notch and your batteries, in one small program.<br><sub>Until version 1.3 it was called GlassBar.</sub></p>
 
 <div align="center">
 
@@ -11,17 +11,17 @@
 |:---:|:---:|:---:|:---:|
 | each has its own switch | on the desktop, with dates, prayers and verses | by the Windhawk community | about 10 MB, no administrator needed |
 
-[![Version](https://img.shields.io/github/v/release/Sattout-Flix/GlassBar?style=for-the-badge&label=Version&color=ff7a00&labelColor=11141c)](https://github.com/Sattout-Flix/GlassBar/releases/latest)
-[![Downloads](https://img.shields.io/github/downloads/Sattout-Flix/GlassBar/total?style=for-the-badge&label=Downloads&color=ff7a00&labelColor=11141c)](https://github.com/Sattout-Flix/GlassBar/releases)
+[![Version](https://img.shields.io/github/v/release/Sattout-Flix/Flix-Desk?style=for-the-badge&label=Version&color=ff7a00&labelColor=11141c)](https://github.com/Sattout-Flix/Flix-Desk/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/Sattout-Flix/Flix-Desk/total?style=for-the-badge&label=Downloads&color=ff7a00&labelColor=11141c)](https://github.com/Sattout-Flix/Flix-Desk/releases)
 ![Windows 11](https://img.shields.io/badge/Windows-11-ff7a00?style=for-the-badge&labelColor=11141c)
 [![License](https://img.shields.io/badge/License-GPL--3.0-ff7a00?style=for-the-badge&labelColor=11141c)](LICENSE)
 
-### [⬇ Download GlassBar-Setup.exe](https://github.com/Sattout-Flix/GlassBar/releases/latest/download/GlassBar-Setup.exe)
+### [⬇ Download Flix-Desk-Setup.exe](https://github.com/Sattout-Flix/Flix-Desk/releases/latest/download/Flix-Desk-Setup.exe)
 
 </div>
 
 > [!IMPORTANT]
-> Download GlassBar only from this repository's [Releases](https://github.com/Sattout-Flix/GlassBar/releases). The setup is not signed with a paid certificate, so Windows SmartScreen may say it doesn't know it: *More info*, then *Run anyway*. Every release is built on GitHub from the code you see here, and [you can check that](#is-it-really-this-code).
+> Download Flix Desk only from this repository's [Releases](https://github.com/Sattout-Flix/Flix-Desk/releases). The setup is not signed with a paid certificate, so Windows SmartScreen may say it doesn't know it: *More info*, then *Run anyway*. Every release is built on GitHub from the code you see here, and [you can check that](#is-it-really-this-code).
 
 ## What it does
 
@@ -29,7 +29,7 @@
 
 Height, icon size and button width to the pixel. Fully clear, frosted, or as Windows has it, with any tint. The Windows logo and the search glass each take a color of their own, animations included.
 
-<p align="center"><img src="docs/readme/en/taskbar.webp" alt="The taskbar page of GlassBar" width="860"></p>
+<p align="center"><img src="docs/readme/en/taskbar.webp" alt="The taskbar page of Flix Desk" width="860"></p>
 
 ### Start menu, notifications and Windows Settings
 
@@ -43,20 +43,20 @@ Acrylic, Mica or a clear blur behind folder windows, with a color for the dark a
 
 A clock in 12 looks, the Hijri and Gregorian date, prayer times for your city, the adhkar and a verse from the Quran, right on your wallpaper and under your windows. Every piece has its own size, transparency and blur, sits where you drag it, and shows on the screens you choose.
 
-The first look is glass: tall numbers that reach down to the hills and trees of your own wallpaper and stand behind them. GlassBar finds the skyline by itself, and does it again when you change the picture.
+The first look is glass: tall numbers that reach down to the hills and trees of your own wallpaper and stand behind them. Flix Desk finds the skyline by itself, and does it again when you change the picture.
 
 <p align="center"><img src="docs/readme/en/desktop.webp" alt="Clock, date, prayer times, adhkar and a verse on the desktop" width="860"></p>
 
 Move the mouse near the morning or evening adhkar and they open up: play, pause and volume, recited by Mishary Alafasy.
 
 <p align="center"><img src="docs/readme/en/adhkar.webp" alt="The adhkar with their play button and volume" width="860"></p>
-<p align="center"><img src="docs/readme/en/desk.webp" alt="The desktop page of GlassBar" width="860"></p>
+<p align="center"><img src="docs/readme/en/desk.webp" alt="The desktop page of Flix Desk" width="860"></p>
 
 ### Dock
 
 Drag a program, file, folder or link onto it to add it, and off it to remove it, or to leave a shortcut where you drop it. Icons grow under the mouse while the row keeps still. Background, blur, corners and the separator are up to you, and *Move with the mouse* lets you drag the whole dock to any place on the screen.
 
-<p align="center"><img src="docs/readme/en/dock.webp" alt="The dock page of GlassBar" width="860"></p>
+<p align="center"><img src="docs/readme/en/dock.webp" alt="The dock page of Flix Desk" width="860"></p>
 
 ### Control center
 
@@ -66,38 +66,41 @@ Glass tiles in the place of Windows' quick settings, in the manner of iOS: Wi-Fi
 
 ### Notchi
 
-A small black shape at the top of the screen that shows the time or the music, with two eyes that follow your pointer. Move the pointer to it and it opens: music, a Pomodoro timer, water, a shelf for copied texts and files, tasks, a calendar, prayer times, quick controls, reminders, the weather and your notifications. It also tells you when it is time to pray, even while do not disturb is on.
+A small shape at the top of the screen with two eyes that follow your pointer, attached to the edge or floating below it. Move the pointer to it and it opens: music with its lyrics, a Pomodoro timer, water, a shelf for copied texts and files, tasks, a calendar, prayer times, controls, reminders, the weather and your notifications. Rest on the dots below and they become icons of all its pages.
+
+It tells you when it is time to pray, even while do not disturb is on, when a song starts, the volume changes, your headphones connect or the internet is gone. Nearly everything has a setting: what shows while it is closed, its color, size and place, which pages it has and in what order, the sounds, and keyboard shortcuts.
 
 <p align="center"><img src="docs/readme/en/notchi.webp" alt="Notchi, small and open on some of its pages" width="860"></p>
+<p align="center"><img src="docs/readme/en/notch.webp" alt="The page with Notchi's settings" width="860"></p>
 
 ### Batteries
 
 Your wireless mouse, keyboard, headset and controller on the taskbar, with a warning when one runs low.
 
-<p align="center"><img src="docs/readme/en/battery.webp" alt="The batteries page of GlassBar" width="860"></p>
+<p align="center"><img src="docs/readme/en/battery.webp" alt="The batteries page of Flix Desk" width="860"></p>
 
 ### Five colors
 
 Press one of the five squares on the first page, and the whole window takes its color.
 
-<p align="center"><img src="docs/readme/en/colors.webp" alt="GlassBar's window in its five colors" width="860"></p>
+<p align="center"><img src="docs/readme/en/colors.webp" alt="Flix Desk's window in its five colors" width="860"></p>
 
 ## Install
 
-1. Download [GlassBar-Setup.exe](https://github.com/Sattout-Flix/GlassBar/releases/latest/download/GlassBar-Setup.exe) and open it.
+1. Download [Flix-Desk-Setup.exe](https://github.com/Sattout-Flix/Flix-Desk/releases/latest/download/Flix-Desk-Setup.exe) and open it.
 2. Choose the folder and the shortcuts, then *Install*.
-3. GlassBar opens. Every part can be switched off by itself, and *Quit* in its tray icon gives you back Windows' own look.
+3. Flix Desk opens. Every part can be switched off by itself, and *Quit* in its tray icon gives you back Windows' own look.
 
-You need Windows 11, 64-bit. GlassBar speaks English and Arabic.
+You need Windows 11, 64-bit. Flix Desk speaks English and Arabic.
 
 > [!NOTE]
-> GlassBar changes Windows' own processes, as Windhawk does, because Windows offers no other way. A Windows update can move things around: a part that no longer fits then says so in its window. A part that was on when a Windows process crashed several times is paused by itself. Some antivirus programs are wary of any program that works like this.
+> Flix Desk changes Windows' own processes, as Windhawk does, because Windows offers no other way. A Windows update can move things around: a part that no longer fits then says so in its window. A part that was on when a Windows process crashed several times is paused by itself. Some antivirus programs are wary of any program that works like this.
 
 ## Updates
 
 When there is a new version, a bar shows up at the top of the window. Nothing is downloaded or installed until you press it.
 
-- **Your settings aren't touched.** They live in `%LOCALAPPDATA%\GlassBar`, away from the program, and a copy is kept in `backup` before every update (the last five).
+- **Your settings aren't touched.** They live in `%LOCALAPPDATA%\GlassBar` (the folder kept the old name, so nothing had to move), away from the program, and a copy is kept in `backup` before every update (the last five).
 - **Only a whole file is used.** Its size and SHA-256 have to match what the release says.
 - **There is a way back.** If the new version doesn't start within a minute, the old one is put back with your settings and says so.
 
@@ -105,7 +108,7 @@ You can switch looking for updates off on the *Program* page.
 
 ## Privacy
 
-No account, no ads, and nothing about you is collected. Texts you copy stay in Notchi's memory only, and notifications never leave your computer. GlassBar only goes online for what you use:
+No account, no ads, and nothing about you is collected. Texts you copy stay in Notchi's memory only, and notifications never leave your computer. Flix Desk only goes online for what you use:
 
 | For | Goes to |
 |---|---|
@@ -113,6 +116,7 @@ No account, no ads, and nothing about you is collected. Texts you copy stay in N
 | A file that fits your build of Windows | msdl.microsoft.com |
 | Prayer times, and finding your city | api.aladhan.com, geocoding-api.open-meteo.com |
 | The weather on Notchi's page | api.open-meteo.com |
+| Lyrics on Notchi's page, if you switch them on: the song and its artist | lrclib.net |
 | Listening to verses and adhkar (kept afterwards) | cdn.islamic.network, everyayah.com, archive.org |
 | Corsair's iCUE file, only if you ask for it | corsairofficial.github.io |
 
@@ -121,7 +125,7 @@ No account, no ads, and nothing about you is collected. Texts you copy stay in N
 Each release comes with `SHA256SUMS.txt` and a signed record of the GitHub run that built it. With the [GitHub CLI](https://cli.github.com):
 
 ```
-gh attestation verify GlassBar-Setup.exe -R Sattout-Flix/GlassBar
+gh attestation verify Flix-Desk-Setup.exe -R Sattout-Flix/Flix-Desk
 ```
 
 The DLLs in `native/out` were built beforehand from the sources in `native`, except `ExplorerBlurMica.dll`, which is its author's own file.
@@ -131,9 +135,9 @@ The DLLs in `native/out` were built beforehand from the sources in `native`, exc
 You need [Rust](https://rustup.rs) (msvc), the Visual Studio Build Tools with a Windows SDK, [Node.js](https://nodejs.org) and Git Bash.
 
 ```bash
-git clone https://github.com/Sattout-Flix/GlassBar.git
-cd GlassBar
-./build.sh        # makes GlassBar-Setup.exe
+git clone https://github.com/Sattout-Flix/Flix-Desk.git
+cd Flix-Desk
+./build.sh        # makes Flix-Desk-Setup.exe
 cargo test
 ```
 
@@ -147,15 +151,15 @@ To rebuild the DLLs too: `native/build.sh` with [llvm-mingw](https://github.com/
 | `installer` | The setup and the uninstaller |
 | `.github` | Tests and releases |
 
-**A new release:** `node .github/release.js version 1.3.0`, write what is new in `ui/news.json`, commit, then push a tag `v1.3.0`. GitHub tests it, builds it and publishes it, and every GlassBar finds it.
+**A new release:** `node .github/release.js version 2.0.0`, write what is new in `ui/news.json`, commit, then push a tag `v2.0.0`. GitHub tests it, builds it and publishes it, and every Flix Desk finds it.
 
 ## Credits
 
-GlassBar stands on the work of these people. Thank you.
+Flix Desk stands on the work of these people. Thank you.
 
 | Who | What |
 |---|---|
-| [m417z](https://github.com/m417z) and [Windhawk](https://windhawk.net) | The mods *Taskbar height and icon size*, *Start Menu Styler*, *Notification Center Styler* and *Settings Styler* ([windhawk-mods](https://github.com/ramensoftware/windhawk-mods), GPL-3.0), and Windhawk itself, whose way of running mods GlassBar follows |
+| [m417z](https://github.com/m417z) and [Windhawk](https://windhawk.net) | The mods *Taskbar height and icon size*, *Start Menu Styler*, *Notification Center Styler* and *Settings Styler* ([windhawk-mods](https://github.com/ramensoftware/windhawk-mods), GPL-3.0), and Windhawk itself, whose way of running mods Flix Desk follows |
 | [TranslucentTB](https://github.com/TranslucentTB/TranslucentTB) | How the taskbar becomes clear (GPL-3.0) |
 | [Maplespe](https://github.com/Maplespe) | [ExplorerBlurMica](https://github.com/Maplespe/ExplorerBlurMica), the look of File Explorer, unchanged (LGPL-3.0) |
 | [Battery Hub](https://github.com/battery-hub/battery-hub) | How the devices of many makers tell their battery level (MIT) |
@@ -172,7 +176,7 @@ GlassBar stands on the work of these people. Thank you.
 
 | Who | What |
 |---|---|
-| Mishary Rashid Alafasy | The recitation of the adhkar, from the [Internet Archive](https://archive.org/details/sheikh-mishary-rashid-alafasy-azkar). It isn't part of GlassBar: it is fetched when you press play |
+| Mishary Rashid Alafasy | The recitation of the adhkar, from the [Internet Archive](https://archive.org/details/sheikh-mishary-rashid-alafasy-azkar). It isn't part of Flix Desk: it is fetched when you press play |
 | [Tanzil](https://tanzil.net) and [Al Quran Cloud](https://alquran.cloud) | The text of the Quran |
 | Saheeh International | The English translation |
 | King Fahd Glorious Quran Printing Complex | Al-Tafsir al-Muyassar |
@@ -180,6 +184,7 @@ GlassBar stands on the work of these people. Thank you.
 | [AlAdhan](https://aladhan.com) and [PrayTimes](https://praytimes.org) | Prayer times, and how they are calculated |
 | [Hisn al-Muslim](https://hisnmuslim.com) | The text of the adhkar |
 | [Open-Meteo](https://open-meteo.com) | Finding your city, and the weather (CC BY 4.0) |
+| [LRCLIB](https://lrclib.net) | The lyrics |
 
 <details>
 <summary><b>The makers of the ready-made themes</b></summary>
@@ -219,10 +224,10 @@ From the styling guides for the [Start menu](https://github.com/ramensoftware/wi
 
 </details>
 
-Is something of yours in here with the wrong name, or without one? [Say so](https://github.com/Sattout-Flix/GlassBar/issues) and it will be put right.
+Is something of yours in here with the wrong name, or without one? [Say so](https://github.com/Sattout-Flix/Flix-Desk/issues) and it will be put right.
 
 ## License
 
 [GPL-3.0](LICENSE), as the mods it is built from. The other licenses are in [`installer/licenses`](installer/licenses).
 
-GlassBar has no ties to Microsoft, Windhawk, Winstep, Corsair or any other maker named here. The pictures show GlassBar's own pages over a drawn wallpaper.
+Flix Desk has no ties to Microsoft, Windhawk, Winstep, Corsair or any other maker named here. The pictures show Flix Desk's own pages over a drawn wallpaper.

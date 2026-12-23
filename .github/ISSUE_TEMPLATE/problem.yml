@@ -9,7 +9,7 @@ body:
       required: true
   - type: input
     attributes:
-      label: GlassBar version / نسخة GlassBar
+      label: Flix Desk version / نسخة Flix Desk
       description: At the bottom of its window / مكتوبة تحت بنافذة البرنامج
     validations:
       required: true

@@ -1316,7 +1316,7 @@ int WINAPI TaskbarFrame_MeasureOverride_Hook(
 
     int ret = TaskbarFrame_MeasureOverride_Original(pThis, size, resultSize);
 
-    GlassOnTaskbarFrame(pThis);  // GlassBar
+    GlassOnTaskbarFrame(pThis);  // Flix Desk
 
     g_pendingMeasureOverride = false;
 
@@ -3130,7 +3130,7 @@ BOOL Wh_ModInit() {
     Wh_Log(L">");
 
     LoadSettings();
-    GlassStart();  // GlassBar
+    GlassStart();  // Flix Desk
 
     if (!HookTaskbarDllSymbols()) {
         return FALSE;
@@ -3258,7 +3258,7 @@ void Wh_ModBeforeUninit() {
 
     g_unloading = true;
 
-    GlassStop();  // GlassBar
+    GlassStop();  // Flix Desk
 
     ApplySettings(g_originalTaskbarHeight ? g_originalTaskbarHeight : 48);
 }
@@ -3274,7 +3274,7 @@ void Wh_ModUninit() {
 void Wh_ModSettingsChanged() {
     Wh_Log(L">");
 
-    // GlassBar: a new color alone doesn't resize the taskbar.
+    // Flix Desk: a new color alone doesn't resize the taskbar.
     auto old = g_settings;
     LoadSettings();
     if (memcmp(&old, &g_settings, sizeof(old)) != 0) {

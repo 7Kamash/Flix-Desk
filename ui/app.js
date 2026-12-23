@@ -1,4 +1,4 @@
-// GlassBar's window: shows the settings, and sends each change to the program.
+// Flix Desk's window: shows the settings, and sends each change to the program.
 const { invoke } = window.__TAURI__.core;
 const win = window.__TAURI__.window.getCurrentWindow();
 const $ = (s, el = document) => el.querySelector(s);
@@ -43,8 +43,8 @@ const T = {
     restart: 'إعادة تشغيل Explorer', 'restart.note': 'بيسكّر نوافذ الملفات المفتوحة وبيرجع الشريط بعد ثواني', 'restart.do': 'أعد التشغيل', 'restart.done': 'عم يعيد التشغيل…',
     backup: 'نسخة من إعداداتي', 'backup.note': 'ملف واحد فيه كل شي', 'backup.save': 'احفظ نسخة', 'backup.load': 'افتح نسخة', 'backup.saved': 'انحفظت النسخة', 'backup.loaded': 'رجعت إعداداتك من النسخة',
     all: 'رجّع كل شي للشكل الأصلي', 'all.note': 'الإعدادات اللي بييجي فيها البرنامج',
-    quit: 'إيقاف GlassBar', 'quit.note': 'بيسكّر البرنامج وبيرجع شكل ويندوز العادي', 'quit.do': 'أوقفه',
-    remove: 'إزالة GlassBar', 'remove.note': 'بيفتح برنامج الإزالة، وهناك بتقرر', 'remove.do': 'افتحه',
+    quit: 'إيقاف Flix Desk', 'quit.note': 'بيسكّر البرنامج وبيرجع شكل ويندوز العادي', 'quit.do': 'أوقفه',
+    remove: 'إزالة Flix Desk', 'remove.note': 'بيفتح برنامج الإزالة، وهناك بتقرر', 'remove.do': 'افتحه',
     battery: 'البطاريات', 'battery.lead': 'بطاريات أجهزتك اللاسلكية على شريط المهام. فيك تسحبها بالماوس يمين ويسار.',
     'st.noDevice': 'ما لقى ولا جهاز موصول', 'st.battery.conflict': 'في برنامج بطاريات ثاني شغال. سكّره عشان تبين هون',
     'd.mouse': 'الماوس', 'd.keyboard': 'الكيبورد', 'd.headset': 'السماعة', 'd.controller': 'يد اللعب', 'd.other': 'أجهزة تانية', charging: 'عم يشحن', away: 'مو موصول',
@@ -96,9 +96,9 @@ const T = {
     autostart: 'Start with Windows', 'autostart.note': "Without it, Windows' own look comes back after every restart",
     restart: 'Restart Explorer', 'restart.note': 'Closes open file windows. The taskbar comes back in a few seconds', 'restart.do': 'Restart', 'restart.done': 'Restarting…',
     backup: 'A copy of my settings', 'backup.note': 'One file with everything in it', 'backup.save': 'Save a copy', 'backup.load': 'Open a copy', 'backup.saved': 'Copy saved', 'backup.loaded': 'Your settings are back',
-    all: 'Everything back to the original look', 'all.note': 'The settings GlassBar comes with',
-    quit: 'Stop GlassBar', 'quit.note': "Closes the program and brings back Windows' normal look", 'quit.do': 'Stop it',
-    remove: 'Remove GlassBar', 'remove.note': 'Opens the uninstaller, where you decide', 'remove.do': 'Open it',
+    all: 'Everything back to the original look', 'all.note': 'The settings Flix Desk comes with',
+    quit: 'Stop Flix Desk', 'quit.note': "Closes the program and brings back Windows' normal look", 'quit.do': 'Stop it',
+    remove: 'Remove Flix Desk', 'remove.note': 'Opens the uninstaller, where you decide', 'remove.do': 'Open it',
     battery: 'Batteries', 'battery.lead': 'The batteries of your wireless devices on the taskbar. Drag them left or right with the mouse.',
     'st.noDevice': 'No connected device found', 'st.battery.conflict': 'Another battery program is running. Close it to see them here',
     'd.mouse': 'Mouse', 'd.keyboard': 'Keyboard', 'd.headset': 'Headset', 'd.controller': 'Controller', 'd.other': 'Other devices', charging: 'Charging', away: 'Not connected',

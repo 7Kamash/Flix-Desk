@@ -1,13 +1,13 @@
-# GlassBar: one program for the look of Windows. GPL-3.0-or-later, as the modules in native/mods are.
+# Flix Desk: one program for the look of Windows. GPL-3.0-or-later, as the modules in native/mods are.
 [package]
-name = "glassbar"
-version = "1.3.0"
+name = "flix-desk"
+version = "2.0.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
 publish = false
 
 [[bin]]
-name = "GlassBar"
+name = "FlixDesk"
 path = "src/main.rs"
 
 [features]

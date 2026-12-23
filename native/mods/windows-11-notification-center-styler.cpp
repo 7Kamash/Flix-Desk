@@ -4250,7 +4250,7 @@ HRESULT WindhawkTAP::SetSite(IUnknown *pUnkSite) try
     if (g_visualTreeWatcher)
     {
         g_visualTreeWatcher->UnadviseVisualTreeChange();
-        // GlassBar: the UI thread may still be in it, so it stays in memory.
+        // Flix Desk: the UI thread may still be in it, so it stays in memory.
         g_visualTreeWatcher.detach();
     }
 
@@ -11908,7 +11908,7 @@ void UninitializeForCurrentThread() {
 void UninitializeSettingsAndTap() {
     if (g_visualTreeWatcher) {
         g_visualTreeWatcher->UnadviseVisualTreeChange();
-        // GlassBar: the UI thread may still be in it, so it stays in memory.
+        // Flix Desk: the UI thread may still be in it, so it stays in memory.
         g_visualTreeWatcher.detach();
     }
 

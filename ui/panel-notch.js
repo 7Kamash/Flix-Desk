@@ -38,12 +38,12 @@ const NOTCH_TEXT = {
     'c.light': 'السطوع', 'c.sound': 'الصوت', 'c.airplane': 'وضع الطيران', 'c.wifi': 'Wi-Fi', 'c.bluetooth': 'بلوتوث', 'c.hotspot': 'نقطة اتصال', 'c.quiet': 'عدم الإزعاج', 'c.media': 'الموسيقى', 'c.lock': 'قفل الشاشة', 'c.capture': 'لقطة شاشة', 'c.power': 'سكون وإعادة تشغيل وإيقاف', 'c.settings': 'إعدادات ويندوز',
     'remind.every': 'الوقت الأساسي للتذكير الجديد', 'remind.again': 'يتكرر', 'remind.again.': 'بدونه بيذكّرك مرة وحدة وبيروح',
     'weather.fahrenheit': 'الحرارة', 'deg.false': 'مئوية', 'deg.true': 'فهرنهايت', 'weather.wind': 'الرياح', 'wind.km': 'كم/س', 'wind.ms': 'م/ث', 'wind.mph': 'ميل/س', 'weather.foot': 'الطقس من Open-Meteo، حسب المدينة اللي بصفحة سطح المكتب.',
-    'keys.open': 'افتح نوتشي أو سكّره', 'keys.stay': 'ثبّته مفتوح', 'keys.shelf': 'الرف', 'keys.control': 'التحكم', 'keys.capture': 'لقطة شاشة', 'keys.set': 'حدد', 'keys.wait': 'اضغط الأزرار…', 'keys.taken': 'مستعمل ببرنامج ثاني، جرّب غيره', 'keys.foot': 'اضغط على الخانة وبعدها على الأزرار سوا، متل Ctrl + Alt + N. زر Esc بيلغي، و Backspace بيمسح.',
+    'keys.open': 'افتح نوتشي أو سكّره', 'keys.stay': 'ثبّته مفتوح', 'keys.shelf': 'الرف', 'keys.control': 'التحكم', 'keys.capture': 'لقطة شاشة', 'keys.set': 'حدد', 'keys.wait': 'اضغط الأزرار…', 'keys.taken': 'مستعمل ببرنامج ثاني، جرّب غيره', 'keys.foot': 'اضغط على الخانة وبعدها على الأزرار سوا، متل Ctrl + Alt + N. زر Esc بيلغي، و Backspace بيمسح. وإذا ضغطت وما صار شي، فهالأزرار ماخدها برنامج ثاني.',
   },
   en: {
     notch: 'Notchi', 'notch.lead': 'A small shape at the top of the screen whose eyes follow the pointer. Move the pointer to it and it opens on its pages.',
     'o.show': 'Open it in Notchi', 'o.back': 'Reset this part',
-    'o.place': 'Place and opening', 'o.look': 'Look', 'o.small': 'While closed', 'o.pages': 'Pages', 'o.notice': 'Notices', 'o.keys': 'Shortcuts',
+    'o.place': 'Place', 'o.look': 'Look', 'o.small': 'While closed', 'o.pages': 'Pages', 'o.notice': 'Notices', 'o.keys': 'Shortcuts',
     'o.home': 'Home', 'o.music': 'Music', 'o.timer': 'Timer', 'o.water': 'Water', 'o.shelf': 'Shelf', 'o.tasks': 'Tasks', 'o.calendar': 'Calendar', 'o.prayers': 'Prayers', 'o.control': 'Controls', 'o.remind': 'Reminders', 'o.weather': 'Weather', 'o.notes': 'Notifications',
     'v.none': 'Empty', 'v.auto': 'Auto', 'v.min': '{0} min', 'v.off': 'Off',
     monitor_: 'On which screen', open_: 'How it opens', 'open_.': 'As soon as the pointer is there, or with a click', 'open.hover': 'Pointer', 'open.click': 'Click',
@@ -77,7 +77,7 @@ const NOTCH_TEXT = {
     'c.light': 'Brightness', 'c.sound': 'Sound', 'c.airplane': 'Airplane mode', 'c.wifi': 'Wi-Fi', 'c.bluetooth': 'Bluetooth', 'c.hotspot': 'Hotspot', 'c.quiet': 'Do not disturb', 'c.media': 'Music', 'c.lock': 'Lock the screen', 'c.capture': 'Screenshot', 'c.power': 'Sleep, restart and shut down', 'c.settings': "Windows' settings",
     'remind.every': 'Usual time of a new reminder', 'remind.again': 'Again and again', 'remind.again.': 'Without this it reminds you once and is gone',
     'weather.fahrenheit': 'Temperature', 'deg.false': 'Celsius', 'deg.true': 'Fahrenheit', 'weather.wind': 'Wind', 'wind.km': 'km/h', 'wind.ms': 'm/s', 'wind.mph': 'mph', 'weather.foot': 'The weather is from Open-Meteo, for the city on the Desktop page.',
-    'keys.open': 'Open or close Notchi', 'keys.stay': 'Keep it open', 'keys.shelf': 'Shelf', 'keys.control': 'Controls', 'keys.capture': 'Screenshot', 'keys.set': 'Set', 'keys.wait': 'Press the keys…', 'keys.taken': 'Another program has it, try a different one', 'keys.foot': 'Click a box, then press the keys together, such as Ctrl + Alt + N. Esc cancels, Backspace clears.',
+    'keys.open': 'Open or close Notchi', 'keys.stay': 'Keep it open', 'keys.shelf': 'Shelf', 'keys.control': 'Controls', 'keys.capture': 'Screenshot', 'keys.set': 'Set', 'keys.wait': 'Press the keys…', 'keys.taken': 'Another program has it, try a different one', 'keys.foot': 'Click a box, then press the keys together, such as Ctrl + Alt + N. Esc cancels, Backspace clears. If nothing happens, another program has those keys.',
   },
 };
 // These names would clash with those of other pages.

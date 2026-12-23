@@ -1126,7 +1126,7 @@ pub fn dropped(window: isize, load: Load, at: (i32, i32), alt: bool) {
 
 fn create(ghost: bool) -> HWND {
     let style = WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_NOACTIVATE | if ghost { WS_EX_TRANSPARENT } else { 0 };
-    let name = if ghost { "GlassBar" } else { "GlassBar dock" };
+    let name = if ghost { "Flix Desk" } else { "Flix Desk dock" };
     unsafe {
         let module = GetModuleHandleW(std::ptr::null());
         CreateWindowExW(style, wide("GlassBarDock").as_ptr(), wide(name).as_ptr(), WS_POPUP, 0, 0, 1, 1, std::ptr::null_mut(), std::ptr::null_mut(), module, std::ptr::null())

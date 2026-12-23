@@ -188,7 +188,7 @@ pub struct Hub {
 }
 
 impl Hub {
-    /// `own` are the devices that GlassBar reads itself, as "1532:00a4".
+    /// `own` are the devices that Flix Desk reads itself, as "1532:00a4".
     pub fn read(&mut self, own: &[String], fresh: bool) -> Vec<Reading> {
         self.errors.clear();
         let mut paths = hid::paths();

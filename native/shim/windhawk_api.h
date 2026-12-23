@@ -1,5 +1,5 @@
-// GlassBar engine: a small stand-in for the Windhawk mod API, so the mods' own
-// code runs inside GlassBar with no Windhawk installed. GPL-3.0.
+// Flix Desk engine: a small stand-in for the Windhawk mod API, so the mods' own
+// code runs inside Flix Desk with no Windhawk installed. GPL-3.0.
 #pragma once
 #include <windows.h>
 
@@ -52,7 +52,7 @@ BOOL Wh_SetFunctionHook(void* target, void* hook, void** original);
 BOOL Wh_ApplyHookOperations();
 BOOL Wh_Disasm(void* address, WH_DISASM_RESULT* result);
 
-// GlassBar's engine never goes online from inside Windows' own processes.
+// Flix Desk's engine never goes online from inside Windows' own processes.
 const WH_URL_CONTENT* Wh_GetUrlContent(PCWSTR url, const WH_GET_URL_CONTENT_OPTIONS* options);
 void Wh_FreeUrlContent(const WH_URL_CONTENT* content);
 

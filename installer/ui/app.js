@@ -1,17 +1,17 @@
 const T = {
   ar: {
-    'step.setup': 'الإعداد', 'step.work': 'التثبيت', 'step.done': 'جاهز', title: 'تثبيت GlassBar', update: 'تحديث GlassBar', 'setup.lead': 'كل شكل ويندوزك ببرنامج واحد، بنفس إعداداتك.',
+    'step.setup': 'الإعداد', 'step.work': 'التثبيت', 'step.done': 'جاهز', title: 'تثبيت Flix Desk', update: 'تحديث Flix Desk', 'setup.lead': 'كل شكل ويندوزك ببرنامج واحد، بنفس إعداداتك.',
     dir: 'مكان التثبيت', change: 'تغيير', autostart: 'يشتغل مع ويندوز', 'autostart.note': 'بدونه بيرجع شكل ويندوز الأصلي بعد كل إعادة تشغيل', desktop: 'اختصار على سطح المكتب', start: 'اختصار بقائمة ابدأ',
-    size: n => `الحجم ${n} MB تقريبًا`, go: 'ثبّت', goUpdate: 'حدّث', installing: 'عم يتثبّت…', removing: 'عم ينشال…', done: 'تم التثبيت', updated: 'تم التحديث', doneLead: 'كل شي جاهز. شغّل GlassBar وبيتطبق شكلك فورًا.', run: 'شغّل GlassBar', close: 'إغلاق',
-    'rm.title': 'إزالة GlassBar', 'rm.lead': 'بيرجع شكل ويندوز الأصلي، وبتنشال ملفات البرنامج واختصاراته.', 'rm.settings': 'احذف إعداداتي كمان', 'rm.settings.note': 'إذا تركتها مطفية، بترجع إعداداتك لما تثبّته مرة ثانية', 'rm.note': 'رح يعيد Explorer تشغيل نفسه، وبيختفي شريط المهام كم ثانية وبيرجع.', 'rm.go': 'أزل GlassBar',
-    removed: 'انشال GlassBar', removedLead: 'رجع ويندوز لشكله الأصلي.', running: 'GlassBar بعده شغال. سكّره وجرّب مرة ثانية', folder: 'ما قدرنا نكتب بهالمجلد، جرّب غيره', disk: 'ما في مساحة كافية', failed: 'ما زبط: ', version: v => `الإصدار ${v}`,
+    size: n => `الحجم ${n} MB تقريبًا`, go: 'ثبّت', goUpdate: 'حدّث', installing: 'عم يتثبّت…', removing: 'عم ينشال…', done: 'تم التثبيت', updated: 'تم التحديث', doneLead: 'كل شي جاهز. شغّل Flix Desk وبيتطبق شكلك فورًا.', run: 'شغّل Flix Desk', close: 'إغلاق',
+    'rm.title': 'إزالة Flix Desk', 'rm.lead': 'بيرجع شكل ويندوز الأصلي، وبتنشال ملفات البرنامج واختصاراته.', 'rm.settings': 'احذف إعداداتي كمان', 'rm.settings.note': 'إذا تركتها مطفية، بترجع إعداداتك لما تثبّته مرة ثانية', 'rm.note': 'رح يعيد Explorer تشغيل نفسه، وبيختفي شريط المهام كم ثانية وبيرجع.', 'rm.go': 'أزل Flix Desk',
+    removed: 'انشال Flix Desk', removedLead: 'رجع ويندوز لشكله الأصلي.', running: 'Flix Desk بعده شغال. سكّره وجرّب مرة ثانية', folder: 'ما قدرنا نكتب بهالمجلد، جرّب غيره', disk: 'ما في مساحة كافية', failed: 'ما زبط: ', version: v => `الإصدار ${v}`,
   },
   en: {
-    'step.setup': 'Setup', 'step.work': 'Install', 'step.done': 'Ready', title: 'Install GlassBar', update: 'Update GlassBar', 'setup.lead': "The whole look of your Windows in one program, with your own settings.",
+    'step.setup': 'Setup', 'step.work': 'Install', 'step.done': 'Ready', title: 'Install Flix Desk', update: 'Update Flix Desk', 'setup.lead': "The whole look of your Windows in one program, with your own settings.",
     dir: 'Where it goes', change: 'Change', autostart: 'Start with Windows', 'autostart.note': "Without it, Windows' own look comes back after every restart", desktop: 'Desktop shortcut', start: 'Start menu shortcut',
-    size: n => `About ${n} MB`, go: 'Install', goUpdate: 'Update', installing: 'Installing…', removing: 'Removing…', done: 'Installed', updated: 'Updated', doneLead: 'Everything is ready. Start GlassBar and your look is on.', run: 'Start GlassBar', close: 'Close',
-    'rm.title': 'Remove GlassBar', 'rm.lead': "Windows gets its own look back, and the program's files and shortcuts go.", 'rm.settings': 'Delete my settings too', 'rm.settings.note': 'Leave it off to find your settings again if you install it later', 'rm.note': 'Explorer restarts itself: the taskbar goes away for a few seconds and comes back.', 'rm.go': 'Remove GlassBar',
-    removed: 'GlassBar is removed', removedLead: 'Windows has its own look again.', running: 'GlassBar is still running. Close it and try again', folder: "Can't write in this folder. Try another one", disk: 'Not enough space', failed: "Didn't work: ", version: v => `Version ${v}`,
+    size: n => `About ${n} MB`, go: 'Install', goUpdate: 'Update', installing: 'Installing…', removing: 'Removing…', done: 'Installed', updated: 'Updated', doneLead: 'Everything is ready. Start Flix Desk and your look is on.', run: 'Start Flix Desk', close: 'Close',
+    'rm.title': 'Remove Flix Desk', 'rm.lead': "Windows gets its own look back, and the program's files and shortcuts go.", 'rm.settings': 'Delete my settings too', 'rm.settings.note': 'Leave it off to find your settings again if you install it later', 'rm.note': 'Explorer restarts itself: the taskbar goes away for a few seconds and comes back.', 'rm.go': 'Remove Flix Desk',
+    removed: 'Flix Desk is removed', removedLead: 'Windows has its own look again.', running: 'Flix Desk is still running. Close it and try again', folder: "Can't write in this folder. Try another one", disk: 'Not enough space', failed: "Didn't work: ", version: v => `Version ${v}`,
   },
 };
 const tauri = window.__TAURI__, invoke = tauri.core.invoke, win = tauri.window.getCurrentWindow();
@@ -56,7 +56,7 @@ $('close').onclick = $('finish').onclick = leave;
 $('min').onclick = () => win.minimize();
 $('pick').onclick = async () => {
   const d = await tauri.dialog.open({ directory: true, defaultPath: info.dir });
-  if (d) $('dir').textContent = /\\glassbar$/i.test(d) ? d : d.replace(/\\$/, '') + '\\GlassBar';
+  if (d) $('dir').textContent = /\\(flix desk|glassbar)$/i.test(d) ? d : d.replace(/\\$/, '') + '\\Flix Desk';
 };
 $('go').onclick = () => { progress(0, 1, ''); show('work'); invoke('install', { choice: { dir: $('dir').textContent, desktop: $('desktop').checked, start: $('start').checked, autostart: $('autostart').checked, lang } }); };
 $('rm-go').onclick = () => { progress(0, 1, ''); $('percent').textContent = ''; show('work'); let p = 0; const id = setInterval(() => { p = ended || page !== 'work' ? clearInterval(id) : Math.min(92, p + (92 - p) * .06 + .2); if (p) $('fill').style.width = p + '%'; }, 120); invoke('uninstall', { settings: $('rm-settings').checked }); };

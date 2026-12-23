@@ -1,4 +1,4 @@
-//! Drawing on GDI+, for what GlassBar shows outside its own window.
+//! Drawing on GDI+, for what Flix Desk shows outside its own window.
 use crate::process::wide;
 use windows_sys::Win32::Graphics::GdiPlus::*;
 

@@ -1,4 +1,4 @@
-// GlassBar engine: loads one module's settings, hooks and symbols, and runs its
+// Flix Desk engine: loads one module's settings, hooks and symbols, and runs its
 // life cycle inside the Windows process it was put in. GPL-3.0.
 #include <windhawk_api.h>
 #include <windhawk_utils.h>
@@ -411,7 +411,7 @@ static DWORD WINAPI StartThread(LPVOID) {
     return 0;
 }
 
-// Started from GlassBar.exe with CreateRemoteThread. 1: the settings changed,
+// Started from FlixDesk.exe with CreateRemoteThread. 1: the settings changed,
 // 2: undo everything and leave the process.
 extern "C" __declspec(dllexport) DWORD WINAPI GB_Command(LPVOID command) {
     g_inside++;

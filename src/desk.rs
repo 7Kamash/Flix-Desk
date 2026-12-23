@@ -239,7 +239,7 @@ fn desktop() -> HWND {
     }
 }
 
-/// One of GlassBar's windows that lie on the desktop: the pages and the dock.
+/// One of Flix Desk's windows that lie on the desktop: the pages and the dock.
 fn on_desktop(window: HWND) -> bool {
     let mut process = 0;
     unsafe {
@@ -257,7 +257,7 @@ pub fn lay_down(windows: &[HWND]) {
         return;
     }
     unsafe {
-        // Up from the desktop to the first window that isn't GlassBar's.
+        // Up from the desktop to the first window that isn't Flix Desk's.
         let (mut w, mut row) = (desktop, Vec::new());
         loop {
             w = GetWindow(w, GW_HWNDPREV);
@@ -333,7 +333,7 @@ fn wanted(desk: &settings::Desk) -> HashMap<String, Screen> {
 
 fn create(shared: &Shared, label: &str, screen: &Screen) -> Option<HWND> {
     let window = WebviewWindowBuilder::new(&shared.app, label, WebviewUrl::App("desk/index.html".into()))
-        .title("GlassBar")
+        .title("Flix Desk")
         .decorations(false)
         .transparent(true)
         .shadow(false)
@@ -545,7 +545,7 @@ mod tests {
     #[test]
     #[ignore]
     fn recitations_arrive() {
-        let dir = std::env::temp_dir().join("glassbar-test");
+        let dir = std::env::temp_dir().join("flix-desk-test");
         for url in ["https://cdn.islamic.network/quran/audio/128/ar.alafasy/167.mp3", "https://everyayah.com/data/Yasser_Ad-Dussary_128kbps/002160.mp3"] {
             let first = recitation(&dir, url).unwrap();
             assert!(first.len() > 20_000, "{}", first.len());

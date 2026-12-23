@@ -1,4 +1,4 @@
-// GlassBar: makes the toolbar of folder windows as clear as the rest of them.
+// Flix Desk: makes the toolbar of folder windows as clear as the rest of them.
 // ExplorerBlurMica looks for it by a name that newer Windows builds changed.
 // How it gets to the elements follows the Windhawk stylers. GPL-3.0.
 #include <windows.h>

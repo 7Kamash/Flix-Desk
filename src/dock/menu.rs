@@ -286,7 +286,7 @@ pub fn choose(lines: Vec<Line>, head: Option<(Option<Rc<Sheet>>, String)>, arabi
         let (name, module) = (wide("GlassBarMenu"), GetModuleHandleW(std::ptr::null()));
         let class = WNDCLASSW { lpfnWndProc: Some(procedure), hInstance: module, hCursor: LoadCursorW(std::ptr::null_mut(), IDC_ARROW), lpszClassName: name.as_ptr(), ..std::mem::zeroed() };
         RegisterClassW(&class);
-        let window = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_TOPMOST, name.as_ptr(), wide("GlassBar menu").as_ptr(), WS_POPUP, x, y, width, height, std::ptr::null_mut(), std::ptr::null_mut(), module, std::ptr::null());
+        let window = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_TOPMOST, name.as_ptr(), wide("Flix Desk menu").as_ptr(), WS_POPUP, x, y, width, height, std::ptr::null_mut(), std::ptr::null_mut(), module, std::ptr::null());
         // Windows draws the glass, the round corners, the edge and the shadow.
         let set = |what: i32, value: i32| DwmSetWindowAttribute(window, what as u32, (&raw const value).cast(), 4);
         set(DWMWA_USE_IMMERSIVE_DARK_MODE, 1);

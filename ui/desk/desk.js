@@ -1,6 +1,6 @@
 // The clock, the date, the prayer times, the adhkar and the verse on the
 // desktop. What it is made of is told in the README.
-// One page for each screen; what they share is kept by GlassBar (src/desk.rs).
+// One page for each screen; what they share is kept by Flix Desk (src/desk.rs).
 const { invoke } = window.__TAURI__.core;
 const { listen, emit } = window.__TAURI__.event;
 const $ = id => document.getElementById(id);

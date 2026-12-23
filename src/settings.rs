@@ -369,7 +369,7 @@ pub struct Color {
     pub a: u8,
 }
 
-/// GlassBar's own look, and over it the one in my-look.json next to the
+/// Flix Desk's own look, and over it the one in my-look.json next to the
 /// settings, if someone put one there: "back to the original look" gives that.
 fn base() -> Value {
     static OWN: std::sync::OnceLock<Option<Value>> = std::sync::OnceLock::new();
@@ -608,7 +608,7 @@ mod tests {
 
     #[test]
     fn a_broken_file_is_kept_and_the_last_good_one_used() {
-        let dir = std::env::temp_dir().join("glassbar-test-settings");
+        let dir = std::env::temp_dir().join("flix-desk-test-settings");
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let file = dir.join("settings.json");

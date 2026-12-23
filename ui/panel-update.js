@@ -11,7 +11,7 @@ const UPDATE_TEXT = {
     'news.title': 'شو الجديد', 'news.version': v => `النسخة \u200e${v}\u200e`, 'news.ok': 'تمام، يلا',
   },
   en: {
-    'up.new': v => `Update available: ${v}`, 'up.do': 'Update now', 'up.load': 'Downloading the update…', 'up.end': 'Installing the update. GlassBar closes and comes back by itself',
+    'up.new': v => `Update available: ${v}`, 'up.do': 'Update now', 'up.load': 'Downloading the update…', 'up.end': 'Installing the update. Flix Desk closes and comes back by itself',
     'up.again': 'Try again', 'up.disk': "The update didn't work: it couldn't be saved. Check that there is free space", 'up.file': "The update didn't work: the file didn't arrive whole",
     'up.net': "The update didn't work: check your internet", 'up.folder': "This copy isn't installed. Get the installer from the project's page", 'up.stuck': "The update didn't finish. Your version is as it was",
     updates: 'Look for updates', 'updates.note': 'Tells you about new versions. Nothing is downloaded before you press the button',

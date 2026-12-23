@@ -1,4 +1,4 @@
-//! Where GlassBar keeps its files, starting with Windows, and one GlassBar at
+//! Where Flix Desk keeps its files, starting with Windows, and one Flix Desk at
 //! a time. Putting it on the computer is the installer's work.
 use crate::process::wide;
 use std::path::PathBuf;
@@ -41,15 +41,15 @@ pub fn ready() {
 #[derive(Clone, Copy)]
 pub enum Signal {
     Show,
-    /// A newer GlassBar takes over: end, and leave the look on.
+    /// A newer Flix Desk takes over: end, and leave the look on.
     Quit,
-    /// GlassBar is being removed: give Windows its own look back, then end.
+    /// Flix Desk is being removed: give Windows its own look back, then end.
     Stop,
 }
 
 const SIGNALS: [(&str, Signal); 3] = [("Show", Signal::Show), ("Quit", Signal::Quit), ("Stop", Signal::Stop)];
 
-/// Calls back when the installer or another GlassBar.exe wants something.
+/// Calls back when the installer or another FlixDesk.exe wants something.
 pub fn listen(f: impl Fn(Signal) + Send + 'static) {
     std::thread::spawn(move || {
         let events = SIGNALS.map(|(name, _)| event(name));
@@ -63,7 +63,7 @@ pub fn listen(f: impl Fn(Signal) + Send + 'static) {
     });
 }
 
-/// True for the first GlassBar, which stays the one until it ends. A second
+/// True for the first Flix Desk, which stays the one until it ends. A second
 /// one only brings the first one's window up.
 pub fn enter(tray: bool) -> bool {
     unsafe {
@@ -102,9 +102,9 @@ pub fn set_autostart(on: bool) -> Result<(), String> {
     if code == ERROR_SUCCESS || !on && !autostart() { Ok(()) } else { Err(format!("registry error {code}")) }
 }
 
-/// The installer leaves it next to GlassBar.exe.
+/// The installer leaves it next to FlixDesk.exe.
 fn uninstaller() -> Option<PathBuf> {
-    let path = std::env::current_exe().ok()?.with_file_name("Uninstall GlassBar.exe");
+    let path = std::env::current_exe().ok()?.with_file_name("Uninstall Flix Desk.exe");
     path.is_file().then_some(path)
 }
 

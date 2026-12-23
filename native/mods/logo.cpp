@@ -1,4 +1,4 @@
-// GlassBar: the Start button's logo and the magnifying glass of the search
+// Flix Desk: the Start button's logo and the magnifying glass of the search
 // button in colors of one's own. Their drawings stay Windows' own, with all
 // that moves in them: only the brushes are exchanged, and put back at the end.
 // How it gets to the taskbar's elements follows the Windhawk stylers. GPL-3.0.
@@ -685,7 +685,7 @@ DWORD WINAPI Start(LPVOID) {
 
 }  // namespace
 
-// Started from GlassBar.exe with CreateRemoteThread. 1: the settings changed,
+// Started from FlixDesk.exe with CreateRemoteThread. 1: the settings changed,
 // 2: undo everything and leave the process.
 extern "C" __declspec(dllexport) DWORD WINAPI GB_Command(LPVOID command) {
     if ((ULONG_PTR)command == 1) {

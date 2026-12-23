@@ -205,7 +205,7 @@ mod tests {
 
     #[test]
     fn a_kept_one_is_given_in_the_parts_that_are_asked_for() {
-        let file = folder("glassbar-test-kept");
+        let file = folder("flix-desk-test-kept");
         std::fs::create_dir_all(file.parent().unwrap()).unwrap();
         let all: Vec<u8> = (0..3_000_000u32).map(|n| (n % 251) as u8).collect();
         std::fs::write(&file, &all).unwrap();
@@ -221,7 +221,7 @@ mod tests {
 
     #[test]
     fn it_can_be_listened_to_while_it_arrives() {
-        let file = folder("glassbar-test-arriving");
+        let file = folder("flix-desk-test-arriving");
         let all: Vec<u8> = (0..4_000_000u32).map(|n| (n % 251) as u8).collect();
         // Whole in about a second, over connections that break off.
         let url = serve(all.clone(), 20_000, 1_500_000);
@@ -250,7 +250,7 @@ mod tests {
 
     #[test]
     fn without_the_internet_it_says_so() {
-        let file = folder("glassbar-test-none");
+        let file = folder("flix-desk-test-none");
         assert_eq!(piece(&file, "http://127.0.0.1:1/a.mp3", None, Duration::from_secs(20)), None);
         assert!(!file.exists() && !file.with_extension("part").exists());
         std::fs::remove_dir_all(file.parent().unwrap().parent().unwrap()).unwrap();
@@ -260,7 +260,7 @@ mod tests {
     #[test]
     #[ignore]
     fn the_recordings_arrive() {
-        let dir = std::env::temp_dir().join("glassbar-test-adhkar");
+        let dir = std::env::temp_dir().join("flix-desk-test-adhkar");
         let _ = std::fs::remove_dir_all(&dir);
         for kind in ["morning", "evening"] {
             let start = Instant::now();

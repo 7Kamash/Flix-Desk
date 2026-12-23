@@ -2,10 +2,10 @@
 
 <div dir="rtl">
 
-<p align="center"><img src="docs/readme/ar/cover.webp" alt="نافذة GlassBar فوق سطح مكتب فيه الساعة ومواقيت الصلاة وشريط المهام" width="860"></p>
+<p align="center"><img src="docs/readme/ar/cover.webp" alt="نافذة Flix Desk فوق سطح مكتب فيه الساعة ومواقيت الصلاة وشريط المهام" width="860"></p>
 
-<h1 align="center">GlassBar</h1>
-<p align="center"><b>شكل ويندوز 11 من مكان واحد.</b><br>شريط المهام وقائمة ابدأ والإشعارات ومستكشف الملفات وسطح المكتب وشريط الأيقونات ولوحة التحكم ونوتشي وبطاريات أجهزتك، ببرنامج واحد صغير.</p>
+<h1 align="center">Flix Desk</h1>
+<p align="center"><b>شكل ويندوز 11 من مكان واحد.</b><br>شريط المهام وقائمة ابدأ والإشعارات ومستكشف الملفات وسطح المكتب وشريط الأيقونات ولوحة التحكم ونوتشي وبطاريات أجهزتك، ببرنامج واحد صغير.<br><sub>لحد النسخة 1.3 كان اسمه GlassBar.</sub></p>
 
 <div align="center">
 
@@ -13,16 +13,16 @@
 |:---:|:---:|:---:|:---:|
 | كل قسم إله زر تشغيل | على سطح المكتب، ومعها التاريخ والصلاة والآيات | من مجتمع Windhawk | حوالي 10 ميغابايت، وبدون صلاحيات مسؤول |
 
-[![Version](https://img.shields.io/github/v/release/Sattout-Flix/GlassBar?style=for-the-badge&label=Version&color=ff7a00&labelColor=11141c)](https://github.com/Sattout-Flix/GlassBar/releases/latest)
-[![Downloads](https://img.shields.io/github/downloads/Sattout-Flix/GlassBar/total?style=for-the-badge&label=Downloads&color=ff7a00&labelColor=11141c)](https://github.com/Sattout-Flix/GlassBar/releases)
+[![Version](https://img.shields.io/github/v/release/Sattout-Flix/Flix-Desk?style=for-the-badge&label=Version&color=ff7a00&labelColor=11141c)](https://github.com/Sattout-Flix/Flix-Desk/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/Sattout-Flix/Flix-Desk/total?style=for-the-badge&label=Downloads&color=ff7a00&labelColor=11141c)](https://github.com/Sattout-Flix/Flix-Desk/releases)
 ![Windows 11](https://img.shields.io/badge/Windows-11-ff7a00?style=for-the-badge&labelColor=11141c)
 [![License](https://img.shields.io/badge/License-GPL--3.0-ff7a00?style=for-the-badge&labelColor=11141c)](LICENSE)
 
-### [⬇ نزّل GlassBar-Setup.exe](https://github.com/Sattout-Flix/GlassBar/releases/latest/download/GlassBar-Setup.exe)
+### [⬇ نزّل Flix-Desk-Setup.exe](https://github.com/Sattout-Flix/Flix-Desk/releases/latest/download/Flix-Desk-Setup.exe)
 
 </div>
 
-> **مهم:** نزّل GlassBar من صفحة [الإصدارات](https://github.com/Sattout-Flix/GlassBar/releases) هون بس. ملف التركيب مو موقّع بشهادة مدفوعة، فممكن SmartScreen يقول إنه ما بيعرفه: اضغط *More info* وبعدها *Run anyway*. كل إصدار بينبني على GitHub من نفس الكود اللي قدامك، و[فيك تتأكد بنفسك](#هل-هو-فعلا-من-هالكود).
+> **مهم:** نزّل Flix Desk من صفحة [الإصدارات](https://github.com/Sattout-Flix/Flix-Desk/releases) هون بس. ملف التركيب مو موقّع بشهادة مدفوعة، فممكن SmartScreen يقول إنه ما بيعرفه: اضغط *More info* وبعدها *Run anyway*. كل إصدار بينبني على GitHub من نفس الكود اللي قدامك، و[فيك تتأكد بنفسك](#هل-هو-فعلا-من-هالكود).
 
 ## شو بيعمل
 
@@ -67,9 +67,12 @@
 
 ### نوتشي
 
-شكل أسود صغير بنص الشاشة من فوق، بيبيّن الساعة أو الموسيقى، ومعه عينين بيلحقوا الماوس. قرّب الماوس منه وبيفتح: موسيقى، ومؤقت بومودورو، وماء، ورف للنصوص والملفات اللي نسختها، ومهام، وتقويم، ومواقيت الصلاة، وأزرار سريعة، وتذكيرات، والطقس، وإشعاراتك. وبيخبّرك لما يحين وقت الصلاة حتى لو «عدم الإزعاج» شغال.
+شكل صغير بنص الشاشة من فوق مع عينين بيلحقوا الماوس، ملتصق بالحافة أو عائم تحتها. قرّب الماوس منه وبيفتح: موسيقى مع كلماتها، ومؤقت بومودورو، وماء، ورف للنصوص والملفات اللي نسختها، ومهام، وتقويم، ومواقيت الصلاة، وتحكم، وتذكيرات، والطقس، وإشعاراتك. وقّف على النقط اللي تحت وبتصير أيقونات لكل صفحاته.
+
+وبيخبّرك لما يحين وقت الصلاة حتى لو «عدم الإزعاج» شغال، ولما تبدأ أغنية أو يتغيّر الصوت أو تتوصل سماعتك أو ينقطع الإنترنت. وتقريبًا كل شي فيه إله إعداد: شو بيبيّن وهو مسكّر، ولونه وحجمه ومكانه، وصفحاته وترتيبها، والأصوات، واختصارات الكيبورد.
 
 <p align="center"><img src="docs/readme/ar/notchi.webp" alt="نوتشي وهو صغير ومفتوح على كم صفحة" width="860"></p>
+<p align="center"><img src="docs/readme/ar/notch.webp" alt="صفحة إعدادات نوتشي" width="860"></p>
 
 ### البطاريات
 
@@ -81,23 +84,23 @@
 
 اضغط على واحد من المربعات الخمسة بالصفحة الرئيسية، وبيتلوّن البرنامج كله مثله.
 
-<p align="center"><img src="docs/readme/ar/colors.webp" alt="نافذة GlassBar بألوانها الخمسة" width="860"></p>
+<p align="center"><img src="docs/readme/ar/colors.webp" alt="نافذة Flix Desk بألوانها الخمسة" width="860"></p>
 
 ## التركيب
 
-1. نزّل [GlassBar-Setup.exe](https://github.com/Sattout-Flix/GlassBar/releases/latest/download/GlassBar-Setup.exe) وافتحه.
+1. نزّل [Flix-Desk-Setup.exe](https://github.com/Sattout-Flix/Flix-Desk/releases/latest/download/Flix-Desk-Setup.exe) وافتحه.
 2. اختار المجلد والاختصارات، وبعدها اضغط تركيب.
-3. بيفتح GlassBar. كل قسم فيك تطفيه لحاله، والإيقاف من أيقونته جنب الساعة بيرجّع شكل ويندوز العادي.
+3. بيفتح Flix Desk. كل قسم فيك تطفيه لحاله، والإيقاف من أيقونته جنب الساعة بيرجّع شكل ويندوز العادي.
 
 بدك ويندوز 11 نسخة 64-bit. والبرنامج بيحكي عربي وإنكليزي.
 
-> **ملاحظة:** GlassBar بيعدّل على برامج ويندوز نفسها وهي شغالة، مثل ما بيعمل Windhawk، لأن ويندوز ما بيعطي طريقة ثانية. تحديث لويندوز ممكن يغيّر شي: وقتها القسم اللي ما عاد يناسب بيقول هالشي بالنافذة. وإذا سكّر برنامج من ويندوز أكثر من مرة وقسم شغال فيه، بيتوقف القسم لحاله. وبعض برامج الحماية بتشك بأي برنامج بيشتغل بهالطريقة.
+> **ملاحظة:** Flix Desk بيعدّل على برامج ويندوز نفسها وهي شغالة، مثل ما بيعمل Windhawk، لأن ويندوز ما بيعطي طريقة ثانية. تحديث لويندوز ممكن يغيّر شي: وقتها القسم اللي ما عاد يناسب بيقول هالشي بالنافذة. وإذا سكّر برنامج من ويندوز أكثر من مرة وقسم شغال فيه، بيتوقف القسم لحاله. وبعض برامج الحماية بتشك بأي برنامج بيشتغل بهالطريقة.
 
 ## التحديث
 
 لما تطلع نسخة جديدة بيبين شريط فوق بالنافذة. ما بينزل ولا بيتركب شي قبل ما تضغط عليه.
 
-- **إعداداتك ما حدا بيلمسها.** موجودة بـ `%LOCALAPPDATA%\GlassBar` بعيد عن البرنامج، وقبل كل تحديث بتنحفظ نسخة منها بمجلد `backup` (آخر خمس نسخ).
+- **إعداداتك ما حدا بيلمسها.** موجودة بـ `%LOCALAPPDATA%\GlassBar` (المجلد ضل باسمه القديم لحتى ما ينتقل شي) بعيد عن البرنامج، وقبل كل تحديث بتنحفظ نسخة منها بمجلد `backup` (آخر خمس نسخ).
 - **ما بيستخدم إلا ملف كامل.** حجمه وبصمته SHA-256 لازم يطابقوا المكتوب بالإصدار.
 - **في طريق رجعة.** إذا ما اشتغلت النسخة الجديدة خلال دقيقة، بترجع القديمة مع إعداداتك وبتقلك.
 
@@ -105,7 +108,7 @@
 
 ## الخصوصية
 
-لا حساب ولا إعلانات، وما بينجمع عنك شي. النصوص اللي بتنسخها بتضل بذاكرة نوتشي بس، وإشعاراتك ما بتطلع من جهازك. GlassBar بيستخدم الإنترنت بس للأشياء اللي بتستعملها:
+لا حساب ولا إعلانات، وما بينجمع عنك شي. النصوص اللي بتنسخها بتضل بذاكرة نوتشي بس، وإشعاراتك ما بتطلع من جهازك. Flix Desk بيستخدم الإنترنت بس للأشياء اللي بتستعملها:
 
 | لشو | لوين |
 |---|---|
@@ -113,6 +116,7 @@
 | ملف يناسب نسخة ويندوزك | msdl.microsoft.com |
 | مواقيت الصلاة، والبحث عن مدينتك | api.aladhan.com, geocoding-api.open-meteo.com |
 | الطقس بصفحة نوتشي | api.open-meteo.com |
+| كلمات الأغاني بنوتشي، إذا شغّلتها: اسم الأغنية والمغني | lrclib.net |
 | سماع الآيات والأذكار (وبتنحفظ بعدها) | cdn.islamic.network, everyayah.com, archive.org |
 | ملف iCUE من Corsair، إذا طلبته إنت | corsairofficial.github.io |
 
@@ -123,7 +127,7 @@
 <div dir="ltr">
 
 ```
-gh attestation verify GlassBar-Setup.exe -R Sattout-Flix/GlassBar
+gh attestation verify Flix-Desk-Setup.exe -R Sattout-Flix/Flix-Desk
 ```
 
 </div>
@@ -137,9 +141,9 @@ gh attestation verify GlassBar-Setup.exe -R Sattout-Flix/GlassBar
 <div dir="ltr">
 
 ```bash
-git clone https://github.com/Sattout-Flix/GlassBar.git
-cd GlassBar
-./build.sh        # GlassBar-Setup.exe
+git clone https://github.com/Sattout-Flix/Flix-Desk.git
+cd Flix-Desk
+./build.sh        # Flix-Desk-Setup.exe
 cargo test
 ```
 
@@ -153,11 +157,11 @@ cargo test
 | `installer` | برنامج التركيب والإزالة |
 | `.github` | الاختبارات والإصدارات |
 
-**إصدار جديد:** `node .github/release.js version 1.3.0`، واكتب شو الجديد بـ `ui/news.json`، واعمل commit، وبعدها ارفع tag اسمه `v1.3.0`. بيختبره GitHub وبيبنيه وبينشره، وكل نسخة GlassBar بتلاقيه لحالها.
+**إصدار جديد:** `node .github/release.js version 2.0.0`، واكتب شو الجديد بـ `ui/news.json`، واعمل commit، وبعدها ارفع tag اسمه `v2.0.0`. بيختبره GitHub وبيبنيه وبينشره، وكل نسخة Flix Desk بتلاقيه لحالها.
 
 ## الشكر والحقوق
 
-GlassBar قايم على شغل هالناس. شكرًا إلهم.
+Flix Desk قايم على شغل هالناس. شكرًا إلهم.
 
 | مين | شو |
 |---|---|
@@ -178,7 +182,7 @@ GlassBar قايم على شغل هالناس. شكرًا إلهم.
 
 | مين | شو |
 |---|---|
-| الشيخ مشاري راشد العفاسي | قراءة الأذكار، من [Internet Archive](https://archive.org/details/sheikh-mishary-rashid-alafasy-azkar). مو جزء من GlassBar: بتنزل لما تضغط تشغيل |
+| الشيخ مشاري راشد العفاسي | قراءة الأذكار، من [Internet Archive](https://archive.org/details/sheikh-mishary-rashid-alafasy-azkar). مو جزء من Flix Desk: بتنزل لما تضغط تشغيل |
 | [Tanzil](https://tanzil.net) و [Al Quran Cloud](https://alquran.cloud) | نص القرآن الكريم |
 | Saheeh International | الترجمة الإنكليزية |
 | مجمع الملك فهد لطباعة المصحف الشريف | التفسير الميسر |
@@ -186,6 +190,7 @@ GlassBar قايم على شغل هالناس. شكرًا إلهم.
 | [AlAdhan](https://aladhan.com) و [PrayTimes](https://praytimes.org) | مواقيت الصلاة وطريقة حسابها |
 | [حصن المسلم](https://hisnmuslim.com) | نص الأذكار |
 | [Open-Meteo](https://open-meteo.com) | البحث عن مدينتك، والطقس (CC BY 4.0) |
+| [LRCLIB](https://lrclib.net) | كلمات الأغاني |
 
 <details>
 <summary><b>أصحاب الأشكال الجاهزة</b></summary>
@@ -225,12 +230,12 @@ GlassBar قايم على شغل هالناس. شكرًا إلهم.
 
 </details>
 
-في شي إلك هون باسم غلط أو بدون اسم؟ [احكيلنا](https://github.com/Sattout-Flix/GlassBar/issues) وبيتصلّح.
+في شي إلك هون باسم غلط أو بدون اسم؟ [احكيلنا](https://github.com/Sattout-Flix/Flix-Desk/issues) وبيتصلّح.
 
 ## الرخصة
 
 [GPL-3.0](LICENSE)، مثل المودات اللي انبنى منها. وباقي الرخص بمجلد [`installer/licenses`](installer/licenses).
 
-GlassBar ما إله علاقة بـ Microsoft أو Windhawk أو Winstep أو Corsair أو أي شركة ثانية مذكورة هون. والصور لصفحات GlassBar نفسها فوق خلفية مرسومة.
+Flix Desk ما إله علاقة بـ Microsoft أو Windhawk أو Winstep أو Corsair أو أي شركة ثانية مذكورة هون. والصور لصفحات Flix Desk نفسها فوق خلفية مرسومة.
 
 </div>

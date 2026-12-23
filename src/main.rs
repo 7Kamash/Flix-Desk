@@ -1,4 +1,4 @@
-//! GlassBar: one program for the look of this Windows. It fits the taskbar,
+//! Flix Desk: one program for the look of this Windows. It fits the taskbar,
 //! Start, the notifications, Settings and Explorer with the modules in
 //! `native`, and has a window and a tray icon to steer them. GPL-3.0-or-later.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
@@ -375,16 +375,16 @@ async fn install_update(app: AppHandle) -> Result<(), String> {
     updates.install(|percent| drop(app.emit_to("main", "update-progress", percent)))
 }
 
-/// The pages of GlassBar and of who made it.
+/// The pages of Flix Desk and of who made it.
 #[tauri::command]
 fn project_page(what: &str) {
     let page = match what {
         "flix" => "",
-        "releases" => "/GlassBar/releases",
-        "issues" => "/GlassBar/issues",
-        "license" => "/GlassBar/blob/main/LICENSE",
-        "credits" => "/GlassBar#credits",
-        _ => "/GlassBar",
+        "releases" => "/Flix-Desk/releases",
+        "issues" => "/Flix-Desk/issues",
+        "license" => "/Flix-Desk/blob/main/LICENSE",
+        "credits" => "/Flix-Desk#credits",
+        _ => "/Flix-Desk",
     };
     process::open_page(&format!("https://github.com/Sattout-Flix{page}"));
 }
@@ -398,7 +398,7 @@ fn uninstall() -> Result<(), String> {
 /// Both return false if the person closed the file dialog.
 #[tauri::command]
 async fn export(app: AppHandle) -> Result<bool, String> {
-    let file = app.dialog().file().add_filter("GlassBar", &["json"]).set_file_name("GlassBar.json").blocking_save_file();
+    let file = app.dialog().file().add_filter("Flix Desk", &["json"]).set_file_name("Flix Desk.json").blocking_save_file();
     let Some(path) = file.and_then(|f| f.into_path().ok()) else { return Ok(false) };
     let settings = app.state::<App>().settings();
     settings.save(&path).map(|_| true)
@@ -406,12 +406,12 @@ async fn export(app: AppHandle) -> Result<bool, String> {
 
 #[tauri::command]
 async fn import(app: AppHandle) -> Result<bool, String> {
-    let file = app.dialog().file().add_filter("GlassBar", &["json"]).blocking_pick_file();
+    let file = app.dialog().file().add_filter("Flix Desk", &["json"]).blocking_pick_file();
     let Some(path) = file.and_then(|f| f.into_path().ok()) else { return Ok(false) };
     let text = std::fs::read_to_string(path).map_err(|e| e.to_string())?;
     let value: Value = serde_json::from_str(&text).map_err(|e| e.to_string())?;
     if !value.is_object() || value.get("taskbar").is_none() {
-        return Err("not a GlassBar file".into());
+        return Err("not a Flix Desk file".into());
     }
     change(&app, Settings::from_value(value)?).map(|_| true)
 }
@@ -469,7 +469,7 @@ fn fit(window: &WebviewWindow, size: u32) {
 }
 
 /// The window is made when it's asked for and gone when it's closed, so that
-/// only the small part of GlassBar stays in memory.
+/// only the small part of Flix Desk stays in memory.
 fn show(app: &AppHandle, page: &str) {
     let (app, page) = (app.clone(), page.to_owned());
     std::thread::spawn(move || {
@@ -482,7 +482,7 @@ fn show(app: &AppHandle, page: &str) {
             return;
         }
         let window = WebviewWindowBuilder::new(&app, "main", WebviewUrl::App(format!("index.html#{page}").into()))
-            .title("GlassBar")
+            .title("Flix Desk")
             .inner_size(PANEL.0, PANEL.1)
             .resizable(false)
             .maximizable(false)
@@ -512,7 +512,7 @@ fn tray_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
     let ar = s.lang == "ar";
     let t = |a: &'static str, e: &'static str| if ar { a } else { e };
     let menu = Menu::new(app)?;
-    menu.append(&MenuItem::with_id(app, "open", t("افتح GlassBar", "Open GlassBar"), true, None::<&str>)?)?;
+    menu.append(&MenuItem::with_id(app, "open", t("افتح Flix Desk", "Open Flix Desk"), true, None::<&str>)?)?;
     if let Some(new) = app.state::<App>().updates.found() {
         menu.append(&MenuItem::with_id(app, "update", format!("{} {}", t("في تحديث جديد:", "Update available:"), new.version), true, None::<&str>)?)?;
     }
@@ -561,7 +561,7 @@ fn on_menu(app: &AppHandle, id: &str) {
     let _ = change(app, s);
 }
 
-/// Only the dock, for trying it out next to a GlassBar that runs.
+/// Only the dock, for trying it out next to a Flix Desk that runs.
 #[cfg(feature = "alone")]
 fn alone() {
     let mut settings = Settings::load(&setup::dir().join("settings.json"));
@@ -699,7 +699,7 @@ fn main() {
                 let _ = on.emit_to("main", "update", new);
                 if tell {
                     let ar = on.state::<App>().settings().lang == "ar";
-                    let (title, text) = if ar { ("في تحديث لـ GlassBar", "افتح البرنامج واضغط حدّث الآن. النسخة") } else { ("GlassBar has an update", "Open it and press Update now. Version") };
+                    let (title, text) = if ar { ("في تحديث لـ Flix Desk", "افتح البرنامج واضغط حدّث الآن. النسخة") } else { ("Flix Desk has an update", "Open it and press Update now. Version") };
                     battery::notify(title, &format!("{text} {}", new.version));
                 }
             });
@@ -709,7 +709,7 @@ fn main() {
             app.manage(App { engine, battery, desk, dock, pc, control, notch, updates, settings: Mutex::new(settings) });
             TrayIconBuilder::with_id("main")
                 .icon(tauri::image::Image::from_bytes(include_bytes!("../icons/icon.ico"))?)
-                .tooltip("GlassBar")
+                .tooltip("Flix Desk")
                 .menu(&tray_menu(&handle)?)
                 .show_menu_on_left_click(false)
                 .on_menu_event(|app, event| on_menu(app, event.id().as_ref()))
@@ -741,7 +741,7 @@ fn main() {
             Ok(())
         })
         .build(tauri::generate_context!())
-        .expect("GlassBar")
+        .expect("Flix Desk")
         .run(|_, event| {
             // Closing the window leaves the tray icon and the look.
             if let RunEvent::ExitRequested { api, code: None, .. } = event {

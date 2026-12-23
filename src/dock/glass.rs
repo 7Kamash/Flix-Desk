@@ -115,7 +115,7 @@ impl Glass {
         let window = unsafe {
             // Clicks go through it.
             let style = WS_EX_NOREDIRECTIONBITMAP | WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_NOACTIVATE;
-            let window = CreateWindowExW(style, wide("GlassBarDock").as_ptr(), wide("GlassBar glass").as_ptr(), WS_POPUP, 0, 0, 1, 1, std::ptr::null_mut(), std::ptr::null_mut(), GetModuleHandleW(std::ptr::null()), std::ptr::null());
+            let window = CreateWindowExW(style, wide("GlassBarDock").as_ptr(), wide("Flix Desk glass").as_ptr(), WS_POPUP, 0, 0, 1, 1, std::ptr::null_mut(), std::ptr::null_mut(), GetModuleHandleW(std::ptr::null()), std::ptr::null());
             if window.is_null() {
                 return None;
             }

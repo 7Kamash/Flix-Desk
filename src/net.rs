@@ -45,7 +45,7 @@ pub fn ask(url: &str, line: &str, mut piece: impl FnMut(&[u8], u64) -> Result<()
         Some((host, port)) => (host, port.parse().map_err(|_| "not an address")?),
         None => (host, if secure { 443 } else { 80 }),
     };
-    let agent = wide(concat!("GlassBar/", env!("CARGO_PKG_VERSION")));
+    let agent = wide(concat!("FlixDesk/", env!("CARGO_PKG_VERSION")));
     unsafe {
         let session = Handle::new(WinHttpOpen(agent.as_ptr(), WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, std::ptr::null(), std::ptr::null(), 0))?;
         WinHttpSetTimeouts(session.0, 15_000, 15_000, 30_000, 30_000);

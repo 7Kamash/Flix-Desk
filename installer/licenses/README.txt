@@ -1,5 +1,5 @@
-GlassBar is free software under the GNU General Public License, version 3 or
-later (GPL-3.0.txt). Its source code: https://github.com/Sattout-Flix/GlassBar
+Flix Desk is free software under the GNU General Public License, version 3 or
+later (GPL-3.0.txt). Its source code: https://github.com/Sattout-Flix/Flix-Desk
 
 It is made from these works, changed to run in one program:
 
@@ -24,7 +24,7 @@ The engine that runs them: rquickjs and QuickJS-ng: MIT (QuickJS.txt)
 The text of the Quran: Tanzil, by way of alquran.cloud. Translation: Saheeh International.
 Tafsir: al-Tafsir al-Muyassar, King Fahd Glorious Quran Printing Complex.
 Adhkar: Hisn al-Muslim. Prayer times: aladhan.com, and the method of praytimes.org.
-The recitations are not part of GlassBar: they come from archive.org (adhkar, Mishary
+The recitations are not part of Flix Desk: they come from archive.org (adhkar, Mishary
 Rashid Alafasy), cdn.islamic.network and everyayah.com when they are listened to.
 
-Everyone else who is to be thanked: https://github.com/Sattout-Flix/GlassBar#credits
+Everyone else who is to be thanked: https://github.com/Sattout-Flix/Flix-Desk#credits

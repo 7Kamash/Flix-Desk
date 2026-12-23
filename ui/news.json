@@ -1,4 +1,20 @@
 {
+  "2.0.0": {
+    "ar": [
+      ["update", "اسم جديد: Flix Desk", "GlassBar صار اسمه Flix Desk. نفس البرنامج ونفس إعداداتك، وما في شي لازم تعمله."],
+      ["notch", "نوتشي بعيونه بس", "وهو مسكّر بيبيّنوا العيون بالنص وبس. وإذا بدك الساعة أو الطقس أو البطارية جنبهم، حطها من إعداداته. وفي شكلين: ملتصق بالحافة، أو عائم."],
+      ["dock", "النقط بتصير أيقونات", "وقّف الماوس على النقط اللي تحت بنوتشي، وبتطلع أيقونة لكل صفحة مع ترس بيفتح إعداداتها."],
+      ["control", "صفحة تحكم جديدة بنوتشي", "السطوع والصوت أعمدة كبيرة، وجنبهم Wi-Fi وبلوتوث والأغنية وباقي الأزرار."],
+      ["desk", "إعدادات لكل شي بنوتشي", "اللون والمكان والتنبيهات والأصوات واختصارات الكيبورد وكلمات الأغاني، وصفحة إعدادات لكل صفحة فيه."]
+    ],
+    "en": [
+      ["update", "A new name: Flix Desk", "GlassBar is called Flix Desk now. It is the same program with your settings, and there is nothing you have to do."],
+      ["notch", "Notchi, just its eyes", "While it is closed only the eyes show, in the middle. A clock, the weather or a battery can sit beside them if you like. It comes in two shapes: attached to the edge, or floating."],
+      ["dock", "Dots become icons", "Rest the pointer on the dots at the bottom of Notchi, and there is an icon for every page, and a gear that opens its settings."],
+      ["control", "New controls in Notchi", "Brightness and sound are tall sliders, and beside them are Wi-Fi, Bluetooth, the song and the other tiles."],
+      ["desk", "Settings for all of Notchi", "Its color, place, notices, sounds, keyboard shortcuts and lyrics, and a tab for each of its pages."]
+    ]
+  },
   "1.3.0": {
     "ar": [
       ["control", "لوحة تحكم زجاجية", "بدل الإعدادات السريعة تبع ويندوز: Wi-Fi وبلوتوث وموسيقى وسطوع وصوت وغيرهم، بخلفية مضببة ولون من عندك. وبتحرّك أزرارها وبتكبّرها وبتصغّرها متل الجوال. شغّلها من صفحة لوحة التحكم."],
@@ -37,7 +53,7 @@
       ["reminders", "Adhkar, recited by Alafasy", "Move the mouse near the morning or evening adhkar on the desktop: they open up with a play button and the volume."],
       ["start", "Color of the Start button and Search", "Choose a color for the Windows logo and the magnifying glass on the taskbar. It is on the Taskbar page."],
       ["glass", "Color of the program", "Press one of the five squares on the first page, and the whole window takes its color."],
-      ["update", "Updates inside the program", "When there is something new, a bar shows up at the top. One press, and GlassBar updates and comes back by itself."],
+      ["update", "Updates inside the program", "When there is something new, a bar shows up at the top. One press, and Flix Desk updates and comes back by itself."],
       ["shield", "Your files are safe", "A copy of your settings is kept before every update. If the new version doesn't start, the old one comes back by itself."]
     ]
   }

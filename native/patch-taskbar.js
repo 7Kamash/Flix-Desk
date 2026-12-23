@@ -6,27 +6,27 @@ rep(`    int ret = TaskbarFrame_MeasureOverride_Original(pThis, size, resultSize
     g_pendingMeasureOverride = false;
 `,`    int ret = TaskbarFrame_MeasureOverride_Original(pThis, size, resultSize);
 
-    GlassOnTaskbarFrame(pThis);  // GlassBar
+    GlassOnTaskbarFrame(pThis);  // Flix Desk
 
     g_pendingMeasureOverride = false;
 `);
 rep(`    LoadSettings();
 
     if (!HookTaskbarDllSymbols()) {`,`    LoadSettings();
-    GlassStart();  // GlassBar
+    GlassStart();  // Flix Desk
 
     if (!HookTaskbarDllSymbols()) {`);
 rep(`    g_unloading = true;
 
     ApplySettings(`,`    g_unloading = true;
 
-    GlassStop();  // GlassBar
+    GlassStop();  // Flix Desk
 
     ApplySettings(`);
 rep(`    LoadSettings();
 
     ApplySettings(g_settings.taskbarHeight);
-}`,`    // GlassBar: a new color alone doesn't resize the taskbar.
+}`,`    // Flix Desk: a new color alone doesn't resize the taskbar.
     auto old = g_settings;
     LoadSettings();
     if (memcmp(&old, &g_settings, sizeof(old)) != 0) {

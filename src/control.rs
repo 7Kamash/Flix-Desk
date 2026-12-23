@@ -234,7 +234,7 @@ impl Keeper {
             self.window = None;
         }
         if self.window.is_none() {
-            // A GlassBar that ended in the middle of it left it clear.
+            // A Flix Desk that ended in the middle of it left it clear.
             unveil(theirs());
             self.corner(theirs());
             self.window = over::create(&self.shared.app, LABEL, "control/index.html", self.place);

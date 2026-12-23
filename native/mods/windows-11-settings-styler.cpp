@@ -2802,7 +2802,7 @@ HRESULT WindhawkTAP::SetSite(IUnknown *pUnkSite) try
     if (g_visualTreeWatcher)
     {
         g_visualTreeWatcher->UnadviseVisualTreeChange();
-        // GlassBar: the UI thread may still be in it, so it stays in memory.
+        // Flix Desk: the UI thread may still be in it, so it stays in memory.
         g_visualTreeWatcher.detach();
     }
 
@@ -9502,7 +9502,7 @@ HWND GetCoreWnd() {
                 return TRUE;
             }
 
-            // GlassBar: until its frame takes it in, the window is on its own.
+            // Flix Desk: until its frame takes it in, the window is on its own.
             DWORD dwOwnProcessId = 0;
             if (_wcsicmp(szClassName, L"Windows.UI.Core.CoreWindow") == 0 &&
                 GetWindowThreadProcessId(hWnd, &dwOwnProcessId) &&
@@ -9712,7 +9712,7 @@ void Wh_ModUninit() {
 
     if (g_visualTreeWatcher) {
         g_visualTreeWatcher->UnadviseVisualTreeChange();
-        // GlassBar: the UI thread may still be in it, so it stays in memory.
+        // Flix Desk: the UI thread may still be in it, so it stays in memory.
         g_visualTreeWatcher.detach();
     }
 
@@ -9729,7 +9729,7 @@ void Wh_ModSettingsChanged() {
 
     if (g_visualTreeWatcher) {
         g_visualTreeWatcher->UnadviseVisualTreeChange();
-        // GlassBar: the UI thread may still be in it, so it stays in memory.
+        // Flix Desk: the UI thread may still be in it, so it stays in memory.
         g_visualTreeWatcher.detach();
     }
 

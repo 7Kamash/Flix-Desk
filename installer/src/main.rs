@@ -1,7 +1,7 @@
 //! One program: the installer, then its payload (a zip), then a trailer of
-//! "GLASSBAR" and the payload's offset (u64, little-endian), as pack.js writes
-//! it. A copy without the payload is "Uninstall GlassBar.exe". No admin
-//! rights: GlassBar goes to %LOCALAPPDATA%\Programs\GlassBar.
+//! "FLIXDESK" and the payload's offset (u64, little-endian), as pack.js writes
+//! it. A copy without the payload is "Uninstall Flix Desk.exe". No admin
+//! rights: Flix Desk goes to %LOCALAPPDATA%\Programs\Flix Desk.
 #![windows_subsystem = "windows"]
 
 use serde::{Deserialize, Serialize};
@@ -20,10 +20,15 @@ use windows_sys::Win32::System::Threading::{CreateEventW, OpenEventW, OpenMutexW
 use windows_sys::Win32::UI::Shell::{FOLDERID_Desktop, FOLDERID_Programs, SHGetKnownFolderPath};
 use windows_sys::Win32::UI::WindowsAndMessaging::FindWindowW;
 
-const MAGIC: &[u8; 8] = b"GLASSBAR";
+const MAGIC: &[u8; 8] = b"FLIXDESK";
 const NO_WINDOW: u32 = 0x0800_0000;
-const PROGRAM: &str = "GlassBar.exe";
-const UNINSTALLER: &str = "Uninstall GlassBar.exe";
+const PROGRAM: &str = "FlixDesk.exe";
+const UNINSTALLER: &str = "Uninstall Flix Desk.exe";
+/// Until 1.3 it was called GlassBar: the program, its uninstaller and its
+/// shortcuts. An update takes them away. What nobody sees, such as the folder
+/// of the settings, still has that name, so nothing has to be moved.
+const OLD: [&str; 3] = ["GlassBar.exe", "Uninstall GlassBar.exe", "GlassBar.lnk"];
+const LINK: &str = "Flix Desk.lnk";
 const MANIFEST: &str = "files.txt";
 const RUN: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
 const ENTRY: &str = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\GlassBar";
@@ -36,7 +41,7 @@ fn local() -> PathBuf {
     PathBuf::from(std::env::var_os("LOCALAPPDATA").unwrap_or_default())
 }
 
-/// The settings, and what GlassBar unpacks and keeps while it runs.
+/// The settings, and what Flix Desk unpacks and keeps while it runs.
 fn data() -> PathBuf {
     local().join("GlassBar")
 }
@@ -101,7 +106,7 @@ fn autostart(on: Option<&Path>) -> Result<(), String> {
     }
 }
 
-// ---- a GlassBar that is running
+// ---- a Flix Desk that is running
 
 fn running() -> bool {
     unsafe {
@@ -110,7 +115,7 @@ fn running() -> bool {
     }
 }
 
-/// "Quit" leaves the look on, for a newer GlassBar; "Stop" gives Windows its
+/// "Quit" leaves the look on, for a newer Flix Desk; "Stop" gives Windows its
 /// own look back first.
 fn end(how: &str) -> Result<(), String> {
     let start = Instant::now();
@@ -152,14 +157,14 @@ fn powershell(script: &str) {
 }
 
 /// Where the shortcuts are, or would be: on the desktop and in the start menu.
-fn links() -> [PathBuf; 2] {
+fn links(name: &str) -> [PathBuf; 2] {
     [FOLDERID_Desktop, FOLDERID_Programs].map(|id| unsafe {
         let mut text = std::ptr::null_mut();
         let ok = SHGetKnownFolderPath(&id, 0, std::ptr::null_mut(), &mut text) == 0;
         let length = if ok { (0..).take_while(|i| *text.add(*i) != 0).count() } else { 0 };
         let path = if ok { String::from_utf16_lossy(std::slice::from_raw_parts(text, length)) } else { String::new() };
         CoTaskMemFree(text.cast());
-        PathBuf::from(path).join("GlassBar.lnk")
+        PathBuf::from(path).join(name)
     })
 }
 
@@ -187,8 +192,66 @@ struct Info {
     start: bool,
 }
 
+/// The program in a folder, whichever name it has.
+fn program_in(dir: &Path) -> Option<PathBuf> {
+    [PROGRAM, OLD[0]].map(|name| dir.join(name)).into_iter().find(|p| p.is_file())
+}
+
 fn installed_dir() -> Option<PathBuf> {
-    get(ENTRY, "InstallLocation").map(PathBuf::from).filter(|d| d.join(PROGRAM).is_file())
+    get(ENTRY, "InstallLocation").map(PathBuf::from).filter(|d| program_in(d).is_some())
+}
+
+fn linked(place: usize) -> bool {
+    [LINK, OLD[2]].iter().any(|name| links(name)[place].exists())
+}
+
+/// The files of an older version that this one has no more.
+fn leaving(dir: &Path, files: &[PathBuf]) -> Vec<PathBuf> {
+    let list = std::fs::read_to_string(dir.join(MANIFEST)).unwrap_or_default();
+    let safe = list.lines().filter(|l| !l.is_empty() && !l.contains("..") && !l.contains(':'));
+    safe.chain([OLD[1]]).map(|name| dir.join(name.replace('/', "\\"))).filter(|f| f.is_file() && !files.contains(f)).collect()
+}
+
+/// What Windows shows of it in its list of programs.
+fn enter(dir: &Path) -> Result<(), String> {
+    let text = |p: &Path| p.display().to_string();
+    for (name, value) in [
+        ("DisplayName", "Flix Desk".into()),
+        ("DisplayVersion", env!("CARGO_PKG_VERSION").into()),
+        ("Publisher", "Flix".into()),
+        ("InstallLocation", text(dir)),
+        ("DisplayIcon", text(&dir.join(PROGRAM))),
+        ("UninstallString", format!("\"{}\"", text(&dir.join(UNINSTALLER)))),
+        ("QuietUninstallString", format!("\"{}\" --uninstall", text(&dir.join(UNINSTALLER)))),
+    ] {
+        put(ENTRY, name, &value)?;
+    }
+    Ok(())
+}
+
+/// The shortcuts and the start with Windows go to the program's new name, and
+/// so do shortcuts that were pinned to the taskbar.
+fn follow(dir: &Path) {
+    let program = dir.join(PROGRAM);
+    for (new, old) in links(LINK).iter().zip(links(OLD[2])) {
+        if old.exists() {
+            shortcut(new, &program);
+            if new.exists() {
+                let _ = std::fs::remove_file(old);
+            }
+        }
+    }
+    if get(RUN, "GlassBar").is_some() {
+        let _ = autostart(Some(&program));
+    }
+    let pinned = PathBuf::from(std::env::var_os("APPDATA").unwrap_or_default()).join(r"Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar");
+    if pinned.is_dir() {
+        let q = |p: &Path| p.display().to_string().replace('\'', "''");
+        powershell(&format!(
+            "$w=New-Object -ComObject WScript.Shell;Get-ChildItem -LiteralPath '{}' -Filter *.lnk|%{{$s=$w.CreateShortcut($_.FullName);if($s.TargetPath -eq '{}'){{$s.TargetPath='{2}';$s.IconLocation='{2},0';$s.Save()}}}}",
+            q(&pinned), q(&dir.join(OLD[0])), q(&program)
+        ));
+    }
 }
 
 /// The language of the settings that are there, or none.
@@ -202,13 +265,13 @@ fn info() -> Info {
     let lang = language().unwrap_or_else(|| "ar".into());
     let version = env!("CARGO_PKG_VERSION").to_owned();
     let new = installed_dir().is_none();
-    let [desktop, start] = links().map(|l| new || l.exists());
+    let [desktop, start] = [0, 1].map(|place| new || linked(place));
     let autostart = new || get(RUN, "GlassBar").is_some();
     match payload() {
         Some(p) => {
             let size = open(&p).map_or(0, |mut z| (0..z.len()).filter_map(|i| z.by_index_raw(i).ok().map(|f| f.size())).sum());
             let old = installed_dir();
-            Info { mode: "install", version, installed: old.is_some(), dir: old.unwrap_or_else(|| local().join("Programs").join("GlassBar")).display().to_string(), size_mb: (size >> 20).max(1), lang, autostart, desktop, start }
+            Info { mode: "install", version, installed: old.is_some(), dir: old.unwrap_or_else(|| local().join("Programs").join("Flix Desk")).display().to_string(), size_mb: (size >> 20).max(1), lang, autostart, desktop, start }
         }
         None => Info { mode: "uninstall", version, installed: true, dir: here().display().to_string(), size_mb: 0, lang, autostart, desktop, start },
     }
@@ -249,7 +312,7 @@ fn keep_personal() -> Result<PathBuf, String> {
     Ok(to)
 }
 
-/// "GlassBar.exe" and "new": "GlassBar.exe.new".
+/// "FlixDesk.exe" and "new": "FlixDesk.exe.new".
 fn beside(file: &Path, end: &str) -> PathBuf {
     let mut name = file.as_os_str().to_owned();
     name.push(".");
@@ -287,20 +350,24 @@ fn rename(from: &Path, to: &Path) -> bool {
     (0..50).any(|_| std::fs::rename(from, to).is_ok() || { std::thread::sleep(Duration::from_millis(100)); false })
 }
 
-fn put_in(files: &[PathBuf]) -> bool {
-    files.iter().all(|f| {
-        let old = beside(f, "old");
+/// Every file there was becomes "old", also one that has no new one.
+fn put_in(files: &[PathBuf], leaving: &[PathBuf]) -> bool {
+    files.iter().chain(leaving).all(|f| {
+        let (new, old) = (beside(f, "new"), beside(f, "old"));
         let _ = std::fs::remove_file(&old);
-        (!f.exists() || rename(f, &old)) && rename(&beside(f, "new"), f)
+        (!f.exists() || rename(f, &old)) && (leaving.contains(f) || rename(&new, f))
     })
 }
 
-fn put_back(files: &[PathBuf]) {
+/// `fresh` are those that weren't there before.
+fn put_back(files: &[PathBuf], fresh: &[PathBuf]) {
     for f in files {
         let old = beside(f, "old");
         if old.exists() {
             let _ = std::fs::remove_file(f);
             rename(&old, f);
+        } else if fresh.contains(f) {
+            let _ = std::fs::remove_file(f);
         }
     }
 }
@@ -329,13 +396,10 @@ fn starts(program: &Path) -> bool {
     }
 }
 
-/// What GlassBar starts to bring itself up to date (src/update.rs). It ends
+/// What Flix Desk starts to bring itself up to date (src/update.rs). It ends
 /// with the new version running, or with the old one as it was.
 fn do_update(p: &Payload, dir: &Path) -> Result<(), String> {
-    let program = dir.join(PROGRAM);
-    if !program.is_file() || !dir.join(UNINSTALLER).is_file() {
-        return Err("not here".into());
-    }
+    let before = program_in(dir).filter(|_| [UNINSTALLER, OLD[1]].iter().any(|name| dir.join(name).is_file())).ok_or("not here")?;
     let kept = keep_personal()?;
     // All of this while the old version still runs: without room on the
     // disk, for instance, nothing has happened yet.
@@ -349,12 +413,16 @@ fn do_update(p: &Payload, dir: &Path) -> Result<(), String> {
         return Err(e);
     }
     taskbar_back();
-    if put_in(&files) && starts(&program) {
-        clear(&files, "old");
-        let _ = put(ENTRY, "DisplayVersion", env!("CARGO_PKG_VERSION"));
+    let gone = leaving(dir, &files);
+    let fresh: Vec<PathBuf> = files.iter().filter(|f| !f.exists()).cloned().collect();
+    let all = [&files[..], &gone].concat();
+    if put_in(&files, &gone) && starts(&dir.join(PROGRAM)) {
+        clear(&all, "old");
+        let _ = enter(dir);
+        follow(dir);
         return Ok(());
     }
-    put_back(&files);
+    put_back(&all, &fresh);
     clear(&files, "new");
     for name in PERSONAL {
         let copy = kept.join(name);
@@ -364,7 +432,7 @@ fn do_update(p: &Payload, dir: &Path) -> Result<(), String> {
     }
     // The old one says what happened, and doesn't offer this version by itself.
     let _ = std::fs::write(data().join("update.json"), serde_json::json!({ "told": env!("CARGO_PKG_VERSION"), "failed": env!("CARGO_PKG_VERSION") }).to_string());
-    let _ = Command::new(&program).current_dir(dir).spawn();
+    let _ = Command::new(&before).current_dir(dir).spawn();
     Err("taken back".into())
 }
 
@@ -400,6 +468,10 @@ fn do_install(say: &dyn Fn(u64, u64, &str), p: &Payload, choice: &Choice) -> Res
         std::fs::rename(&part, &target).map_err(|e| format!("{shown}: {e}"))?;
         files.push(shown);
     }
+    let own: Vec<PathBuf> = files.iter().map(|name| dir.join(name.replace('/', "\\"))).chain([dir.join(MANIFEST)]).collect();
+    for old in leaving(dir, &own) {
+        let _ = std::fs::remove_file(old);
+    }
     // The uninstaller: this program without its payload.
     let source = File::open(&p.path).map_err(|e| e.to_string())?;
     let mut out = File::create(dir.join(UNINSTALLER)).map_err(|e| e.to_string())?;
@@ -414,26 +486,16 @@ fn do_install(say: &dyn Fn(u64, u64, &str), p: &Payload, choice: &Choice) -> Res
         std::fs::write(&settings, serde_json::json!({ "lang": if choice.lang == "en" { "en" } else { "ar" }, "seen": env!("CARGO_PKG_VERSION") }).to_string()).map_err(|e| e.to_string())?;
     }
     let program = dir.join(PROGRAM);
+    follow(dir);
     autostart(choice.autostart.then_some(&program))?;
-    for (link, on) in links().iter().zip([choice.desktop, choice.start]) {
+    for (link, on) in links(LINK).iter().zip([choice.desktop, choice.start]) {
         if on {
             shortcut(link, &program);
         } else {
             let _ = std::fs::remove_file(link);
         }
     }
-    let text = |p: &Path| p.display().to_string();
-    for (name, value) in [
-        ("DisplayName", "GlassBar".into()),
-        ("DisplayVersion", env!("CARGO_PKG_VERSION").into()),
-        ("Publisher", "GlassBar".into()),
-        ("InstallLocation", text(dir)),
-        ("DisplayIcon", text(&program)),
-        ("UninstallString", format!("\"{}\"", text(&dir.join(UNINSTALLER)))),
-        ("QuietUninstallString", format!("\"{}\" --uninstall", text(&dir.join(UNINSTALLER)))),
-    ] {
-        put(ENTRY, name, &value)?;
-    }
+    enter(dir)?;
     put_number(ENTRY, "NoModify", 1);
     put_number(ENTRY, "NoRepair", 1);
     put_number(ENTRY, "EstimatedSize", (total >> 10) as u32);
@@ -470,7 +532,7 @@ fn restart_explorer() {
     taskbar_back();
 }
 
-/// Removes what the installer and GlassBar put on the computer. The settings
+/// Removes what the installer and Flix Desk put on the computer. The settings
 /// stay unless they are to go too.
 fn do_uninstall(settings: bool) -> Result<(), String> {
     let dir = here();
@@ -509,7 +571,7 @@ fn do_uninstall(settings: bool) -> Result<(), String> {
     // What its windows' browser engine kept: nothing of the person's.
     let _ = std::fs::remove_dir_all(local().join("local.glassbar"));
     autostart(None)?;
-    for link in links() {
+    for link in [LINK, OLD[2]].map(links).concat() {
         let _ = std::fs::remove_file(link);
     }
     unsafe { RegDeleteTreeW(HKEY_CURRENT_USER, wide(ENTRY).as_ptr()) };
@@ -575,7 +637,7 @@ fn silent() -> Option<i32> {
         _ => return None,
     };
     if let Err(e) = &result {
-        let _ = std::fs::write(std::env::temp_dir().join("glassbar-setup-error.txt"), e);
+        let _ = std::fs::write(std::env::temp_dir().join("flix-desk-setup-error.txt"), e);
     }
     Some(i32::from(result.is_err()))
 }
@@ -594,7 +656,7 @@ fn main() {
                 (w * 0.7 / 860.0).min(h * 0.7 / 560.0).clamp(0.75, 1.0)
             });
             let window = WebviewWindowBuilder::new(app, "main", WebviewUrl::default())
-                .title("GlassBar Setup")
+                .title("Flix Desk Setup")
                 .inner_size(860.0 * zoom, 560.0 * zoom)
                 .resizable(false)
                 .maximizable(false)
@@ -603,11 +665,69 @@ fn main() {
                 .shadow(false)
                 .center()
                 // Nothing of the installer stays behind in the person's folders.
-                .data_directory(std::env::temp_dir().join("glassbar-setup"))
+                .data_directory(std::env::temp_dir().join("flix-desk-setup"))
                 .build()?;
             window.set_zoom(zoom)?;
             Ok(())
         })
         .run(tauri::generate_context!())
-        .expect("GlassBar setup");
+        .expect("Flix Desk setup");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A folder as GlassBar 1.3 left it, with this version's files beside.
+    fn folder(name: &str) -> (PathBuf, Vec<PathBuf>) {
+        let dir = std::env::temp_dir().join("flix-desk-test-setup").join(name);
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join("licenses")).unwrap();
+        for file in [OLD[0], OLD[1], "licenses/README.txt", "licenses/Gone.txt", "mine.txt"] {
+            std::fs::write(dir.join(file), "old").unwrap();
+        }
+        std::fs::write(dir.join(MANIFEST), "GlassBar.exe\nlicenses/README.txt\nlicenses/Gone.txt\n../mine.txt\nfiles.txt").unwrap();
+        let files: Vec<PathBuf> = [PROGRAM, r"licenses\README.txt", UNINSTALLER, MANIFEST].iter().map(|f| dir.join(f)).collect();
+        for file in &files {
+            std::fs::write(beside(file, "new"), "new").unwrap();
+        }
+        (dir, files)
+    }
+
+    fn all(dir: &Path) -> Vec<String> {
+        let mut names: Vec<String> = [dir.to_owned(), dir.join("licenses")].iter().flat_map(|d| std::fs::read_dir(d).unwrap().flatten())
+            .filter(|f| f.path().is_file()).map(|f| format!("{}={}", f.file_name().to_string_lossy(), std::fs::read_to_string(f.path()).unwrap().lines().next().unwrap())).collect();
+        names.sort();
+        names
+    }
+
+    #[test]
+    fn the_old_name_goes_when_the_new_program_runs() {
+        let (dir, files) = folder("goes");
+        assert!(program_in(&dir).unwrap().ends_with(OLD[0]));
+        let gone = leaving(&dir, &files);
+        assert_eq!(gone, [OLD[0], r"licenses\Gone.txt", OLD[1]].map(|f| dir.join(f)));
+        assert!(put_in(&files, &gone));
+        clear(&[&files[..], &gone].concat(), "old");
+        assert_eq!(all(&dir), ["FlixDesk.exe=new", "README.txt=new", "Uninstall Flix Desk.exe=new", "files.txt=new", "mine.txt=old"]);
+        assert!(program_in(&dir).unwrap().ends_with(PROGRAM));
+    }
+
+    #[test]
+    fn everything_is_back_when_it_does_not() {
+        // It didn't start, or a file couldn't even be put in.
+        for broken in [false, true] {
+            let (dir, files) = folder(if broken { "half" } else { "back" });
+            let before: Vec<String> = all(&dir).into_iter().filter(|n| !n.contains(".new")).collect();
+            let gone = leaving(&dir, &files);
+            let fresh: Vec<PathBuf> = files.iter().filter(|f| !f.exists()).cloned().collect();
+            if broken {
+                std::fs::remove_file(beside(&files[2], "new")).unwrap();
+            }
+            assert_eq!(put_in(&files, &gone), !broken);
+            put_back(&[&files[..], &gone].concat(), &fresh);
+            clear(&files, "new");
+            assert_eq!(all(&dir), before);
+        }
+    }
 }

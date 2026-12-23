@@ -1,4 +1,4 @@
-// The page that says who made GlassBar, and what it is built on.
+// The page that says who made Flix Desk, and what it is built on.
 const ABOUT_ICON = {
   about: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
   code: '<path d="M8.500 7.500L4 12l4.500 4.500M15.500 7.500L20 12l-4.500 4.500M13.500 5l-3 14"/>',
@@ -9,7 +9,7 @@ const ABOUT_ICON = {
 const ABOUT_TEXT = {
   ar: {
     about: 'حول', 'about.lead': 'مين عمل البرنامج، ووين مشروعه، وعلى شو مبني.', 'about.by': 'من صنع فليكس',
-    'about.text': 'GlassBar بيجمع شكل ويندوز كله ببرنامج واحد: الشريط والقوائم وسطح المكتب وشريط الأيقونات ولوحة التحكم ونوتشي.',
+    'about.text': 'Flix Desk بيجمع شكل ويندوز كله ببرنامج واحد: الشريط والقوائم وسطح المكتب وشريط الأيقونات ولوحة التحكم ونوتشي.',
     'about.flix': 'فليكس على GitHub', 'about.project': 'المشروع على GitHub', 'about.project.note': 'الكود مفتوح للكل، ومعه الشرح والصور',
     'about.version': 'الإصدار', 'about.news': 'شو الجديد', 'about.releases': 'كل الإصدارات', 'about.releases.note': 'كل نسخة وشو تغيّر فيها',
     'about.issues': 'في مشكلة أو فكرة؟', 'about.issues.note': 'اكتبها على صفحة المشروع', 'about.license': 'الرخصة', 'about.license.note': 'GPL-3.0: مجاني، وفيك تعدّل عليه وتشاركه بنفس الرخصة',
@@ -17,7 +17,7 @@ const ABOUT_TEXT = {
   },
   en: {
     about: 'About', 'about.lead': 'Who made the program, where its project is, and what it is built on.', 'about.by': 'Made by Flix',
-    'about.text': 'GlassBar brings the whole look of Windows into one program: the taskbar, the menus, the desktop, the dock, the control center and Notchi.',
+    'about.text': 'Flix Desk brings the whole look of Windows into one program: the taskbar, the menus, the desktop, the dock, the control center and Notchi.',
     'about.flix': 'Flix on GitHub', 'about.project': 'The project on GitHub', 'about.project.note': 'The code is open to everyone, with a guide and pictures',
     'about.version': 'Version', 'about.news': "What's new", 'about.releases': 'All versions', 'about.releases.note': 'Each one, and what changed in it',
     'about.issues': 'A problem or an idea?', 'about.issues.note': "Write it on the project's page", 'about.license': 'License', 'about.license.note': 'GPL-3.0: free, and yours to change and share under the same license',
@@ -37,6 +37,7 @@ const THANKS = [
   ['Mishary Alafasy', 'صوت الأذكار', 'The recitation of the adhkar'],
   ['Hisn al-Muslim', 'نص الأذكار', 'The text of the adhkar'],
   ['Open-Meteo', 'الطقس والمدن', 'The weather and the cities'],
+  ['LRCLIB', 'كلمات الأغاني', 'The lyrics'],
   ['Tauri · MinHook · QuickJS', 'الأدوات اللي انبنى فيها', 'The tools it is built with'],
 ];
 function aboutPage() {

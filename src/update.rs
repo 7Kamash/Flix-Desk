@@ -1,4 +1,4 @@
-//! New versions of GlassBar, from its releases on GitHub. Nothing is put on
+//! New versions of Flix Desk, from its releases on GitHub. Nothing is put on
 //! the computer before the person says so, and only a file that is exactly
 //! the one its release names. The installer does the rest (`--update` in
 //! installer/src/main.rs): it keeps a copy of the settings and of the old
@@ -16,11 +16,11 @@ use windows_sys::Win32::Security::Cryptography::{BCryptCloseAlgorithmProvider, B
 /// Another place can be named when it is built, to try updates out.
 const RELEASES: &str = match option_env!("GLASSBAR_RELEASES") {
     Some(other) => other,
-    None => "https://github.com/Sattout-Flix/GlassBar/releases",
+    None => "https://github.com/Sattout-Flix/Flix-Desk/releases",
 };
-const SETUP: &str = "GlassBar-Setup.exe";
+const SETUP: &str = "Flix-Desk-Setup.exe";
 const EVERY: Duration = Duration::from_secs(12 * 3600);
-/// No installer of GlassBar is as large as this.
+/// No installer of Flix Desk is as large as this.
 const MOST: u64 = 200 << 20;
 
 /// latest.json of a release, as .github/workflows/release.yml writes it.
@@ -292,7 +292,7 @@ mod tests {
 
     #[test]
     fn only_the_right_file_is_kept() {
-        let dir = std::env::temp_dir().join("glassbar-test-update");
+        let dir = std::env::temp_dir().join("flix-desk-test-update");
         let file = dir.join(SETUP);
         let body: Vec<u8> = (0..400_000u32).map(|n| (n * 7) as u8).collect();
         let mut hash = Sha256::new();

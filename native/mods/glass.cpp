@@ -1,4 +1,4 @@
-// GlassBar: the taskbar's transparency (what TranslucentTB did). The way the
+// Flix Desk: the taskbar's transparency (what TranslucentTB did). The way the
 // background is swapped and Task View is watched follows TranslucentTB. GPL-3.0.
 #include <windhawk_utils.h>
 #undef GetCurrentTime

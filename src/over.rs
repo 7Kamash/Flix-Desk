@@ -39,7 +39,7 @@ unsafe extern "system" fn procedure(window: HWND, message: u32, w: WPARAM, l: LP
 /// to be seen nor to be clicked.
 pub fn create(app: &AppHandle, label: &str, page: &str, place: RECT) -> Option<(WebviewWindow, HWND)> {
     let window = WebviewWindowBuilder::new(app, label, WebviewUrl::App(page.into()))
-        .title("GlassBar")
+        .title("Flix Desk")
         .decorations(false)
         .transparent(true)
         .shadow(false)
@@ -132,7 +132,7 @@ impl Panes {
                 RegisterClassW(&c);
             });
             let style = WS_EX_NOREDIRECTIONBITMAP | WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_NOACTIVATE;
-            let window = CreateWindowExW(style, class.as_ptr(), wide("GlassBar glass").as_ptr(), WS_POPUP, 0, 0, 1, 1, std::ptr::null_mut(), std::ptr::null_mut(), GetModuleHandleW(std::ptr::null()), std::ptr::null());
+            let window = CreateWindowExW(style, class.as_ptr(), wide("Flix Desk glass").as_ptr(), WS_POPUP, 0, 0, 1, 1, std::ptr::null_mut(), std::ptr::null_mut(), GetModuleHandleW(std::ptr::null()), std::ptr::null());
             if window.is_null() {
                 return None;
             }

@@ -2,7 +2,7 @@ target/
 gen/
 /dist/
 native/obj/
-GlassBar-Setup.exe
+*-Setup.exe
 *.log
 *.part
 .vs/

@@ -16,7 +16,7 @@ use windows_sys::Win32::UI::Input::KeyboardAndMouse::{GetLastInputInfo, LASTINPU
 use windows_sys::Win32::UI::WindowsAndMessaging::{FindWindowW, GetWindowThreadProcessId};
 
 const TICK: Duration = Duration::from_millis(120);
-/// The offsets for the builds of Windows known when GlassBar was made, so that
+/// The offsets for the builds of Windows known when Flix Desk was made, so that
 /// nothing has to be downloaded on those.
 const KNOWN: [(&str, &str); 4] = [
     ("4C925DE550AA42E6A4A9111D084EAE511", include_str!("../native/symbols/4C925DE550AA42E6A4A9111D084EAE511.txt")),
@@ -187,7 +187,7 @@ pub struct Status {
 }
 
 impl Engine {
-    /// `dir` is GlassBar's own folder.
+    /// `dir` is Flix Desk's own folder.
     pub fn start(dir: &Path, settings: Settings) -> Result<Self, String> {
         let log = Log::open(dir);
         let engine_dir = unpack(dir)?;
@@ -241,7 +241,7 @@ impl Log {
         options.create(true).write(true);
         if big { options.truncate(true) } else { options.append(true) };
         let mut log = Self(options.open(path).ok());
-        log.add(&format!("--- GlassBar {}", env!("CARGO_PKG_VERSION")));
+        log.add(&format!("--- Flix Desk {}", env!("CARGO_PKG_VERSION")));
         log
     }
 
@@ -273,7 +273,7 @@ fn unpack(dir: &Path) -> Result<PathBuf, String> {
         }
     }
     for old in std::fs::read_dir(&root).into_iter().flatten().flatten().filter(|o| o.path() != engine) {
-        // What an older GlassBar downloaded is still good.
+        // What an older Flix Desk downloaded is still good.
         for file in std::fs::read_dir(old.path().join("symbols")).into_iter().flatten().flatten() {
             let to = engine.join("symbols").join(file.file_name());
             if to.extension().is_some_and(|e| e == "txt") && !to.exists() {
@@ -303,7 +303,7 @@ fn unpack(dir: &Path) -> Result<PathBuf, String> {
     Ok(engine)
 }
 
-/// Restarts of Explorer that aren't over. GlassBar may not end before: there
+/// Restarts of Explorer that aren't over. Flix Desk may not end before: there
 /// would be no taskbar and no desktop.
 static RESTARTS: AtomicU32 = AtomicU32::new(0);
 
@@ -391,7 +391,7 @@ struct Worker {
     /// Where `GB_Command` and `GB_Status` are in each module.
     entries: HashMap<Part, (usize, usize)>,
     cfgs: HashMap<Part, String>,
-    /// Where an older GlassBar's modules are that stay in Explorer until it
+    /// Where an older Flix Desk's modules are that stay in Explorer until it
     /// restarts: they read their settings there.
     elder: Vec<PathBuf>,
     /// Other programs that style the taskbar, by process number.
@@ -522,7 +522,7 @@ impl Worker {
             }
             let (path, body) = match m.part {
                 Part::Explorer | Part::Toolbar => (self.dir.join("config.ini"), text.clone()),
-                // Turned on with a file named `debug` in GlassBar's folder.
+                // Turned on with a file named `debug` in Flix Desk's folder.
                 _ => {
                     let debug = self.dir.join("..\\..\\debug").exists();
                     let head = if debug { "__log=1\n" } else { "" };
@@ -610,11 +610,11 @@ impl Worker {
         let entry = self.entries.get(&m.part).copied();
 
         if !target.loads.contains_key(&m.part) {
-            // An older GlassBar's module stays in until the new one can go in.
+            // An older Flix Desk's module stays in until the new one can go in.
             if on && m.part == Part::Taskbar && !symbols {
                 return true;
             }
-            // First look: it may already be in, from before GlassBar was
+            // First look: it may already be in, from before Flix Desk was
             // started, or another program may be there.
             let Some(modules) = target.process.modules() else { return false };
             let ours = self.dir.join(m.file).to_string_lossy().to_lowercase();
@@ -626,7 +626,7 @@ impl Worker {
                     load.base = module.base;
                     load.state = State::Starting;
                 } else if file == m.file.to_lowercase() {
-                    // An older GlassBar's: it leaves, then the new one goes in.
+                    // An older Flix Desk's: it leaves, then the new one goes in.
                     let command = entry.and_then(|_| {
                         exports(&std::fs::read(&module.path).ok()?).get("GB_Command").copied()
                     });

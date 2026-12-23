@@ -1,4 +1,4 @@
-// GlassBar engine: the parts of WindhawkUtils the mods use. GPL-3.0.
+// Flix Desk engine: the parts of WindhawkUtils the mods use. GPL-3.0.
 #pragma once
 #include <windhawk_api.h>
 #include <commctrl.h>
@@ -30,7 +30,7 @@ struct SYMBOL_HOOK {
           optional(optional) {}
 };
 
-// The offsets come from a file GlassBar.exe prepares per Windows build (see
+// The offsets come from a file FlixDesk.exe prepares per Windows build (see
 // src/symbols.rs), so no symbol engine runs inside explorer.
 bool HookSymbols(HMODULE module, const SYMBOL_HOOK* hooks, size_t count,
                  const WH_HOOK_SYMBOLS_OPTIONS* options = nullptr);

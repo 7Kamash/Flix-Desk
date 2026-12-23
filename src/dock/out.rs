@@ -20,7 +20,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{GetAncestor, IsWindowVisible, 
 fn name_of(item: &DockItem) -> String {
     let name: String = item.name.chars().map(|c| if c.is_control() || "\\/:*?\"<>|".contains(c) { ' ' } else { c }).collect();
     let name = name.trim().trim_end_matches('.').trim_end();
-    if name.is_empty() { "GlassBar".into() } else { name.chars().take(120).collect() }
+    if name.is_empty() { "Flix Desk".into() } else { name.chars().take(120).collect() }
 }
 
 /// Nothing that is there already is written over.
@@ -31,7 +31,7 @@ fn free(folder: &Path, name: &str, end: &str) -> PathBuf {
 fn write(item: &DockItem, folder: &Path) -> Option<PathBuf> {
     let (path, name) = (expand(&item.path), name_of(item));
     let lower = path.to_lowercase();
-    // A shortcut that leads to nothing GlassBar knows is still a file.
+    // A shortcut that leads to nothing Flix Desk knows is still a file.
     if let Some(end) = ["lnk", "url"].into_iter().find(|e| lower.ends_with(&format!(".{e}"))) {
         let to = free(folder, &name, end);
         return std::fs::copy(&path, &to).ok().map(|_| to);
@@ -161,7 +161,7 @@ mod tests {
     #[test]
     fn an_item_becomes_a_shortcut() {
         unsafe { windows_sys::Win32::System::Com::CoInitializeEx(std::ptr::null(), 2) };
-        let folder = std::env::temp_dir().join(format!("glassbar-out-{}", std::process::id()));
+        let folder = std::env::temp_dir().join(format!("flix-desk-out-{}", std::process::id()));
         std::fs::create_dir_all(&folder).unwrap();
         let of = |name: &str, path: &str, args: &str, icon: &str| DockItem { name: name.into(), path: path.into(), args: args.into(), icon: icon.into(), ..Default::default() };
         for item in [
@@ -190,7 +190,7 @@ mod tests {
         unsafe { windows_sys::Win32::UI::HiDpi::SetThreadDpiAwarenessContext(windows_sys::Win32::UI::HiDpi::DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2) };
         let at = std::env::var("GB_AT").unwrap();
         let (x, y) = at.split_once(',').unwrap();
-        let item = DockItem { name: "GlassBar test".into(), path: "%SystemRoot%\\System32\\notepad.exe".into(), ..Default::default() };
+        let item = DockItem { name: "Flix Desk test".into(), path: "%SystemRoot%\\System32\\notepad.exe".into(), ..Default::default() };
         assert!(put(&item, (x.parse().unwrap(), y.parse().unwrap())));
         std::thread::sleep(std::time::Duration::from_secs(2));
     }

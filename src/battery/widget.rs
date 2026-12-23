@@ -19,7 +19,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::*;
 pub const CHANGED: u32 = WM_APP + 1;
 /// The devices were read.
 pub const DEVICES: u32 = WM_APP + 2;
-/// Another part of GlassBar has something to tell the person.
+/// Another part of Flix Desk has something to tell the person.
 const NOTES: u32 = WM_APP + 3;
 const PLACE_TIMER: usize = 1;
 const NOTE_TIMER: usize = 2;
@@ -271,7 +271,7 @@ impl Ui {
             }
         }
         if let Some(text) = note {
-            self.note(Some(("GlassBar", &text, NIIF_WARNING)));
+            self.note(Some(("Flix Desk", &text, NIIF_WARNING)));
         }
     }
 
@@ -293,7 +293,7 @@ impl Ui {
             // The program's own icon.
             data.hIcon = LoadIconW(GetModuleHandleW(std::ptr::null()), 32512 as _);
             data.dwInfoFlags = kind;
-            copy(&mut data.szTip, "GlassBar");
+            copy(&mut data.szTip, "Flix Desk");
             copy(&mut data.szInfoTitle, title);
             copy(&mut data.szInfo, text);
             Shell_NotifyIconW(NIM_ADD, &data);
@@ -321,7 +321,7 @@ fn create(row: bool) -> HWND {
     let style = if row { WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_NOACTIVATE } else { WS_EX_TOOLWINDOW };
     unsafe {
         let module = GetModuleHandleW(std::ptr::null());
-        CreateWindowExW(style, wide("GlassBarBattery").as_ptr(), wide("GlassBar").as_ptr(), WS_POPUP, 0, 0, 1, 1, std::ptr::null_mut(), std::ptr::null_mut(), module, std::ptr::null())
+        CreateWindowExW(style, wide("GlassBarBattery").as_ptr(), wide("Flix Desk").as_ptr(), WS_POPUP, 0, 0, 1, 1, std::ptr::null_mut(), std::ptr::null_mut(), module, std::ptr::null())
     }
 }
 
