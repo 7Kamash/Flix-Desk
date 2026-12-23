@@ -13,17 +13,16 @@
 |:---:|:---:|:---:|:---:|
 | كل قسم إله زر تشغيل | على سطح المكتب، ومعها التاريخ والصلاة والآيات | من مجتمع Windhawk | حوالي 10 ميغابايت، وبدون صلاحيات مسؤول |
 
-[![النسخة](https://img.shields.io/github/v/release/Sattout-Flix/GlassBar?style=for-the-badge&label=%D8%A7%D9%84%D9%86%D8%B3%D8%AE%D8%A9&color=ff7a00&labelColor=11141c)](https://github.com/Sattout-Flix/GlassBar/releases/latest)
-[![التنزيلات](https://img.shields.io/github/downloads/Sattout-Flix/GlassBar/total?style=for-the-badge&label=%D8%A7%D9%84%D8%AA%D9%86%D8%B2%D9%8A%D9%84%D8%A7%D8%AA&color=ff7a00&labelColor=11141c)](https://github.com/Sattout-Flix/GlassBar/releases)
+[![Version](https://img.shields.io/github/v/release/Sattout-Flix/GlassBar?style=for-the-badge&label=Version&color=ff7a00&labelColor=11141c)](https://github.com/Sattout-Flix/GlassBar/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/Sattout-Flix/GlassBar/total?style=for-the-badge&label=Downloads&color=ff7a00&labelColor=11141c)](https://github.com/Sattout-Flix/GlassBar/releases)
 ![Windows 11](https://img.shields.io/badge/Windows-11-ff7a00?style=for-the-badge&labelColor=11141c)
-[![الرخصة](https://img.shields.io/badge/%D8%A7%D9%84%D8%B1%D8%AE%D8%B5%D8%A9-GPL--3.0-ff7a00?style=for-the-badge&labelColor=11141c)](LICENSE)
+[![License](https://img.shields.io/badge/License-GPL--3.0-ff7a00?style=for-the-badge&labelColor=11141c)](LICENSE)
 
 ### [⬇ نزّل GlassBar-Setup.exe](https://github.com/Sattout-Flix/GlassBar/releases/latest/download/GlassBar-Setup.exe)
 
 </div>
 
-> [!IMPORTANT]
-> نزّل GlassBar من صفحة [الإصدارات](https://github.com/Sattout-Flix/GlassBar/releases) هون بس. ملف التركيب مو موقّع بشهادة مدفوعة، فممكن SmartScreen يقول إنه ما بيعرفه: اضغط *More info* وبعدها *Run anyway*. كل إصدار بينبني على GitHub من نفس الكود اللي قدامك، و[فيك تتأكد بنفسك](#هل-هو-فعلا-من-هالكود).
+> **مهم:** نزّل GlassBar من صفحة [الإصدارات](https://github.com/Sattout-Flix/GlassBar/releases) هون بس. ملف التركيب مو موقّع بشهادة مدفوعة، فممكن SmartScreen يقول إنه ما بيعرفه: اضغط *More info* وبعدها *Run anyway*. كل إصدار بينبني على GitHub من نفس الكود اللي قدامك، و[فيك تتأكد بنفسك](#هل-هو-فعلا-من-هالكود).
 
 ## شو بيعمل
 
@@ -78,8 +77,7 @@
 
 بدك ويندوز 11 نسخة 64-bit. والبرنامج بيحكي عربي وإنكليزي.
 
-> [!NOTE]
-> GlassBar بيعدّل على برامج ويندوز نفسها وهي شغالة، مثل ما بيعمل Windhawk، لأن ويندوز ما بيعطي طريقة ثانية. تحديث لويندوز ممكن يغيّر شي: وقتها القسم اللي ما عاد يناسب بيقول هالشي بالنافذة. وإذا سكّر برنامج من ويندوز أكثر من مرة وقسم شغال فيه، بيتوقف القسم لحاله. وبعض برامج الحماية بتشك بأي برنامج بيشتغل بهالطريقة.
+> **ملاحظة:** GlassBar بيعدّل على برامج ويندوز نفسها وهي شغالة، مثل ما بيعمل Windhawk، لأن ويندوز ما بيعطي طريقة ثانية. تحديث لويندوز ممكن يغيّر شي: وقتها القسم اللي ما عاد يناسب بيقول هالشي بالنافذة. وإذا سكّر برنامج من ويندوز أكثر من مرة وقسم شغال فيه، بيتوقف القسم لحاله. وبعض برامج الحماية بتشك بأي برنامج بيشتغل بهالطريقة.
 
 ## التحديث
 
