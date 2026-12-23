@@ -426,7 +426,7 @@ fn pick(app: &AppHandle) -> Result<Option<Value>, String> {
 /// The look alone, to give to someone else.
 #[tauri::command]
 async fn look_save(app: AppHandle) -> Result<bool, String> {
-    let file = app.dialog().file().add_filter("Flix Desk", &["json"]).set_file_name("My words.json").blocking_save_file();
+    let file = app.dialog().file().add_filter("Flix Desk", &["json"]).set_file_name("My look.json").blocking_save_file();
     let Some(path) = file.and_then(|f| f.into_path().ok()) else { return Ok(false) };
     let name = path.file_stem().unwrap_or_default().to_string_lossy();
     let look = look::save(&app.state::<App>().settings(), &name)?;
