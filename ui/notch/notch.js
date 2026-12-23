@@ -146,7 +146,7 @@ el.addEventListener('pointerleave', e => { if (e.buttons) return; inside = false
 addEventListener('pointerup', e => { inside = el.contains(document.elementFromPoint(e.clientX, e.clientY)); left(); });
 el.addEventListener('click', () => C && !open && show());
 let turned = 0;
-el.addEventListener('wheel', e => { if (!open || e.target.closest('.list, .slide') || Date.now() - turned < 260) return; turned = Date.now(); turn(Math.sign(e.deltaY || e.deltaX)); });
+el.addEventListener('wheel', e => { const list = e.target.closest('.list'); if (!open || e.target.closest('.slide') || list?.scrollHeight > list?.clientHeight + 1 || Date.now() - turned < 260) return; turned = Date.now(); turn(Math.sign(e.deltaY || e.deltaX)); });
 $('#before').onclick = () => turn(-1); $('#after').onclick = () => turn(1);
 $('#before').innerHTML = $('#after').innerHTML = pcIcon('back');
 document.addEventListener('contextmenu', e => { e.preventDefault(); close(); invoke('open_settings', { page: 'notch' }); });

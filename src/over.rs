@@ -16,6 +16,7 @@ use windows_numerics::{Vector2, Vector3};
 use windows_sys::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, RECT, WPARAM};
 use windows_sys::Win32::Graphics::Gdi::{CombineRgn, CreateRectRgn, DeleteObject, MonitorFromPoint, SetWindowRgn, MONITOR_DEFAULTTONEAREST, RGN_OR};
 use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
+use windows_sys::Win32::UI::Input::KeyboardAndMouse::{SendInput, INPUT, INPUT_MOUSE};
 use windows_sys::Win32::UI::HiDpi::{GetDpiForMonitor, MDT_EFFECTIVE_DPI};
 use windows_sys::Win32::UI::Shell::{DefSubclassProc, SetWindowSubclass};
 use windows_sys::Win32::UI::WindowsAndMessaging::*;
@@ -68,6 +69,17 @@ pub fn create(app: &AppHandle, label: &str, page: &str, place: RECT) -> Option<(
         ShowWindow(hwnd, SW_SHOWNOACTIVATE);
     }
     Some((window, hwnd))
+}
+
+/// Windows lets only the program in use hand the keyboard on; an empty
+/// movement of the mouse makes this one count as that.
+pub fn take_front(window: HWND) {
+    unsafe {
+        let mut nothing: INPUT = std::mem::zeroed();
+        nothing.r#type = INPUT_MOUSE;
+        SendInput(1, &nothing, std::mem::size_of::<INPUT>() as i32);
+        SetForegroundWindow(window);
+    }
 }
 
 /// How much larger than at 96 DPI things are on this screen.

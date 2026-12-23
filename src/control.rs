@@ -123,17 +123,6 @@ pub fn open() {
     open_or_close();
 }
 
-/// Windows lets only the program in use hand the keyboard on; an empty
-/// movement of the mouse makes this one count as that.
-fn take_front(window: HWND) {
-    unsafe {
-        let mut nothing: INPUT = std::mem::zeroed();
-        nothing.r#type = INPUT_MOUSE;
-        SendInput(1, &nothing, std::mem::size_of::<INPUT>() as i32);
-        SetForegroundWindow(window);
-    }
-}
-
 // ================= Windows' own panel =================
 const THEIRS: &str = "ControlCenterWindow";
 
@@ -362,13 +351,13 @@ impl Keeper {
             _ if !there => self.back = std::ptr::null_mut(),
             true if front == theirs => self.front = true,
             false if front == theirs && !self.back.is_null() => {
-                take_front(self.back);
+                over::take_front(self.back);
                 self.watch(400);
             }
             // It was only made clear, and is still in use.
             false if front == theirs => self.open(theirs),
             true if own || !self.front => {
-                take_front(theirs);
+                over::take_front(theirs);
                 self.front = true;
                 self.watch(150);
             }
@@ -382,7 +371,7 @@ impl Keeper {
             // so it gets it for a moment.
             false if self.back.is_null() => {
                 self.back = if front.is_null() { unsafe { GetShellWindow() } } else { front };
-                take_front(theirs);
+                over::take_front(theirs);
                 self.watch(60);
             }
             false => {

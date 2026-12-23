@@ -115,13 +115,18 @@ impl Notch {
     /// it back when that is over.
     pub fn typing(&self, on: bool) {
         let Some(window) = self.0.app.get_webview_window(LABEL) else { return };
+        let Ok(hwnd) = window.hwnd().map(|w| w.0 as HWND) else { return };
         self.0.typing.store(on, Ordering::Relaxed);
+        // Tauri's `set_focusable` would write the window's whole style anew,
+        // and it would be gone from the screen.
+        unsafe {
+            let style = GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
+            let never = WS_EX_NOACTIVATE as isize;
+            SetWindowLongPtrW(hwnd, GWL_EXSTYLE, if on { style & !never } else { style | never });
+        }
+        // Afterwards `front` gives the keyboard back.
         if on {
-            let _ = window.set_focusable(true);
-            let _ = window.set_focus();
-        } else {
-            // `front` gives the keyboard back.
-            let _ = window.set_focusable(false);
+            over::take_front(hwnd);
         }
     }
 }

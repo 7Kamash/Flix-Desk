@@ -202,8 +202,7 @@ fn ask_others(shared: &Shared, hub: &mut hub::Hub, icue: &mut icue::Icue, asked:
     let mut own: Vec<String> = vec!["054c:0e53".into()];
     {
         let s = shared.state.lock().unwrap();
-        let of = |key: &str, mark: &str| key.to_lowercase().split_once(mark).and_then(|(_, id)| id.get(..4).map(str::to_owned));
-        own.extend(s.devices.iter().filter(|d| d.source == Source::Own && d.percent.is_some()).filter_map(|d| Some(format!("{}:{}", of(&d.key, "vid_")?, of(&d.key, "pid_")?))));
+        own.extend(s.devices.iter().filter(|d| d.source == Source::Own && d.percent.is_some()).filter_map(|d| usb(&d.key)).map(|(v, p)| format!("{v:04x}:{p:04x}")));
     }
     let mut more = hub.read(&own, asked);
     if out.iter().any(|r| r.key.starts_with("icue:")) {
@@ -262,6 +261,18 @@ fn run(shared: &Shared, source: Source, mut read: impl FnMut(bool) -> Vec<read::
     }
 }
 
+/// The maker's and the product's number: in the path of a device that GlassBar
+/// reads itself they are written vid_1532&pid_00a4, and Battery Hub's names
+/// begin with them as 5426:164.
+fn usb(key: &str) -> Option<(u16, u16)> {
+    let key = key.to_lowercase();
+    let of = |mark: &str| key.split_once(mark).and_then(|(_, id)| u16::from_str_radix(id.get(..4)?, 16).ok());
+    of("vid_").zip(of("pid_")).or_else(|| {
+        let mut parts = key.split(':');
+        Some((parts.next()?.parse().ok()?, parts.next()?.parse().ok()?))
+    })
+}
+
 /// So many misses in a row and a device is forgotten.
 const LONG_AWAY: u32 = 60;
 
@@ -290,6 +301,9 @@ fn merge(devices: &mut Vec<Device>, readings: Vec<read::Reading>, source: Source
     for d in devices.iter_mut().filter(|d| mine(d) && d.fails == 0 && told.contains(&d.kind)) {
         d.told = true;
     }
+    // One that slept when GlassBar asked it may have answered the others.
+    let own: Vec<_> = devices.iter().filter(|d| d.source == Source::Own && d.fails == 0).filter_map(|d| usb(&d.key)).collect();
+    devices.retain(|d| d.source == Source::Own || usb(&d.key).is_none_or(|u| !own.contains(&u)));
     devices.sort_by_key(|d| d.kind);
 }
 
@@ -325,6 +339,17 @@ mod tests {
             super::merge(&mut d, vec![read::Reading { charging: None, ..reading("alpha", Kind::Headset, Some(percent)) }], Source::Others);
             assert_eq!(d.iter().find(|d| d.key == "alpha").map(|d| d.charging), Some(charging), "{percent}");
         }
+    }
+
+    #[test]
+    fn a_device_that_answers_both_is_there_once() {
+        let path = r"\\?\HID#VID_1532&PID_00A4&MI_00#7&1";
+        let mut d = Vec::new();
+        merge(&mut d, vec![reading(path, Kind::Mouse, None)]);
+        super::merge(&mut d, vec![reading("5426:164:a", Kind::Mouse, Some(57)), reading("5426:165:b", Kind::Keyboard, Some(90))], Source::Others);
+        assert_eq!(d.iter().filter(|d| d.known()).count(), 2);
+        merge(&mut d, vec![reading(path, Kind::Mouse, Some(57))]);
+        assert_eq!(d.iter().map(|d| &d.key[..]).collect::<Vec<_>>(), [path, "5426:165:b"]);
     }
 
     #[test]

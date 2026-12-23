@@ -38,6 +38,8 @@ struct State {
     arabic: bool,
     /// The whole row can be dragged now.
     placing: bool,
+    /// Nobody else says how to end that: the desktop's part is off.
+    alone: bool,
     /// Nexus itself is running.
     rival: bool,
     /// The worker looked at everything once.
@@ -81,6 +83,7 @@ impl Dock {
             look: settings.dock.clone(),
             arabic: settings.lang == "ar",
             placing: false,
+            alone: !settings.desk.on,
             rival: false,
             ready: false,
             pictures: Vec::new(),
@@ -108,6 +111,7 @@ impl Dock {
             let mut s = self.0.state.lock().unwrap();
             s.look = settings.dock.clone();
             s.arabic = settings.lang == "ar";
+            s.alone = !settings.desk.on;
         }
         self.0.wake.notify_all();
         self.0.poke();

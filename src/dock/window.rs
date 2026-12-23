@@ -115,6 +115,8 @@ struct Ui {
     send: Sender<Event>,
     look: Look,
     arabic: bool,
+    /// Says itself how the moving ends.
+    alone: bool,
     on: bool,
     bars: Vec<Bar>,
     pictures: HashMap<String, Picture>,
@@ -388,9 +390,9 @@ impl Ui {
 
     /// Takes what is new from the other threads.
     fn update(&mut self) {
-        let (mut look, arabic, on, pictures, placing) = {
+        let (mut look, arabic, on, pictures, placing, alone) = {
             let mut s = self.shared.state.lock().unwrap();
-            (s.look.clone(), s.arabic, s.look.on && s.ready && !s.rival, std::mem::take(&mut s.pictures), s.placing)
+            (s.look.clone(), s.arabic, s.look.on && s.ready && !s.rival, std::mem::take(&mut s.pictures), s.placing, s.alone)
         };
         for (key, picture) in pictures {
             self.sized.retain(|(k, _), _| *k != key);
@@ -414,7 +416,7 @@ impl Ui {
             || on != self.on
             || look.items.len() != count;
         self.look = look;
-        self.arabic = arabic;
+        (self.arabic, self.alone) = (arabic, alone);
         self.on = on;
         self.arrange(again);
         self.fill();
@@ -704,14 +706,16 @@ impl Ui {
             }
         }
         if self.placing {
-            // Around the box, and what to do above it.
+            // Around the box, and what to do beside it.
             let w = (1.5 * k).round().max(1.0);
             let path = Path::round_rect(area[0] + w / 2.0, area[1] + w / 2.0, area[2] - area[0] - w, thick - w, (radius - w / 2.0).max(0.5));
             canvas.g.line(0xFFFF_FFFF, w, &path, true);
-            let height = 13.0 * k;
-            let y = (middle + up * (size + 15.0 * k) - height * 0.58).clamp(1.0, (bar.canvas.height as f32 - height * 1.3).max(1.0));
-            let text = if self.arabic { "اسحب الشريط لمكانه، وكليك يمين لما تخلص" } else { "Drag the dock to its place, right-click when done" };
-            canvas.word(text, &Font::new("Segoe UI", height), 0xFFFF_FFFF, bar.canvas.width as f32 / 2.0, y, 1.0);
+            if self.alone {
+                let height = 13.0 * k;
+                let y = (middle + up * (size + 15.0 * k) - height * 0.58).clamp(1.0, (bar.canvas.height as f32 - height * 1.3).max(1.0));
+                let text = if self.arabic { "اسحب الشريط لمكانه، وكليك يمين لما تخلص" } else { "Drag the dock to its place, right-click when done" };
+                canvas.word(text, &Font::new("Segoe UI", height), 0xFFFF_FFFF, bar.canvas.width as f32 / 2.0, y, 1.0);
+            }
         } else if look.labels && bar.label > 0.0 {
             if let Some(slot) = bar.slots.get(bar.named) {
                 let height = look.font_size as f32 * k;
@@ -1398,6 +1402,7 @@ pub fn run(shared: Arc<Shared>, send: Sender<Event>) {
             send,
             look,
             arabic: true,
+            alone: false,
             on: false,
             bars: Vec::new(),
             pictures: HashMap::new(),

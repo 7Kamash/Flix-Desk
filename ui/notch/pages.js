@@ -173,8 +173,11 @@ function keep(kind, list) { SHELF[kind] = [...new Set([...list, ...SHELF[kind]])
 let typing = false;
 function field(hint, enter) {
   const el = h('input', { className: 'type', placeholder: hint, dir: root.dir, maxLength: 200, spellcheck: false });
-  el.addEventListener('pointerdown', () => { if (!typing) { typing = true; invoke('notch_typing', { on: true }).then(() => el.focus()); } });
-  el.addEventListener('blur', () => { typing = false; invoke('notch_typing', { on: false }); left(); });
+  const over = () => { if (typing) { typing = false; invoke('notch_typing', { on: false }); left(); } };
+  // While the keyboard comes over, the window loses it once more for a moment.
+  const soon = () => setTimeout(() => { if (document.activeElement !== el || !document.hasFocus()) over(); }, 300);
+  el.addEventListener('pointerdown', () => { if (!typing) { typing = true; invoke('notch_typing', { on: true }).then(() => { el.focus(); soon(); }); } });
+  el.addEventListener('blur', () => document.activeElement === el ? soon() : over());
   el.addEventListener('keydown', e => {
     if (e.key === 'Escape') { el.blur(); close(); }
     if (e.key === 'Enter' && el.value.trim()) { enter(el.value.trim()); el.value = ''; }
