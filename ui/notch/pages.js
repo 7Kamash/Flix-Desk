@@ -22,7 +22,10 @@ const col = (cls, ...kids) => h('div', { className: 'col ' + cls }, ...kids), ro
 const soft = text => h('span', { className: 'soft cut', dir: 'auto', textContent: text });
 const round = (name, title, onclick, cls = '') => h('button', { className: 'round ' + cls, title, ariaLabel: title, html: pcIcon(name), onclick });
 const pill = (text, onclick, cls = '') => h('button', { className: 'pill ' + cls, textContent: text, onclick });
-const choice = (list, get, set) => list.map(([v, text]) => pill(text, () => { set(v); draw(); }, 'tiny' + (get() === v ? ' on' : '')));
+const choice = (list, get, set) => h('div', { className: 'seg' }, list.map(([v, text]) => pill(text, () => { set(v); draw(); }, 'tiny' + (get() === v ? ' on' : ''))));
+/// A ring that says how much of something is done; `--p` is from 0 to 1.
+const circle = (style, ...kids) => h('div', { className: 'ring', style, html: '<svg viewBox="0 0 120 120"><circle class="bed" cx="60" cy="60" r="54"/><circle class="way" cx="60" cy="60" r="54" pathLength="100"/></svg>' }).also(el => el.append(...kids));
+const nothing = (pic, text) => h('div', { className: 'empty' }, h('i', { html: pcIcon(pic) }), soft(text));
 
 const fmt = (at, o) => new Intl.DateTimeFormat(en() ? 'en-US' : 'ar-u-nu-latn', o).format(at);
 /// Two digits, and 00 at midnight: "hour12: false" would make it 24.
@@ -89,11 +92,18 @@ function art(cls) {
   if (m?.cover) el.style.backgroundImage = `url(http://pc.localhost/cover?${m.cover})`;
   return el;
 }
+/// What is about the song has its picture behind it.
+function covered(el) {
+  const m = now('media');
+  el.classList.add('cover'); el.classList.toggle('full', !!m?.cover);
+  if (m?.cover) el.style.setProperty('--art', `url(http://pc.localhost/cover?${m.cover})`);
+  return el;
+}
 function keys(large) {
   const m = now('media');
   const key = (name, on, what = name) => { const b = round(name, t(what), () => { if (what === 'play') { mine('media', { playing: !m.playing }, 700); changed('media'); } send(what); }, 'key'); b.disabled = !m || !on; return b; };
   const play = key(m?.playing ? 'pause' : 'play', true, 'play');
-  if (large) play.classList.remove('key');
+  if (m) { play.classList.replace('key', 'play'); if (!large) play.classList.add('small-play'); }
   return h('div', { className: 'row', dir: 'ltr', style: 'justify-content:center' }, key('prev', m?.prev), play, key('next', m?.next));
 }
 
@@ -241,7 +251,7 @@ function field(hint, enter) {
   });
   return el;
 }
-const list = (items, empty) => h('div', { className: 'list' + (items.length ? '' : ' mid2') }, items.length ? items : soft(empty));
+const list = (items, empty, pic) => h('div', { className: 'list' + (items.length ? '' : ' mid2') }, items.length ? items : nothing(pic, empty));
 const cross = f => h('button', { className: 'x', ariaLabel: t('clear'), html: pcIcon('cross'), onclick: e => { e.stopPropagation(); f(); } });
 
 let looked = new Date(), asking = false;
@@ -255,20 +265,20 @@ async function readNotes(ask = false) {
 const PAGES = {
   home() {
     uses = ['media', 'quiet'];
-    const m = now('media'), p = place(), big = h('span', { className: 'huge', dir: 'ltr' }), next = soft('');
-    live = () => { big.textContent = bare(Date.now()); if (p) { const r = day(p); next.textContent = `${prayer(r.next, p, r.at)} ${until(r.at)}`; } };
+    const m = now('media'), p = place(), big = h('span', { className: 'huge', dir: 'ltr', style: 'font-size:4.4rem' }), next = h('span', { className: 'cut' }), line = h('div', { className: 'thin-line', hidden: !m?.length });
+    live = () => { big.textContent = bare(Date.now()); if (p) { const r = day(p); next.textContent = `${prayer(r.next, p, r.at)} ${until(r.at)}`; } if (m?.length) line.style.setProperty('--n', heard(m) / m.length); };
     live();
     const open = (n, to) => C.hidden.includes(to) ? null : round(n, t(to), () => go(to));
     return [
-      col('card grow', row('', art('mini'), col('grow', h('b', { className: 'cut', dir: 'auto', textContent: m?.title || t('music') }), soft(m ? m.artist || m.app : t('idle'))).also(el => el.style.gap = '.1rem')), h('div', { style: 'margin-top:auto' }, keys())),
-      col('grow', col('card grow mid2', big, next).also(el => el.style.gap = '.6rem'),
-        row('', round('settings', t('settings'), () => { settings(); }), round('quiet', t('quiet'), () => flip('quiet'), now('quiet')?.on ? 'on' : ''), round('lock', t('lock'), () => send('lock')), round('capture', t('capture'), () => { close(true); send('capture'); }), open('timer', 'timer') ?? open('tasks', 'tasks')).also(el => el.style.cssText = 'justify-content:space-between;gap:.3rem')),
+      col('card grow', row('', art('mini'), col('grow', h('b', { className: 'cut', dir: 'auto', style: 'font-size:1.45rem', textContent: m?.title || t('music') }), soft(m ? m.artist || m.app : t('idle'))).also(el => el.style.gap = '.1rem')), line.also(el => el.style.marginTop = 'auto'), h('div', { style: m?.length ? '' : 'margin-top:auto' }, keys())).also(covered),
+      col('grow', col('card grow mid2', big, p && h('span', { className: 'chip' }, icon('prayer'), next)).also(el => el.style.gap = '.9rem'),
+        h('div', { className: 'card strip' }, round('settings', t('settings'), () => { settings(); }), round('quiet', t('quiet'), () => flip('quiet'), now('quiet')?.on ? 'on' : ''), round('lock', t('lock'), () => send('lock')), round('capture', t('capture'), () => { close(true); send('capture'); }), open('timer', 'timer') ?? open('tasks', 'tasks'))),
     ];
   },
   music() {
     uses = ['media', 'sound'];
     const m = now('media');
-    if (!m) { return col('grow mid2', art('mini'), soft(t('idle'))); }
+    if (!m) return col('grow mid2', nothing('note', t('idle')));
     const at = h('span', { className: 'soft', dir: 'ltr' }), all = h('span', { className: 'soft', dir: 'ltr', textContent: span(m.length) });
     const line = slide(t('music'), () => m.length ? heard(m) / m.length : 0, v => { const to = Math.round(v * m.length); m.position = to; m.at = Date.now(); send('seek', to); }, true);
     if (!m.seek) line.style.pointerEvents = 'none';
@@ -281,13 +291,13 @@ const PAGES = {
       words.hidden = !v;
     };
     live();
-    return [art('big'), col('grow', h('b', { className: 'cut', dir: 'auto', style: 'font-size:1.6rem', textContent: m.title }), soft(m.artist || m.app), words,
+    return [art('big'), col('grow', h('b', { className: 'cut', dir: 'auto', style: 'font-size:1.8rem;line-height:1.25', textContent: m.title }), soft(m.artist || m.app), words,
       m.length > 0 && h('div', { className: 'row', dir: 'ltr' }, at, line, all), keys(true),
       now('sound') && h('div', { className: 'row', dir: 'ltr' }, icon(now('sound').muted ? 'mute' : 'loud'), level('sound'))).also(el => { el.style.justifyContent = 'center'; el.style.gap = '.6rem'; })];
   },
   timer() {
     const kind = TM.kind, x = TM[kind], watch = kind === 'watch', going = watch ? x.from : x.end;
-    const big = h('span', { className: 'huge', dir: 'ltr', style: 'font-size:2.6rem' }), ring = h('div', { className: 'ring' }, big);
+    const big = h('span', { className: 'huge', dir: 'ltr', style: 'font-size:2.9rem' }), ring = circle('', big);
     if (kind === 'focus' && x.phase !== 'focus') ring.style.setProperty('--c', '#34c759');
     live = () => { big.textContent = span(watch ? passed() : rest(x)); ring.style.setProperty('--p', watch ? passed() % MIN / MIN : rest(x) / x.all); };
     live();
@@ -301,10 +311,10 @@ const PAGES = {
     return [ring, col('grow', row('', choice(['focus', 'count', 'watch'].map(k => [k, t(k)]), () => TM.kind, k => TM.kind = k)),
       kind === 'focus' && row('', choice(['focus', 'short', 'long'].map(k => [k, t('p.' + k)]), () => x.phase, phase)),
       !watch && row('', round('minus', '−', () => more(x.all <= 5 * MIN ? -1 : -5)), h('b', { textContent: `${Math.round(x.all / MIN)} ${t('min')}` }), round('plus', '+', () => more(x.all < 5 * MIN ? 1 : 5))).also(el => going && (el.style.visibility = 'hidden')),
-      row('', pill(t(going ? 'pause' : 'start'), start, 'main'), pill(t('reset'), again))).also(el => el.style.justifyContent = 'center')];
+      row('', pill(t(going ? 'pause' : 'start'), start, 'main'), pill(t('reset'), again))).also(el => el.style.cssText = 'justify-content:center;gap:.5rem')];
   },
   water() {
-    const w = water(), { goal, glass, every } = C.water, round_ = h('div', { className: 'ring', style: `--c:#4aa8ff;--p:${Math.min(1, w.ml / goal)}` }, col('mid2', h('span', { className: 'huge', style: 'font-size:2.4rem', textContent: (w.ml / 1000).toFixed(2) }), soft(t('of', { n: goal / 1000 }))).also(el => el.style.gap = '.2rem'));
+    const w = water(), { goal, glass, every } = C.water, round_ = circle(`--c:#4aa8ff;--p:${Math.min(1, w.ml / goal)}`, col('mid2', h('span', { className: 'huge', style: 'font-size:2.8rem', textContent: (w.ml / 1000).toFixed(2) }), soft(t('of', { n: goal / 1000 }))).also(el => el.style.gap = '.2rem'));
     const aim = d => set({ water: { goal: clamp(goal + d, 500, 6000) } }), much = n => `+${n} ${t('ml')}`;
     return [round_, col('grow', row('', pill(much(glass), () => drink(glass), 'main'), pill(much(glass * 2), () => drink(glass * 2)), w.ml > 0 && pill(t('undo'), () => drink(-glass))),
       row('', soft(t('goal')), round('minus', '−', () => aim(-250)), h('b', { dir: 'ltr', textContent: `${goal / 1000} L` }), round('plus', '+', () => aim(250))),
@@ -315,13 +325,13 @@ const PAGES = {
     const text = x => { const el = h('button', { className: 'item', onclick: () => { invoke('copy_text', { text: x }); $('.cut', el).textContent = t('copied') + ' ✓'; } }, h('span', { className: 'cut', dir: 'auto', textContent: x.replace(/\s+/g, ' ').slice(0, 200) }), cross(() => out(x))); return el; };
     const file = x => h('button', { className: 'item', title: x, onclick: () => invoke('notch_file', { path: x, folder: false }) }, h('span', { className: 'logo', textContent: (/\.(\w{1,4})$/.exec(x)?.[1] ?? '·').slice(0, 3) }).also(el => el.style.fontSize = '.9rem'), h('span', { className: 'cut', dir: 'auto', textContent: x.split('\\').pop() }),
       h('span', { className: 'x', html: pcIcon('folder'), onclick: e => { e.stopPropagation(); invoke('notch_file', { path: x, folder: true }); } }), cross(() => out(x)).also(el => el.style.marginInlineStart = '0'));
-    return col('grow', row('', choice([['texts', t('texts')], ['files', t('files')]], () => side, v => SHELF.side = v), all.length > 0 && pill(t('clear'), () => { SHELF[side] = []; stay(); draw(); }, 'tiny').also(el => el.style.marginInlineStart = 'auto')), list(all.map(side === 'texts' ? text : file), t(side === 'texts' ? 'noTexts' : 'noFiles')));
+    return col('grow', row('', choice([['texts', t('texts')], ['files', t('files')]], () => side, v => SHELF.side = v), all.length > 0 && pill(t('clear'), () => { SHELF[side] = []; stay(); draw(); }, 'tiny').also(el => el.style.marginInlineStart = 'auto')), list(all.map(side === 'texts' ? text : file), t(side === 'texts' ? 'noTexts' : 'noFiles'), 'shelf'));
   },
   tasks() {
     const box = h('div', { style: 'display:contents' });
     const again = () => { save(); fill(); }, fill = () => {
       const all = N.tasks ?? [], open = all.filter(x => !x.done).length;
-      box.replaceChildren(list(all.map(x => h('button', { className: 'item' + (x.done ? ' done' : ''), onclick: () => { x.done = !x.done; x.on = today(); again(); if (x.done && C.tasks.done === 'now') setTimeout(() => { if (x.done) { N.tasks = N.tasks.filter(y => y !== x); again(); tip(); } }, 700); } }, h('span', { className: 'box', html: pcIcon('check') }), h('span', { className: 'cut', dir: 'auto', textContent: x.text }), cross(() => { N.tasks = N.tasks.filter(y => y !== x); again(); }))), t('noTasks')));
+      box.replaceChildren(list(all.map(x => h('button', { className: 'item' + (x.done ? ' done' : ''), onclick: () => { x.done = !x.done; x.on = today(); again(); if (x.done && C.tasks.done === 'now') setTimeout(() => { if (x.done) { N.tasks = N.tasks.filter(y => y !== x); again(); tip(); } }, 700); } }, h('span', { className: 'box', html: pcIcon('check') }), h('span', { className: 'cut', dir: 'auto', textContent: x.text }), cross(() => { N.tasks = N.tasks.filter(y => y !== x); again(); }))), t('noTasks'), 'tasks'));
       if (all.length) box.append(soft(open ? t('left', { n: open }) : t('all')));
     };
     fill();
@@ -334,7 +344,7 @@ const PAGES = {
     const turn = by => { looked = new Date(first.getFullYear(), first.getMonth() + by, 1); draw(); };
     const hijri = new Intl.DateTimeFormat((en() ? 'en' : 'ar') + '-u-ca-islamic-umalqura-nu-latn', { day: 'numeric', month: 'long', year: 'numeric' }).format(+n + C.calendar.shift * 1440 * MIN);
     return [h('div', { className: 'month' }, ...cells), col('card mid2', h('span', { className: 'huge', textContent: n.getDate() }), h('b', { textContent: fmt(n, { weekday: 'long' }) }), C.calendar.hijri && soft(hijri),
-      row('', pill('‹', () => turn(en() ? -1 : 1), 'tiny'), h('b', { textContent: fmt(first, { month: 'short', year: 'numeric' }), style: 'font-size:1.15rem' }), pill('›', () => turn(en() ? 1 : -1), 'tiny')).also(el => el.dir = 'ltr')).also(el => { el.style.width = '16rem'; el.style.gap = '.4rem'; })];
+      row('', pill('‹', () => turn(en() ? -1 : 1), 'tiny turn'), h('b', { textContent: fmt(first, { month: 'short', year: 'numeric' }), style: 'font-size:1.1rem;white-space:nowrap' }), pill('›', () => turn(en() ? 1 : -1), 'tiny turn')).also(el => el.dir = 'ltr')).also(el => { el.style.cssText = 'width:17rem;gap:.4rem;padding-inline:.8rem'; })];
   },
   prayers() {
     const p = place();
@@ -347,7 +357,7 @@ const PAGES = {
       was = key;
       const mix = (a, b) => a + (b - a) * u, P = [[10, 50], [200, -26], [390, 50]], a = [0, 1].map(i => mix(P[0][i], P[1][i])), b = [0, 1].map(i => mix(P[1][i], P[2][i])), s = [0, 1].map(i => mix(a[i], b[i]));
       box.replaceChildren(...[row('', h('b', { style: 'font-size:1.6rem', textContent: prayer(r.next, p, r.at) }), h('b', { className: 'soft', textContent: until(r.at) }), soft(en() ? p.en : p.ar).also(el => el.style.marginInlineStart = 'auto')),
-        C.prayer.view === 'sky' && h('div', { style: 'direction:ltr', html: `<svg class="arc" viewBox="0 0 400 56" preserveAspectRatio="none"><path d="M10 50Q200-26 390 50"/><path class="way" d="M10 50Q${a} ${s}"/>${u > 0 && u < 1 ? `<circle cx="${s[0]}" cy="${s[1]}" r="6" fill="#ffc53d" stroke="none"/>` : ''}</svg>` }),
+        C.prayer.view === 'sky' && h('div', { style: 'direction:ltr', html: `<svg class="arc" viewBox="0 0 400 56" preserveAspectRatio="none"><defs><linearGradient id="day-light" x2="0" y2="1"><stop stop-color="var(--a)" stop-opacity=".34"/><stop offset="1" stop-color="var(--a)" stop-opacity="0"/></linearGradient></defs><path class="sky" d="M10 50Q200-26 390 50z"/><path d="M10 50Q200-26 390 50"/><path class="way" d="M10 50Q${a} ${s}"/>${u > 0 && u < 1 ? `<circle cx="${s[0]}" cy="${s[1]}" r="6" fill="#ffc53d" stroke="none"/>` : ''}</svg>` }),
         h('div', { className: 'times' + (C.prayer.view === 'sky' ? '' : ' cells') }, ...PR.ORDER.map(k => { const next = k === r.next, when = next ? r.at : r.times[k]; return h('div', { className: next ? 'on' : when < at ? 'past' : '' }, h('span', { textContent: prayer(k, p, when) }), h('b', { textContent: clock(when, p.tz) })); }))].filter(Boolean));
     };
     live();
@@ -369,7 +379,7 @@ const PAGES = {
   },
   remind() {
     const how = C.remind, box = h('div', { style: 'display:contents' });
-    const fill = () => { const all = N.remind ?? []; box.replaceChildren(list(all.map(r => h('div', { className: 'item' }, icon('remind'), h('span', { className: 'cut', dir: 'auto', textContent: r.text }), soft(until(r.next)).also(el => el.style.flex = 'none'), cross(() => { N.remind = N.remind.filter(x => x !== r); save(); fill(); }))), t('noRemind'))); };
+    const fill = () => { const all = N.remind ?? []; box.replaceChildren(list(all.map(r => h('div', { className: 'item' }, icon('remind'), h('span', { className: 'cut', dir: 'auto', textContent: r.text }), soft(until(r.next)).also(el => el.style.flex = 'none'), cross(() => { N.remind = N.remind.filter(x => x !== r); save(); fill(); }))), t('noRemind'), 'alarm')); };
     let minute = 0;
     live = () => { const m = Math.floor(Date.now() / 10e3); if (m !== minute) { minute = m; fill(); } };
     live();
@@ -386,8 +396,8 @@ const PAGES = {
     const six = (n, f) => h('div', { className: 'six' }, ...Array.from({ length: 6 }, (_, k) => f(n + k)));
     return [col('card mid2', icon(sky(c.weather_code, c.is_day)).also(el => el.style.cssText = 'width:4rem;height:4rem'), h('span', { className: 'huge', dir: 'ltr', textContent: deg(c.temperature_2m) }), soft(en() ? p.en : p.ar)).also(el => { el.style.width = '12rem'; el.style.gap = '.5rem'; }),
       col('grow', row('', soft(t('feels', { t: deg(c.apparent_temperature) })), soft(`${t('humid')} ${c.relative_humidity_2m}%`), soft(`${t('wind')} ‎${wind(c.wind_speed_10m)}`)).also(el => el.style.gap = '1.4rem'),
-        six(i, k => h('div', {}, h('span', { className: 'soft', textContent: fmt(W.hourly.time[k] * 1000, { ...hours(), timeZone: p.tz }) }), icon(sky(W.hourly.weather_code[k], W.hourly.is_day[k])), h('b', { dir: 'ltr', textContent: deg(W.hourly.temperature_2m[k]) }))),
-        six(0, k => h('div', {}, h('span', { className: 'soft', textContent: k ? fmt(W.daily.time[k] * 1000 + 12 * 60 * MIN, { weekday: 'short' }) : t('today') }), h('span', { dir: 'ltr', textContent: `${deg(W.daily.temperature_2m_max[k])} ${deg(W.daily.temperature_2m_min[k])}` })))).also(el => el.style.justifyContent = 'space-between')];
+        six(i, k => h('div', { className: k === i ? 'now' : '' }, h('span', { className: 'soft', textContent: fmt(W.hourly.time[k] * 1000, { ...hours(), timeZone: p.tz }) }), icon(sky(W.hourly.weather_code[k], W.hourly.is_day[k])), h('b', { dir: 'ltr', textContent: deg(W.hourly.temperature_2m[k]) }))),
+        six(0, k => h('div', {}, h('span', { className: 'soft', textContent: k ? fmt(W.daily.time[k] * 1000 + 12 * 60 * MIN, { weekday: 'short' }) : t('today') }), h('span', { dir: 'ltr' }, h('b', { textContent: deg(W.daily.temperature_2m_max[k]) }), ' ', h('em', { textContent: deg(W.daily.temperature_2m_min[k]) }))))).also(el => el.style.justifyContent = 'space-between')];
   },
   notes() {
     uses = ['quiet'];
@@ -398,7 +408,7 @@ const PAGES = {
     const gone = id => { notes.all = id === null ? [] : notes.all.filter(n => n.id !== id); invoke('notes_remove', { id }); draw(); };
     const ago = at => { const m = Math.floor((Date.now() - at) / MIN); return m < 1 ? t('now') : m < 60 ? `${m} ${t('m')}` : m < 1440 ? `${Math.floor(m / 60)} ${t('h')}` : fmt(at, { day: 'numeric', month: 'short' }); };
     return col('grow', row('', round('quiet', t('quiet'), () => flip('quiet'), now('quiet')?.on ? 'on' : '').also(el => el.style.cssText = 'width:2.4rem;height:2.4rem'), soft(String(notes.all.length || '')), notes.all.length > 0 && pill(t('clear'), () => gone(null), 'tiny').also(el => el.style.marginInlineStart = 'auto')),
-      list(notes.all.map(n => h('div', { className: 'item' }, h('span', { className: 'logo', textContent: n.logo ? '' : (n.app || '·')[0], style: n.logo ? `background-image:url(${n.logo});background-color:transparent` : '' }), col('grow', h('b', { className: 'cut', dir: 'auto', textContent: n.title || n.app }), n.text && soft(n.text.replace(/\s+/g, ' '))).also(el => el.style.gap = '0'), soft(ago(n.at)).also(el => el.style.flex = 'none'), cross(() => gone(n.id)))), t('noNotes')));
+      list(notes.all.map(n => h('div', { className: 'item' }, h('span', { className: 'logo', textContent: n.logo ? '' : (n.app || '·')[0], style: n.logo ? `background-image:url(${n.logo});background-color:transparent` : '' }), col('grow', h('b', { className: 'cut', dir: 'auto', textContent: n.title || n.app }), n.text && soft(n.text.replace(/\s+/g, ' '))).also(el => el.style.gap = '0'), soft(ago(n.at)).also(el => el.style.flex = 'none'), cross(() => gone(n.id)))), t('noNotes'), 'remind'));
   },
 };
 const PICTURE = { home: 'home', music: 'note', timer: 'timer', water: 'water', shelf: 'shelf', tasks: 'tasks', calendar: 'calendar', prayers: 'prayer', control: 'sliders', remind: 'alarm', weather: 'sky', notes: 'remind' };

@@ -3,6 +3,7 @@
 //! them, below every other window and above the wallpaper and its icons. The
 //! page in it is `ui/desk`.
 use crate::battery::{screens, Screen};
+use crate::icons::{self, Icons, Place};
 use crate::process::wide;
 use crate::settings;
 use serde::Deserialize;
@@ -11,7 +12,7 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{Arc, Mutex};
-use tauri::{AppHandle, Emitter, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
+use tauri::{AppHandle, DragDropEvent, Emitter, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent};
 use windows::core::HSTRING;
 use windows::Win32::System::Com::{CoCreateInstance, CoInitializeEx, CLSCTX_ALL, COINIT_APARTMENTTHREADED};
 use windows::Win32::UI::Shell::{DesktopWallpaper, IDesktopWallpaper, IShellDispatch4, Shell};
@@ -25,6 +26,9 @@ use windows_sys::Win32::UI::WindowsAndMessaging::*;
 
 const LABEL: &str = "desk-";
 const CHANGED: u32 = WM_APP + 1;
+/// What `CHANGED` is about, when it isn't the settings.
+const FRONT: usize = 1;
+const ICONS: usize = 2;
 
 /// The wallpaper of one screen, as Windows shows it there.
 #[derive(Clone, PartialEq, Default)]
@@ -46,6 +50,10 @@ struct Shared {
     file: PathBuf,
     shown: Mutex<HashMap<String, Screen>>,
     walls: Mutex<HashMap<String, Wall>>,
+    /// The icons of Windows' desktop.
+    icons: Mutex<Vec<Place>>,
+    /// The mouse goes through a page to one of them.
+    through: AtomicBool,
     thread: AtomicU32,
     arranging: AtomicBool,
 }
@@ -71,6 +79,8 @@ impl Desk {
             file,
             shown: Mutex::default(),
             walls: Mutex::default(),
+            icons: Mutex::default(),
+            through: AtomicBool::new(false),
             thread: AtomicU32::new(0),
             arranging: AtomicBool::new(false),
         });
@@ -87,10 +97,13 @@ impl Desk {
     }
 
     fn wake(&self) {
-        let thread = self.0.thread.load(Ordering::Acquire);
-        if thread != 0 {
-            unsafe { PostThreadMessageW(thread, CHANGED, 0, 0) };
-        }
+        self.0.post(0);
+    }
+
+    /// The pointer is over an icon below the page: the icon has the mouse
+    /// until the pointer is somewhere else, or over one of the `buttons`.
+    pub fn let_through(&self, window: &WebviewWindow, buttons: Vec<Piece>) {
+        let_through(&self.0, window, buttons);
     }
 
     /// What the page in a window starts from.
@@ -108,6 +121,7 @@ impl Desk {
             "lead": first,
             "wall": wall_json(&self.0, label, shown.get(label)),
             "arranging": self.0.arranging.load(Ordering::Relaxed),
+            "icons": shown.get(label).map(|s| icons_json(&self.0, label, s)),
         })
     }
 
@@ -151,6 +165,47 @@ impl Desk {
             }
         });
     }
+}
+
+impl Shared {
+    fn post(&self, about: usize) {
+        let thread = self.thread.load(Ordering::Acquire);
+        if thread != 0 {
+            unsafe { PostThreadMessageW(thread, CHANGED, about, 0) };
+        }
+    }
+}
+
+/// Where the icons on this screen are in its page: left, top, width, height.
+fn icons_json(shared: &Shared, label: &str, screen: &Screen) -> Value {
+    let scale = shared.app.get_webview_window(label).and_then(|w| w.scale_factor().ok()).unwrap_or(1.0);
+    let r = screen.work;
+    let here = |p: &&Place| p[0] < r.right && p[2] > r.left && p[1] < r.bottom && p[3] > r.top;
+    shared.icons.lock().unwrap().iter().filter(here).map(|p| json!([p[0] - r.left, p[1] - r.top, p[2] - p[0], p[3] - p[1]].map(|n| n as f64 / scale))).collect()
+}
+
+fn let_through(shared: &Arc<Shared>, window: &WebviewWindow, buttons: Vec<Piece>) {
+    let (Ok(hwnd), scale) = (window.hwnd(), window.scale_factor().unwrap_or(1.0)) else { return };
+    if shared.arranging.load(Ordering::Relaxed) || shared.through.swap(true, Ordering::AcqRel) {
+        return;
+    }
+    let (shared, hwnd) = (shared.clone(), hwnd.0 as usize);
+    std::thread::spawn(move || {
+        let hwnd = hwnd as HWND;
+        let mut r = unsafe { std::mem::zeroed() };
+        unsafe { GetWindowRect(hwnd, &mut r) };
+        let buttons: Vec<Place> = buttons.iter().map(|Piece(x, y, w, h)| [r.left + (x * scale) as i32, r.top + (y * scale) as i32, r.left + ((x + w) * scale) as i32, r.top + ((y + h) * scale) as i32]).collect();
+        let on = |places: &[Place], x, y| places.iter().any(|p| icons::holds(p, x, y));
+        let dragged = icons::let_through(hwnd, |x, y| on(&shared.icons.lock().unwrap(), x, y) && !on(&buttons, x, y));
+        shared.through.store(false, Ordering::Release);
+        if dragged {
+            // Explorer needs a moment to put it down.
+            for wait in [120, 500] {
+                std::thread::sleep(std::time::Duration::from_millis(wait));
+                shared.post(ICONS);
+            }
+        }
+    });
 }
 
 fn part(all: &settings::Settings) -> (settings::Desk, String, Value, settings::Text) {
@@ -332,7 +387,7 @@ fn wanted(desk: &settings::Desk) -> HashMap<String, Screen> {
     list.into_iter().map(|s| (format!("{LABEL}{}", s.name.chars().filter(char::is_ascii_alphanumeric).collect::<String>()), s)).collect()
 }
 
-fn create(shared: &Shared, label: &str, screen: &Screen) -> Option<HWND> {
+fn create(shared: &Arc<Shared>, label: &str, screen: &Screen) -> Option<HWND> {
     let window = WebviewWindowBuilder::new(&shared.app, label, WebviewUrl::App("desk/index.html".into()))
         .additional_browser_args(crate::over::BROWSER)
         .title("Flix Desk")
@@ -356,6 +411,13 @@ fn create(shared: &Shared, label: &str, screen: &Screen) -> Option<HWND> {
         let _ = done.send(());
     });
     let _ = ready.recv_timeout(std::time::Duration::from_secs(5));
+    // A file that is dragged over the page is on its way to the desktop.
+    let (page, own) = (window.clone(), shared.clone());
+    window.on_window_event(move |event| {
+        if let WindowEvent::DragDrop(DragDropEvent::Enter { .. } | DragDropEvent::Over { .. }) = event {
+            let_through(&own, &page, Vec::new());
+        }
+    });
     unsafe {
         SetWindowLongPtrW(hwnd, GWL_EXSTYLE, GetWindowLongPtrW(hwnd, GWL_EXSTYLE) & !(WS_EX_APPWINDOW as isize) | (WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE) as isize);
         let style = GetWindowLongPtrW(hwnd, GWL_STYLE) as u32 & !(WS_CAPTION | WS_THICKFRAME | WS_SYSMENU | WS_MINIMIZEBOX | WS_MAXIMIZEBOX);
@@ -381,6 +443,7 @@ struct Keeper {
     shared: Arc<Shared>,
     windows: HashMap<String, HWND>,
     wallpaper: Option<IDesktopWallpaper>,
+    icons: Icons,
 }
 
 impl Keeper {
@@ -404,6 +467,7 @@ impl Keeper {
                 Some(hwnd) if was.get(label) != Some(screen) => {
                     place(*hwnd, screen);
                     let _ = app.emit_to(label.as_str(), "desk-wall", wall_json(&self.shared, label, Some(screen)));
+                    let _ = app.emit_to(label.as_str(), "desk-icons", icons_json(&self.shared, label, screen));
                 }
                 Some(_) => {}
                 None => {
@@ -418,6 +482,20 @@ impl Keeper {
 
     fn order(&self) {
         order(&self.windows.values().copied().collect::<Vec<_>>());
+    }
+
+    /// Asks Explorer where its icons are, and tells the pages when that is new.
+    fn icons(&mut self) {
+        if self.windows.is_empty() {
+            return;
+        }
+        let new = self.icons.places().unwrap_or_default();
+        if std::mem::replace(&mut *self.shared.icons.lock().unwrap(), new.clone()) == new {
+            return;
+        }
+        for (label, screen) in self.shared.shown.lock().unwrap().clone() {
+            let _ = self.shared.app.emit_to(label.as_str(), "desk-icons", icons_json(&self.shared, &label, &screen));
+        }
     }
 
     /// Asks Windows for the wallpapers, and tells the pages of a new one.
@@ -474,7 +552,7 @@ impl Keeper {
 
 /// Another window came to the front: maybe it is the desktop.
 unsafe extern "system" fn foreground(_: HWINEVENTHOOK, _: u32, _: HWND, _: i32, _: i32, _: u32, _: u32) {
-    PostThreadMessageW(GetCurrentThreadId(), CHANGED, 1, 0);
+    PostThreadMessageW(GetCurrentThreadId(), CHANGED, FRONT, 0);
 }
 
 fn run(shared: Arc<Shared>) {
@@ -485,16 +563,25 @@ fn run(shared: Arc<Shared>) {
         PeekMessageW(&mut message, std::ptr::null_mut(), WM_USER, WM_USER, PM_NOREMOVE);
         shared.thread.store(GetCurrentThreadId(), Ordering::Release);
         SetWinEventHook(EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_FOREGROUND, std::ptr::null_mut(), Some(foreground), 0, 0, WINEVENT_OUTOFCONTEXT);
-        let mut keeper = Keeper { shared, windows: HashMap::new(), wallpaper: None };
+        let mut keeper = Keeper { shared, windows: HashMap::new(), wallpaper: None, icons: Icons::default() };
         keeper.update();
+        keeper.icons();
         let (mut turn, timer) = (0u32, SetTimer(std::ptr::null_mut(), 0, 1000, None));
         while GetMessageW(&mut message, std::ptr::null_mut(), 0, 0) > 0 {
             match message.message {
-                CHANGED if message.wParam == 1 => keeper.order(),
-                CHANGED => keeper.update(),
+                CHANGED if message.wParam == FRONT => keeper.order(),
+                CHANGED if message.wParam == ICONS => keeper.icons(),
+                CHANGED => {
+                    keeper.update();
+                    keeper.icons();
+                }
                 WM_TIMER if message.wParam == timer => {
                     turn += 1;
                     if turn % 5 == 0 { keeper.update() } else { keeper.order() }
+                    // Programs put files there as well.
+                    if keeper.icons.stirred() || turn % 60 == 0 {
+                        keeper.icons();
+                    }
                 }
                 _ => {
                     DispatchMessageW(&message);

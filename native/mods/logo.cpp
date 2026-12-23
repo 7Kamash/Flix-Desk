@@ -2,7 +2,7 @@
 // button in colors of one's own. Their drawings stay Windows' own, with all
 // that moves in them: only the brushes are exchanged, and put back at the end.
 // And the programs in the middle of the taskbar, while these two stay in the
-// corner; and by the clock everything in one line.
+// corner; and by the clock everything in one line, without a second battery.
 // How it gets to the taskbar's elements follows the Windhawk stylers. GPL-3.0.
 #include <windows.h>
 #undef GetCurrentTime
@@ -59,6 +59,7 @@ std::optional<Color> g_colors[2];  // Start, search
 std::atomic<bool> g_center;        // the programs in the middle
 std::atomic<bool> g_tidy;          // the clock and the icons next to it in one line
 std::atomic<bool> g_switches;      // with the sign of the control center
+std::atomic<bool> g_battery;       // Windows' own battery is hidden: ours says the same
 
 std::wstring Beside(PCWSTR file) {
     WCHAR path[MAX_PATH];
@@ -98,6 +99,7 @@ void ReadSettings() {
     g_center = ("\n" + text).find("\ncenter=1") != std::string::npos;
     g_tidy = ("\n" + text).find("\ntidy=1") != std::string::npos;
     g_switches = ("\n" + text).find("\nswitches=1") != std::string::npos;
+    g_battery = ("\n" + text).find("\nbattery=hide") != std::string::npos;
 }
 
 std::optional<Color> Wanted(int which) {
@@ -744,6 +746,41 @@ void Switches(FrameworkElement const& button, FrameworkElement const& icons) {
     }
 }
 
+// The battery is a drawing of its own in newer Windows, before that it is a
+// letter of the font with Windows' symbols.
+bool Battery(FrameworkElement const& icon) {
+    if (OfType(icon, L"SystemTray.BatteryIconContent", 6)) {
+        return true;
+    }
+    auto letter = Child(icon, L"InnerTextBlock", 10).try_as<wux::Controls::TextBlock>();
+    winrt::hstring text = letter ? letter.Text() : winrt::hstring();
+    if (text.size() != 1) {
+        return false;
+    }
+    // Filling, charging and saving, lying and standing.
+    static const WCHAR ranges[][2] = {{0xE83E, 0xE83F}, {0xE850, 0xE86B}, {0xE996, 0xE996}, {0xEA93, 0xEA95}, {0xEBA0, 0xEBC0}, {0xEC02, 0xEC02}, {0xF5F2, 0xF608}};
+    return std::any_of(std::begin(ranges), std::end(ranges), [&](auto const& range) { return text[0] >= range[0] && text[0] <= range[1]; });
+}
+
+void HideBattery(FrameworkElement const& icons) {
+    for (int i = VisualTreeHelper::GetChildrenCount(icons) - 1; i >= 0; i--) {
+        auto place = VisualTreeHelper::GetChild(icons, i).as<FrameworkElement>();
+        auto known = std::find_if(g_changes.begin(), g_changes.end(), [&](Change const& change) {
+            return change.property == wux::UIElement::VisibilityProperty() && change.element.get() == place;
+        });
+        if (Battery(place)) {
+            Set(place, wux::UIElement::VisibilityProperty(), winrt::box_value(wux::Visibility::Collapsed));
+            if (place.Visibility() != wux::Visibility::Collapsed) {
+                place.Visibility(wux::Visibility::Collapsed);
+            }
+        } else if (known != g_changes.end()) {
+            // Windows has put another icon in its place.
+            place.ClearValue(wux::UIElement::VisibilityProperty());
+            g_changes.erase(known);
+        }
+    }
+}
+
 void Untidy() {
     for (auto const& clock : g_clocks) {
         try {
@@ -797,6 +834,14 @@ void Tidy(Frame& frame) {
         }
         frame.tray = tray;
     }
+    auto button = Child(tray, L"ControlCenterButton", 1);
+    auto icons = button ? OfType(button, L"Windows.UI.Xaml.Controls.StackPanel", 4) : nullptr;
+    if (icons && g_battery) {
+        HideBattery(icons);
+    }
+    if (!g_tidy) {
+        return;
+    }
     if (auto panel = Child(tray, L"DateTimeStackPanel", 14).try_as<wux::Controls::Panel>()) {
         OneLine(panel);
     }
@@ -811,36 +856,34 @@ void Tidy(Frame& frame) {
             Set(letters, wux::Controls::TextBlock::FontWeightProperty(), winrt::box_value(winrt::Windows::UI::Text::FontWeight{600}));
         }
     }
-    if (auto button = Child(tray, L"ControlCenterButton", 1)) {
-        auto icons = OfType(button, L"Windows.UI.Xaml.Controls.StackPanel", 4);
-        if (icons && VisualTreeHelper::GetChildrenCount(icons)) {
-            Set(icons, wux::Controls::StackPanel::PaddingProperty(), winrt::box_value(wux::Thickness{}));
-            Set(icons, wux::Controls::StackPanel::SpacingProperty(), winrt::box_value(0.));
-            // Only the icons themselves can be clicked in there. So there are
-            // no gaps between them, and the last one goes on under our sign.
-            bool room = g_switches;
-            for (int i = VisualTreeHelper::GetChildrenCount(icons) - 1; i >= 0; i--) {
-                auto icon = OfType(VisualTreeHelper::GetChild(icons, i).as<FrameworkElement>(), L"SystemTray.IconView", 2);
-                auto content = icon ? Child(icon, L"ContentGrid", 3) : nullptr;
-                if (!content || icon.Visibility() != wux::Visibility::Visible) {
-                    continue;
-                }
-                double more = room ? 32 : 0;
-                Set(icon, FrameworkElement::MinWidthProperty(), winrt::box_value(32 + more));
-                Set(content, FrameworkElement::MarginProperty(), winrt::box_value(wux::Thickness{0, 0, more, 0}));
-                // Another one was the last before, or Windows made it anew: at
-                // sign-in the icons come one by one.
-                if (icon.MinWidth() != 32 + more) {
-                    icon.MinWidth(32 + more);
-                }
-                if (content.Margin().Right != more) {
-                    content.Margin({0, 0, more, 0});
-                }
-                room = false;
+    if (icons && VisualTreeHelper::GetChildrenCount(icons)) {
+        Set(icons, wux::Controls::StackPanel::PaddingProperty(), winrt::box_value(wux::Thickness{}));
+        Set(icons, wux::Controls::StackPanel::SpacingProperty(), winrt::box_value(0.));
+        // Only the icons themselves can be clicked in there. So there are no
+        // gaps between them, and the last one goes on under our sign.
+        bool room = g_switches;
+        for (int i = VisualTreeHelper::GetChildrenCount(icons) - 1; i >= 0; i--) {
+            auto place = VisualTreeHelper::GetChild(icons, i).as<FrameworkElement>();
+            auto icon = OfType(place, L"SystemTray.IconView", 2);
+            auto content = icon ? Child(icon, L"ContentGrid", 3) : nullptr;
+            if (!content || place.Visibility() != wux::Visibility::Visible || icon.Visibility() != wux::Visibility::Visible) {
+                continue;
             }
-            if (g_switches) {
-                Switches(button, icons);
+            double more = room ? 32 : 0;
+            Set(icon, FrameworkElement::MinWidthProperty(), winrt::box_value(32 + more));
+            Set(content, FrameworkElement::MarginProperty(), winrt::box_value(wux::Thickness{0, 0, more, 0}));
+            // Another one was the last before, or Windows made it anew: at
+            // sign-in the icons come one by one.
+            if (icon.MinWidth() != 32 + more) {
+                icon.MinWidth(32 + more);
             }
+            if (content.Margin().Right != more) {
+                content.Margin({0, 0, more, 0});
+            }
+            room = false;
+        }
+        if (g_switches) {
+            Switches(button, icons);
         }
     }
 }
@@ -856,7 +899,7 @@ void LookAll() {
         try {
             if (auto element = frame.element.get()) {
                 Center(frame);
-                if (g_tidy) {
+                if (g_tidy || g_battery) {
                     Tidy(frame);
                 }
                 Look(element, -1, 12);

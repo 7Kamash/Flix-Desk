@@ -1,0 +1,22 @@
+/* Notchi's eyes, for itself and for its settings. 1em is 10 pixels. The kind
+   is on something around them (data-eyes); --gx and --gy say where they look,
+   from -1 to 1. Their colors are --eye-is, --tint-is and --tint2-is, or the
+   person's own: --own and --own2. */
+.eyes { --eye: var(--eye-is, #fff); --pupil: #000; --tint: var(--tint-is); --tint2: var(--tint2-is); direction: ltr; display: inline-flex; gap: .55em; align-items: center; height: 1.8em; transform: translate(calc(var(--gx, 0) * .35em), calc(var(--gy, 0) * .25em)); transition: transform .16s ease-out; --see: translate(calc(var(--gx, 0) * .22em), calc(var(--gy, 0) * .22em)); }
+.eyes i { position: relative; display: grid; place-items: center; width: .8em; height: 1.3em; border-radius: .5em; background: var(--eye); overflow: hidden; transition: height .18s, border-radius .18s; }
+.eyes i::before, .eyes i::after { position: absolute; border-radius: 50%; transform: var(--see); transition: transform .16s ease-out; }
+:is([data-eyes=pill], [data-eyes=dots], [data-eyes=round], [data-eyes=smile]) .eyes { --eye: var(--own, var(--eye-is, #fff)); } :is([data-eyes=shiny], [data-eyes=cat], [data-eyes=robot], [data-eyes=one]) .eyes { --tint: var(--own, var(--tint-is)); --tint2: var(--own2, var(--tint2-is)); }
+[data-eyes=dots] .eyes { gap: .8em; } [data-eyes=dots] .eyes i { width: .7em; height: .7em; }
+[data-eyes=round] .eyes { gap: .35em; } [data-eyes=round] .eyes i { width: 1.5em; height: 1.5em; border-radius: 50%; } [data-eyes=round] .eyes i::after { content: ""; width: .7em; height: .7em; background: var(--pupil); }
+[data-eyes=shiny] .eyes { gap: .4em; } [data-eyes=shiny] .eyes i { width: 1.35em; height: 1.65em; border-radius: 50%; } [data-eyes=shiny] .eyes i::before { content: ""; width: 1.05em; height: 1.25em; background: radial-gradient(circle at 50% 95%, var(--tint2), transparent 62%), var(--pupil); }
+[data-eyes=shiny] .eyes i::after { content: ""; width: .42em; height: .42em; margin: -.55em -.35em 0 0; background: var(--eye); }
+[data-eyes=robot] .eyes i { width: 1.15em; height: 1em; border-radius: .26em; background: linear-gradient(180deg, var(--tint2), var(--tint)); box-shadow: 0 0 .7em color-mix(in srgb, var(--tint) 65%, transparent); }
+[data-eyes=cat] .eyes i { width: 1.5em; height: 1.2em; border-radius: 12% 85% 12% 85%; background: linear-gradient(180deg, var(--tint2), var(--tint)); } [data-eyes=cat] .eyes i:last-child { border-radius: 85% 12% 85% 12%; } [data-eyes=cat] .eyes i::after { content: ""; width: .3em; height: 1em; background: #000; }
+[data-eyes=one] .eyes i { width: 1.75em; height: 1.75em; border-radius: 50%; } [data-eyes=one] .eyes i:last-child { display: none; } [data-eyes=one] .eyes i::before { content: ""; width: 1.05em; height: 1.05em; background: radial-gradient(circle, var(--pupil) 38%, transparent 42%), linear-gradient(180deg, var(--tint2), var(--tint)); }
+/* Awake all of a sudden, glad with music, tired at night. */
+.wide .eyes i { height: 1.5em; width: .95em; } .wide:is([data-eyes=round], [data-eyes=shiny], [data-eyes=one]) .eyes i { width: 1.75em; height: 1.75em; } .wide:is([data-eyes=robot], [data-eyes=cat]) .eyes i { width: 1.5em; height: 1.3em; } .wide[data-eyes=smile] .eyes i { height: 1em; width: 1.15em; } .wide[data-eyes=dots] .eyes i { width: .95em; height: .95em; }
+.tired:not([data-eyes=cat]) .eyes i { height: .5em; border-radius: 0 0 .5em .5em; } .tired:not([data-eyes=pill], [data-eyes=dots]) .eyes i { height: .75em; } .tired[data-eyes=dots] .eyes i { height: .25em; }
+:is(.glad:is([data-eyes=pill], [data-eyes=dots], [data-eyes=robot]), [data-eyes=smile]) .eyes i { height: .8em; width: 1em; border-radius: 1em 1em 0 0; background: transparent; border: .28em solid var(--eye); border-bottom: 0; box-shadow: none; }
+.glad[data-eyes=robot] .eyes i { width: 1.15em; border-color: var(--tint2); border-radius: .3em .3em 0 0; } [data-eyes=smile] .eyes { gap: .65em; }
+.glad:is([data-eyes=round], [data-eyes=shiny], [data-eyes=cat], [data-eyes=one]) .eyes i { mask: radial-gradient(ellipse 78% 62% at 50% 118%, transparent 97%, #000); } .glad:is([data-eyes=round], [data-eyes=shiny], [data-eyes=one]) .eyes { translate: 0 .12em; }
+.tired[data-eyes=smile] .eyes i { height: .5em; border-radius: 0 0 1em 1em; border: .24em solid var(--eye); border-top: 0; }

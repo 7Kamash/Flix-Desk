@@ -22,7 +22,7 @@ const PARTS: &[(&str, &[&str])] = &[
     ("desk", &["on", "color", "accent", "clock", "date", "prayers", "reminders", "verse", "clockStyle", "dateStyle", "dateKind", "prayerView", "verseFont", "verseInfo", "verseButtons"]),
     ("dock", &["on", "edge", "offset", "size", "gap", "grow", "spread", "labels", "font", "fontSize", "labelColor", "back", "fill", "blur", "radius", "pad", "border", "borderColor", "lineStyle", "lineColor", "lineFill", "lineLength", "lineWidth", "dots", "dotColor", "bounce", "hide"]),
     ("control", &["on", "color", "fill", "blur", "panel", "cover", "scale"]),
-    ("notch", &["on", "scale", "eyes", "look", "small"]),
+    ("notch", &["on", "scale", "eyes", "look", "border", "small"]),
 ];
 
 /// Only what belongs to a look, out of a look or of a whole copy of settings.

@@ -95,10 +95,31 @@ function walls(only) {
     Object.assign(image.style, { inset: -m + 'px', backgroundColor: WALL.color, filter: `blur(${blur}px) saturate(130%)` });
     if (wall) Object.assign(image.style, { backgroundImage: `url("${WALL.url}")`, backgroundSize: `${wall.w}px ${wall.h}px`, backgroundRepeat: wall.repeat ? 'repeat' : 'no-repeat',
       backgroundPosition: `${wall.x - SCREEN.offset[0] * k - r.left + m}px ${wall.y - SCREEN.offset[1] * k - r.top + m}px` });
+    showIcons(box, r);
     wallOf.set(el, box);
   }
   if (!only) $('walls').replaceChildren(...wallOf.values());
 }
+// ---- the icons of the desktop below: they are seen through the glass, and
+// the mouse is theirs, except on the buttons
+let ICONS = [], asked = 0;
+const BUTTONS = 'button:not(.pnext), input, .vol, #sheet, #toast, #hint';
+const meet = r => ICONS.filter(([x, y, w, h]) => x < r.right && x + w > r.left && y < r.bottom && y + h > r.top);
+/// Leaves the blurred wallpaper out where an icon is.
+function showIcons(box, r) {
+  const holes = meet(r).map(([x, y, w, h]) => `<rect x="${x - r.left + 3}" y="${y - r.top + 1}" width="${w - 6}" height="${h - 6}" rx="12"/>`).join('');
+  box.style.maskImage = holes && `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${r.width}" height="${r.height}"><filter id="f" x="-.5" y="-.5" width="2" height="2"><feGaussianBlur stdDeviation="5"/></filter><mask id="m"><rect width="100%" height="100%" fill="#fff"/><g filter="url(#f)">${holes}</g></mask><rect width="100%" height="100%" mask="url(#m)"/></svg>`)}")`;
+}
+document.addEventListener('pointermove', e => {
+  if (!ICONS.length || arranging || dragged || e.buttons || e.timeStamp - asked < 60 || e.target.closest?.(BUTTONS)) return;
+  const x = e.clientX, y = e.clientY, over = ICONS.filter(i => x >= i[0] && x < i[0] + i[2] && y >= i[1] && y < i[1] + i[3]);
+  if (!over.length) return;
+  asked = e.timeStamp;
+  const buttons = [...document.querySelectorAll(BUTTONS)].filter(visible).map(el => el.getBoundingClientRect()).filter(r => meet(r).length);
+  invoke('desk_through', { buttons: buttons.map(r => [r.left, r.top, r.width, r.height]) });
+}, { passive: true });
+listen('desk-icons', e => { ICONS = e.payload ?? []; if (C) settle(); });
+
 let sent = '', growing = false;
 function region() {
   let pieces = null;
@@ -747,7 +768,7 @@ document.querySelector('[data-do=reset]').onclick = () => invoke('desk_move', { 
 // ================= the start =================
 document.addEventListener('contextmenu', e => e.preventDefault());
 document.addEventListener('dblclick', e => { if (!arranging && !e.target.closest('button, input, #sheet, .vol')) invoke('open_settings'); });
-listen('desk', e => { ({ desk: C, lang: LANG, dock: DOCK } = e.payload); Look.text(document.documentElement, e.payload.text); apply(); });
+listen('desk', e => { ({ desk: C, lang: LANG, dock: DOCK } = e.payload); wordsOn(document.documentElement, e.payload.text); apply(); });
 listen('desk-kept', e => {
   const was = K.verse;
   Object.assign(K, e.payload);
@@ -765,7 +786,7 @@ document.addEventListener('visibilitychange', () => { if (C && !document.hidden)
 document.fonts.addEventListener('loadingdone', () => C && settle());
 (async () => {
   const all = await invoke('desk_load');
-  Look.text(document.documentElement, all.text); C = all.desk; LANG = all.lang; DOCK = all.dock; K = all.kept; SCREEN = all.screen; LEAD = all.lead;
+  wordsOn(document.documentElement, all.text); C = all.desk; LANG = all.lang; DOCK = all.dock; K = all.kept; SCREEN = all.screen; LEAD = all.lead; ICONS = all.icons ?? [];
   current = K.verse ?? -1;
   apply();
   if (all.arranging) arrange(true);

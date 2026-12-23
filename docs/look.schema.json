@@ -15,8 +15,8 @@
       }
     },
     "accent": {
-      "description": "The color of the program's window and of Notchi: one of the five, or #RRGGBB",
-      "anyOf": [{ "enum": ["orange", "blue", "yellow", "green", "purple"] }, { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" }]
+      "description": "The color of the program's window and of Notchi: one of the six, or #RRGGBB",
+      "anyOf": [{ "enum": ["orange", "blue", "yellow", "green", "purple", "red"] }, { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" }]
     },
     "text": {
       "type": "object",
@@ -216,7 +216,22 @@
             "color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "description": "Its color" },
             "fill": { "type": "integer", "minimum": 30, "maximum": 100, "description": "Strength of the color" },
             "thick": { "type": "integer", "minimum": 24, "maximum": 60, "description": "Height while closed" },
+            "eyes": { "enum": ["pill", "dots", "round", "shiny", "smile", "cat", "robot", "one"], "description": "Shape of its eyes" },
+            "eyesColor": { "type": "string", "pattern": "^(app|#[0-9a-fA-F]{6})?$", "description": "Color of the eyes: empty is by itself, app is the color of the program, or #RRGGBB" },
+            "gloss": { "type": "boolean", "description": "A shine as of glass" },
             "quick": { "type": "boolean", "description": "Quick motion" }
+          }
+        },
+        "border": {
+          "type": "object",
+          "description": "A light that runs along its edge",
+          "properties": {
+            "on": { "type": "boolean", "description": "Whether this part is on" },
+            "notice": { "type": "boolean", "description": "When a notification comes" },
+            "music": { "enum": ["play", "start", "off"], "description": "While a song plays, when it starts, or not" },
+            "shape": { "enum": ["spin", "twin", "pulse", "flash"], "description": "How it moves" },
+            "color": { "type": "string", "pattern": "^(#[0-9a-fA-F]{6})?$", "description": "Empty is the color of the program" },
+            "speed": { "type": "integer", "minimum": 1, "maximum": 3 }
           }
         },
         "small": {

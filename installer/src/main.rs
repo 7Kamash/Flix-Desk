@@ -483,11 +483,12 @@ fn do_install(say: &dyn Fn(u64, u64, &str), p: &Payload, choice: &Choice) -> Res
     files.push(MANIFEST.into());
     std::fs::write(dir.join(MANIFEST), files.join("\n")).map_err(|e| e.to_string())?;
 
-    // The first time: the language chosen here. Everything else has its default.
+    // The first time: the language chosen here, and a mark that gives the look
+    // of a new installation (src/settings.rs).
     let settings = data().join("settings.json");
     if !settings.exists() {
         std::fs::create_dir_all(data()).map_err(|e| e.to_string())?;
-        std::fs::write(&settings, serde_json::json!({ "lang": if choice.lang == "en" { "en" } else { "ar" }, "seen": env!("CARGO_PKG_VERSION") }).to_string()).map_err(|e| e.to_string())?;
+        std::fs::write(&settings, serde_json::json!({ "lang": if choice.lang == "en" { "en" } else { "ar" }, "seen": env!("CARGO_PKG_VERSION"), "first": true }).to_string()).map_err(|e| e.to_string())?;
     }
     let program = dir.join(PROGRAM);
     follow(dir);

@@ -9,6 +9,7 @@ mod desk;
 mod dock;
 mod early;
 mod engine;
+mod icons;
 mod look;
 mod net;
 mod notch;
@@ -181,6 +182,12 @@ fn desk_keep(app: tauri::State<App>, patch: serde_json::Map<String, Value>) -> R
 #[tauri::command]
 fn desk_region(window: WebviewWindow, pieces: Option<Vec<desk::Piece>>) {
     desk::set_region(&window, pieces);
+}
+
+/// The pointer is over an icon of the desktop, and not over one of these.
+#[tauri::command]
+fn desk_through(app: tauri::State<App>, window: WebviewWindow, buttons: Vec<desk::Piece>) {
+    app.desk.let_through(&window, buttons);
 }
 
 #[tauri::command]
@@ -419,7 +426,7 @@ fn pick(app: &AppHandle) -> Result<Option<Value>, String> {
 /// The look alone, to give to someone else.
 #[tauri::command]
 async fn look_save(app: AppHandle) -> Result<bool, String> {
-    let file = app.dialog().file().add_filter("Flix Desk", &["json"]).set_file_name("My look.json").blocking_save_file();
+    let file = app.dialog().file().add_filter("Flix Desk", &["json"]).set_file_name("My words.json").blocking_save_file();
     let Some(path) = file.and_then(|f| f.into_path().ok()) else { return Ok(false) };
     let name = path.file_stem().unwrap_or_default().to_string_lossy();
     let look = look::save(&app.state::<App>().settings(), &name)?;
@@ -660,7 +667,7 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             load, status, save, set_autostart, restart_explorer, retry, refresh_batteries, export, import, look_save, look_open, stop, uninstall,
             check_update, install_update, project_page,
-            get_icue, icue_page, desk_load, desk_keep, desk_region, desk_arrange, desk_move, desk_notify, recite, copy_text, open_verse, open_settings,
+            get_icue, icue_page, desk_load, desk_keep, desk_region, desk_through, desk_arrange, desk_move, desk_notify, recite, copy_text, open_verse, open_settings,
             dock_picture, dock_choose, dock_item, dock_icon, dock_reset,
             control_load, control_lay, control_set, control_open, pc_do,
             notch_load, notch_shape, notch_set, notch_drag, notch_open, choose_sound, notch_typing, notch_file, notes_list, notes_remove

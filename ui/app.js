@@ -15,7 +15,7 @@ const T = {
     'st.symbolsError': 'ما قدر ينزّل ملف من مايكروسوفت. تأكد من الإنترنت', 'st.paused': 'وقّفته لأن ويندوز سكّر أكثر من مرة وهو شغال',
     'reset': 'رجّع الشكل الأصلي', 'reset.done': 'رجع مثل ما كان', retry: 'جرّب مرة ثانية',
     'taskbar.lead': 'الحجم والشفافية والألوان. التغيير بيبين على الشريط فورًا.',
-    accent: 'لون البرنامج', 'accent.note': 'لون الأزرار والإضاءة بهالنافذة', 'c.orange': 'برتقالي', 'c.blue': 'أزرق', 'c.yellow': 'أصفر', 'c.green': 'أخضر', 'c.purple': 'بنفسجي',
+    accent: 'لون البرنامج', 'accent.note': 'لون الأزرار والإضاءة بهالنافذة وبنوتشي', 'c.orange': 'برتقالي', 'c.blue': 'أزرق', 'c.yellow': 'أصفر', 'c.green': 'أخضر', 'c.purple': 'بنفسجي', 'c.red': 'أحمر', 'c.own': 'لون من عندك',
     place: 'ترتيب الشريط', middle: 'البرامج بالنص', 'middle.note': 'زر ويندوز والبحث بيضلّوا بالزاوية', tidy: 'الساعة والأيقونات بسطر واحد', 'tidy.note': 'التاريخ جنب الساعة، ونفس المسافة بين كل الأيقونات',
     logo: 'لون زر ابدأ والبحث', logoStart: 'شعار ويندوز', 'logoStart.note': 'زر ابدأ على شريط المهام', logoSearch: 'عدسة البحث', 'logoSearch.note': 'الأيقونة اللي جنب زر ابدأ', 'logo.same': 'مثل ويندوز',
     'size.note': 'ارتفاع الشريط وحجم الأيقونات', height: 'ارتفاع الشريط', icon: 'حجم الأيقونة', button: 'عرض الزر',
@@ -42,7 +42,7 @@ const T = {
     'program.lead': 'اللغة والتشغيل والنسخ الاحتياطي.', lang: 'اللغة', 'lang.note': 'لغة النافذة وقائمة الأيقونة', win: 'حجم النافذة', 'win.note': 'بينحسب لحاله حسب شاشتك، ومن هون بتصغّره أو بتكبّره', 'win.s': 'أصغر', 'win.m': 'حسب الشاشة', 'win.l': 'أكبر',
     autostart: 'يشتغل مع ويندوز', 'autostart.note': 'بدونه بيرجع شكل ويندوز الأصلي بعد كل إعادة تشغيل',
     restart: 'إعادة تشغيل Explorer', 'restart.note': 'بيسكّر نوافذ الملفات المفتوحة وبيرجع الشريط بعد ثواني', 'restart.do': 'أعد التشغيل', 'restart.done': 'عم يعيد التشغيل…',
-    'accent.own': 'لون من عندك', text: 'خط الكلام', 'text.note': 'على سطح المكتب ولوحة التحكم ونوتشي', 'text.own': 'كل واحد بخطه', 'text.weight': 'السماكة', 'w.0': 'مثل ما هي', 'w.300': 'رفيع', 'w.400': 'عادي', 'w.600': 'عريض شوي',
+    text: 'خط الكلام', 'text.note': 'على سطح المكتب ولوحة التحكم ونوتشي', 'text.own': 'كل واحد بخطه', 'text.weight': 'السماكة', 'w.0': 'مثل ما هي', 'w.300': 'رفيع', 'w.400': 'عادي', 'w.600': 'عريض شوي',
     'look.file': 'شكلي', 'look.file.note': 'ملف بتبعته لغيرك: الشكل بس، بدون أيقوناتك ومدينتك وأماكنك', 'look.save': 'احفظ شكلي', 'look.open': 'افتح شكل', 'look.saved': 'انحفظ الشكل', 'look.opened': 'تركّب الشكل الجديد',
     backup: 'نسخة من إعداداتي', 'backup.note': 'ملف واحد فيه كل شي', 'backup.save': 'احفظ نسخة', 'backup.load': 'افتح نسخة', 'backup.saved': 'انحفظت النسخة', 'backup.loaded': 'رجعت إعداداتك من النسخة',
     all: 'رجّع كل شي للشكل الأصلي', 'all.note': 'الإعدادات اللي بييجي فيها البرنامج',
@@ -50,7 +50,7 @@ const T = {
     remove: 'إزالة Flix Desk', 'remove.note': 'بيفتح برنامج الإزالة، وهناك بتقرر', 'remove.do': 'افتحه',
     battery: 'البطاريات', 'battery.lead': 'بطاريات أجهزتك اللاسلكية على شريط المهام. فيك تسحبها بالماوس يمين ويسار.',
     'st.noDevice': 'ما لقى ولا جهاز موصول', 'st.battery.conflict': 'في برنامج بطاريات ثاني شغال. سكّره عشان تبين هون',
-    'd.laptop': 'اللابتوب', 'laptop.none': 'هالكمبيوتر بلا بطارية', 'd.mouse': 'الماوس', 'd.keyboard': 'الكيبورد', 'd.headset': 'السماعة', 'd.controller': 'يد اللعب', 'd.other': 'أجهزة تانية', charging: 'عم يشحن', away: 'مو موصول',
+    'd.laptop': 'اللابتوب', 'laptop.none': 'هالكمبيوتر بلا بطارية', hideWindows: 'إخفاء بطارية ويندوز', 'hideWindows.note': 'لما تكون بطارية اللابتوب شغّالة هون، ما بتتكرر جنب الساعة', 'd.mouse': 'الماوس', 'd.keyboard': 'الكيبورد', 'd.headset': 'السماعة', 'd.controller': 'يد اللعب', 'd.other': 'أجهزة تانية', charging: 'عم يشحن', away: 'مو موصول',
     'icue.on': 'موصول. بطاريات أجهزة Corsair جاية من iCUE', 'icue.refused': 'iCUE ما سمح لنا نقرأ. افتح إعدادات iCUE وشغّل خيار SDK', 'icue.missing': 'حتى نقرأ بطاريات Corsair من iCUE، لازم ملف صغير من صفحة Corsair الرسمية (340 كيلوبايت). تنزيله يعني إنك موافق على رخصة Corsair',
     'icue.get': 'نزّله', 'icue.page': 'صفحته ورخصته', 'icue.wait': 'عم ينزل…', 'icue.done': 'نزل الملف. ثواني وبتبين أجهزة Corsair',
     'g.look': 'الشكل', 'g.place': 'المكان', 'g.alerts': 'التنبيه والتحديث',
@@ -72,7 +72,7 @@ const T = {
     'st.symbolsError': "Couldn't download a file from Microsoft. Check your internet", 'st.paused': 'Turned off because Windows kept closing while it was on',
     'reset': 'Back to the original look', 'reset.done': 'Back to how it was', retry: 'Try again',
     'taskbar.lead': 'Size, transparency and colors. Changes show on the taskbar right away.',
-    accent: 'Color of the program', 'accent.note': 'The color of the buttons and the light in this window', 'c.orange': 'Orange', 'c.blue': 'Blue', 'c.yellow': 'Yellow', 'c.green': 'Green', 'c.purple': 'Purple',
+    accent: 'Color of the program', 'accent.note': 'The color of the buttons and the light, in this window and in Notchi', 'c.orange': 'Orange', 'c.blue': 'Blue', 'c.yellow': 'Yellow', 'c.green': 'Green', 'c.purple': 'Purple', 'c.red': 'Red', 'c.own': 'A color of your own',
     place: 'Arrangement', middle: 'Programs in the middle', 'middle.note': 'The Start button and Search stay in the corner', tidy: 'Clock and icons in one line', 'tidy.note': 'The date next to the time, and the same space between all icons',
     logo: 'Color of the Start button and Search', logoStart: 'Windows logo', 'logoStart.note': 'The Start button on the taskbar', logoSearch: 'Magnifying glass', 'logoSearch.note': 'The search button next to Start', 'logo.same': 'As Windows has it',
     'size.note': 'The height of the bar and the size of its icons', height: 'Bar height', icon: 'Icon size', button: 'Button width',
@@ -99,7 +99,7 @@ const T = {
     'program.lead': 'Language, startup and backup.', lang: 'Language', 'lang.note': 'For this window and the tray menu', win: 'Window size', 'win.note': 'It follows your screen; make it smaller or larger here', 'win.s': 'Smaller', 'win.m': 'By screen', 'win.l': 'Larger',
     autostart: 'Start with Windows', 'autostart.note': "Without it, Windows' own look comes back after every restart",
     restart: 'Restart Explorer', 'restart.note': 'Closes open file windows. The taskbar comes back in a few seconds', 'restart.do': 'Restart', 'restart.done': 'Restarting…',
-    'accent.own': 'A color of your own', text: 'Font of the text', 'text.note': 'On the desktop, in the control center and in Notchi', 'text.own': 'As each has it', 'text.weight': 'Weight', 'w.0': 'As it is', 'w.300': 'Light', 'w.400': 'Regular', 'w.600': 'Semibold',
+    text: 'Font of the text', 'text.note': 'On the desktop, in the control center and in Notchi', 'text.own': 'As each has it', 'text.weight': 'Weight', 'w.0': 'As it is', 'w.300': 'Light', 'w.400': 'Regular', 'w.600': 'Semibold',
     'look.file': 'My look', 'look.file.note': 'A file to give to others: only the look, without your icons, your city or your places', 'look.save': 'Save my look', 'look.open': 'Open a look', 'look.saved': 'Look saved', 'look.opened': 'The new look is on',
     backup: 'A copy of my settings', 'backup.note': 'One file with everything in it', 'backup.save': 'Save a copy', 'backup.load': 'Open a copy', 'backup.saved': 'Copy saved', 'backup.loaded': 'Your settings are back',
     all: 'Everything back to the original look', 'all.note': 'The settings Flix Desk comes with',
@@ -107,7 +107,7 @@ const T = {
     remove: 'Remove Flix Desk', 'remove.note': 'Opens the uninstaller, where you decide', 'remove.do': 'Open it',
     battery: 'Batteries', 'battery.lead': 'The batteries of your wireless devices on the taskbar. Drag them left or right with the mouse.',
     'st.noDevice': 'No connected device found', 'st.battery.conflict': 'Another battery program is running. Close it to see them here',
-    'd.laptop': 'Laptop', 'laptop.none': 'This computer has no battery', 'd.mouse': 'Mouse', 'd.keyboard': 'Keyboard', 'd.headset': 'Headset', 'd.controller': 'Controller', 'd.other': 'Other devices', charging: 'Charging', away: 'Not connected',
+    'd.laptop': 'Laptop', 'laptop.none': 'This computer has no battery', hideWindows: "Hide Windows' battery", 'hideWindows.note': "While the laptop's battery is on here, it isn't shown a second time next to the clock", 'd.mouse': 'Mouse', 'd.keyboard': 'Keyboard', 'd.headset': 'Headset', 'd.controller': 'Controller', 'd.other': 'Other devices', charging: 'Charging', away: 'Not connected',
     'icue.on': 'Connected. The batteries of Corsair devices come from iCUE', 'icue.refused': "iCUE doesn't let us read. Open iCUE's settings and turn on the SDK", 'icue.missing': "To read Corsair batteries from iCUE, a small file from Corsair's official page is needed (340 KB). Downloading it means you accept Corsair's licence",
     'icue.get': 'Download', 'icue.page': 'Page and licence', 'icue.wait': 'Downloading…', 'icue.done': 'Downloaded. Your Corsair devices show up in a few seconds',
     'g.look': 'Look', 'g.place': 'Place', 'g.alerts': 'Alerts and updates',
@@ -159,7 +159,7 @@ const THEMES = {
 };
 const LAYOUTS = ['', 'default', 'forceNewLayout', 'newLayoutSideBySide', 'disableNewLayoutKeepPhoneLink', 'legacyClassicLayout'];
 const PAGES = ['home', 'taskbar', 'start', 'notify', 'settingsApp', 'explorer', 'battery', 'desk', 'dock', 'control', 'notch', 'program', 'about'];
-const ACCENTS = ['orange', 'blue', 'yellow', 'green', 'purple'];
+const ACCENTS = ['orange', 'blue', 'yellow', 'green', 'purple', 'red'];
 const DEVICES = ['mouse', 'keyboard', 'headset', 'controller', 'laptop', 'other'];
 const FONTS = ['Segoe UI Semibold', 'Segoe UI', 'Tahoma', 'Segoe UI Variable Display', 'Arial', 'Bahnschrift', 'Consolas'];
 /// The parts that switch on and off, the page of each, and whose state it shows.
@@ -355,6 +355,7 @@ const build = {
       head('battery', () => S.battery = copy(D.battery)),
       master('battery', 'battery', 'battery', t('battery')),
       h('div', { className: 'cells' }, ...DEVICES.map(cell)),
+      rows('battery', row(t('hideWindows'), t('hideWindows.note'), toggle(() => b.hideWindows, v => b.hideWindows = v, t('hideWindows')))),
       rows('battery', icue),
       group('g.look'),
       rows('battery', row(t('look'), t('look.note'), seg(['pill', 'inside', 'line'].map(k => [k, t('lk.' + k)]), () => b.look, v => b.look = v)), ...['icons', 'percent', 'bar', 'glow'].map(flip), num('scale', 70, 170, t('scale.note')), num('spacing', 4, 40),
@@ -381,7 +382,7 @@ const build = {
       rows('',
         ...updateRows(),
         act('lang', seg([['ar', 'عربي'], ['en', 'English']], () => S.lang, v => { S.lang = v; render(); })),
-        act('accent', h('div', { className: 'tones' }, ...tones(), color(() => Look.isHex(S.accent) ? S.accent : '#ffffff', v => S.accent = v, t('accent.own')))),
+        act('accent', h('div', { className: 'tones' }, ...tones())),
         act('text', select([['', t('text.own')], ...[...new Set([S.text.font, ...FONTS])].filter(Boolean).map(f => [f, f])], () => S.text.font, v => S.text.font = v, t('font')),
           select([...new Set([0, 300, 400, 600, S.text.weight])].map(w => [String(w), [0, 300, 400, 600].includes(w) ? t('w.' + w) : String(w)]), () => String(S.text.weight), v => S.text.weight = +v, t('text.weight'))),
         act('win', seg([['85', t('win.s')], ['100', t('win.m')], ['120', t('win.l')]], () => S.windowSize, v => { S.windowSize = +v; })),
@@ -445,8 +446,14 @@ function advanced(s) {
     h('summary', {}, label(t('adv'), t('adv.note'))), body);
 }
 
-/// The five colors of this window: on the first page's taskbar, and on the program's page.
-const tones = () => ACCENTS.map(c => h('button', { 'data-c': c, title: t('c.' + c), ariaLabel: t('accent') + ': ' + t('c.' + c), onclick: () => { S.accent = c; changed(true); } }));
+/// The colors of the program: on the first page's taskbar, and on the program's page.
+const tone = (c, onclick) => h('button', { 'data-c': c, title: t('c.' + c), ariaLabel: t('accent') + ': ' + t('c.' + c), onclick });
+function tones() {
+  // It opens with the color that is on now.
+  const pick = h('input', { type: 'color', tabIndex: -1, ariaLabel: t('c.own'), oninput: () => { S.accent = pick.value; changed(); } });
+  const own = tone('own', () => { pick.value = '#' + getComputedStyle(document.documentElement).getPropertyValue('--a').trim().split(/\s+/).map(n => hex2(+n)).join(''); if (S.accent[0] === '#') pick.value = S.accent; pick.showPicker(); });
+  return [...ACCENTS.map(c => tone(c, () => { S.accent = c; changed(true); })), h('span', { className: 'own-tone' }, own, pick)];
+}
 
 function home() {
   $('#tones').replaceChildren(...tones());
@@ -463,8 +470,9 @@ function home() {
 
 /// What follows the settings without the page being built again.
 function live() {
-  Look.accent(document.documentElement, S.accent); Look.text(document.documentElement, { font: S.text.font });
-  document.querySelectorAll('[data-c]').forEach(b => { b.classList.toggle('on', b.dataset.c === S.accent); b.ariaPressed = b.dataset.c === S.accent; });
+  accentOn(document.documentElement, S.accent); wordsOn(document.documentElement, { font: S.text.font });
+  const mine = S.accent[0] === '#' ? 'own' : S.accent;
+  document.querySelectorAll('[data-c]').forEach(b => { b.classList.toggle('on', b.dataset.c === mine); b.ariaPressed = b.dataset.c === mine; });
   const b = S.taskbar.on ? S.taskbar : { height: 48, icon: 24, button: 44 };
   const g = S.glass.on ? S.glass : { mode: 'normal', line: true };
   const desk = $('.desk'), bar = $('.desk-bar');

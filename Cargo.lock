@@ -765,7 +765,7 @@ dependencies = [
 
 [[package]]
 name = "flix-desk"
-version = "2.0.0"
+version = "2.1.1"
 dependencies = [
  "pdb",
  "rquickjs",

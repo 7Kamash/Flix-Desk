@@ -533,6 +533,7 @@
     "alerts": true,
     "alertLevel": 20,
     "showLaptop": true,
+    "hideWindows": true,
     "showMouse": true,
     "showKeyboard": true,
     "showHeadset": true,
@@ -751,7 +752,18 @@
       "color": "#000000",
       "fill": 100,
       "thick": 34,
+      "eyes": "pill",
+      "eyesColor": "",
+      "gloss": true,
       "quick": false
+    },
+    "border": {
+      "on": true,
+      "notice": true,
+      "music": "play",
+      "shape": "spin",
+      "color": "",
+      "speed": 2
     },
     "place": {
       "x": 0.5,

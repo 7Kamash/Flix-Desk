@@ -314,7 +314,7 @@ function key(name) {
 document.addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('resize', () => { if (!C) return; look(); told = ''; where(); });
 listen('pc', e => { Object.assign(PC, e.payload); if (open) redraw(); });
-listen('control', e => { C = e.payload.control; lang = e.payload.lang; Look.text(document.documentElement, e.payload.text); look(); redraw(); });
+listen('control', e => { C = e.payload.control; lang = e.payload.lang; wordsOn(document.documentElement, e.payload.text); look(); redraw(); });
 listen('control-key', e => key(e.payload));
 listen('control-open', e => {
   open = e.payload.open;
@@ -322,4 +322,4 @@ listen('control-open', e => {
   document.body.classList.toggle('open', open);
   if (!open) panel.querySelector('.focus')?.classList.remove('focus');
 });
-invoke('control_load').then(s => { C = s.control; lang = s.lang; PC = s.pc; open = s.open; Look.text(document.documentElement, s.text); look(); document.body.classList.toggle('open', open); draw(); });
+invoke('control_load').then(s => { C = s.control; lang = s.lang; PC = s.pc; open = s.open; wordsOn(document.documentElement, s.text); look(); document.body.classList.toggle('open', open); draw(); });

@@ -3,7 +3,7 @@
 const CONTROL_TEXT = {
   ar: {
     control: 'لوحة التحكم', 'control.lead': 'أزرار بشكل زجاجي بدل الإعدادات السريعة تبع ويندوز. بتفتح من نفس المكان جنب الساعة، أو بـ Win + A.',
-    'control.show': 'شوفها', 'q.look': 'الشكل', 'q.color': 'لون الأزرار', 'q.color.note': 'ألوان جاهزة، أو لون من عندك', 'q.fill': 'تغطية اللون', 'q.fill.note': 'قديش بيغطي اللون اللي وراه. 100 يعني ما بيبين شي',
+    'control.show': 'شوفها', 'q.look': 'الشكل', 'q.mine': 'لون البرنامج', 'q.color': 'لون الأزرار', 'q.color.note': 'ألوان جاهزة، أو لون من عندك', 'q.fill': 'تغطية اللون', 'q.fill.note': 'قديش بيغطي اللون اللي وراه. 100 يعني ما بيبين شي',
     'q.blur': 'قوة الـ blur', 'q.blur.note': 'تضبيب اللي ورا الأزرار. صفر يعني بدون', 'q.scale': 'الحجم', 'q.scale.note': 'بالمية من الحجم العادي',
     'q.panel': 'خلفية ورا الأزرار', 'q.panel.note': 'صندوق مضبب مع إطار ورا الكل، متل صندوق الآية', 'q.cover': 'لون الخلفية', 'q.cover.note': 'قوة اللون فوق الـ blur. صفر يعني بلور بس',
     'q.tiles': 'شو بيبين فيها', 'q.tiles.foot': 'كليك يمين على أي زر بيفتح إعداداته بويندوز. اللي مو موجود بجهازك ما بيبين.',
@@ -11,7 +11,7 @@ const CONTROL_TEXT = {
   },
   en: {
     control: 'Control center', 'control.lead': "Glass tiles in the place of Windows' quick settings. They open from the same place by the clock, or with Win + A.",
-    'control.show': 'Show it', 'q.look': 'Look', 'q.color': 'Color of the tiles', 'q.color.note': 'Ready-made colors, or one of your own', 'q.fill': 'Color strength', 'q.fill.note': 'How much the color covers what is behind it. At 100 nothing shows through',
+    'control.show': 'Show it', 'q.look': 'Look', 'q.mine': 'The color of the program', 'q.color': 'Color of the tiles', 'q.color.note': 'Ready-made colors, or one of your own', 'q.fill': 'Color strength', 'q.fill.note': 'How much the color covers what is behind it. At 100 nothing shows through',
     'q.blur': 'Blur strength', 'q.blur.note': 'Blurs what is behind the tiles. Zero means none', 'q.scale': 'Size', 'q.scale.note': 'Percent of the normal size',
     'q.panel': 'Box behind the tiles', 'q.panel.note': 'One blurred box with a rim behind all of them, like that of the verse', 'q.cover': 'Color of the box', 'q.cover.note': 'How strong its color is over the blur. Zero means only blur',
     'q.tiles': 'What is on it', 'q.tiles.foot': "Right-click a tile to open its page in Windows' settings. What your computer doesn't have isn't shown.",
@@ -25,9 +25,11 @@ const CONTROL_SHADES = ['#223044', '#0c0d11', '#2b2140', '#12382f', '#4a1f2b', '
 const CONTROL_TILES = ['wifi', 'media', 'bluetooth', 'hotspot', 'quiet', 'lock', 'airplane', 'light', 'sound', 'capture', 'power', 'settings'];
 
 /// Ready-made colors and one of the person's own.
-function shades(list, get, set, name) {
-  const own = color(get, v => { set(v); mark(); }, name);
-  const dots = list.map(c => h('button', { className: 'dot', style: `--c:${c}`, ariaLabel: `${name}: ${c}`, onclick: () => { set(c); own.value = c; mark(); changed(true); } }));
+/// `words` are those that aren't a color: how their dot looks and its name.
+function shades(list, get, set, name, words = { '': ['mine', t('q.mine')] }) {
+  const shown = c => /^#/.test(c) ? c : '#' + getComputedStyle(document.documentElement).getPropertyValue('--a').trim().split(/\s+/).map(n => (+n).toString(16).padStart(2, '0')).join('');
+  const own = color(() => shown(get()), v => { set(v); mark(); }, name);
+  const dots = list.map(c => h('button', { className: 'dot ' + (words[c]?.[0] ?? ''), style: words[c] ? '' : `--c:${c}`, title: words[c]?.[1] ?? '', ariaLabel: `${name}: ${words[c]?.[1] ?? c}`, onclick: () => { set(c); own.value = shown(c); mark(); changed(true); } }));
   const mark = () => dots.forEach((d, i) => d.classList.toggle('on', list[i] === get()));
   mark();
   return h('div', { className: 'dots' }, ...dots, own);

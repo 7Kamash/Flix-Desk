@@ -26,7 +26,7 @@ Everything can be left out, and what is missing stays as it is. This is a whole 
 
 | Key | What it is |
 |---|---|
-| `accent` | Color of the program's window and of Notchi: `orange`, `blue`, `yellow`, `green`, `purple` or `#RRGGBB` |
+| `accent` | Color of the program's window and of Notchi: `orange`, `blue`, `yellow`, `green`, `purple`, `red` or `#RRGGBB` |
 | `text` | Font and weight on the desktop, in the control center and in Notchi |
 | `taskbar`, `glass`, `logo` | Sizes, background, and the Start and Search icons |
 | `start`, `notify`, `settingsApp` | A ready-made theme, and rules for single elements |
