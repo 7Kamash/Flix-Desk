@@ -8,7 +8,7 @@ const DESK_TEXT = {
     'k.color': 'لون الكلام', 'k.accent': 'اللون الثاني', 'k.accent.note': 'اسم السورة ورقم الآية وتفاصيل الساعة',
     'i.clock': 'الساعة', 'i.date': 'التاريخ', 'i.prayers': 'مواقيت الصلاة', 'i.reminders': 'الأذكار والمناسبات', 'i.verse': 'الآية',
     'k.size': 'الحجم والشفافية والـ blur', 'k.style': 'الشكل', 'k.scale': 'الحجم', 'k.scale.note': 'بالمية من الحجم العادي', 'k.opacity': 'شفافية الكلام', 'k.opacity.note': 'صفر واضح تمامًا', 'k.box': 'شفافية الصندوق', 'k.box.note': '100 يعني بدون لون ورا الكلام', 'k.blur': 'قوة الـ blur', 'k.blur.note': 'تضبيب الخلفية ورا الصندوق. صفر يعني بدون',
-    'c.minimal': 'بسيط', 'c.glow': 'مع تحية', 'c.ring': 'حلقة اليوم', 'c.card': 'بطاقة', 'c.line': 'سطر صغير', 'c.analog': 'عقارب', 'c.flip': 'لوحتين', 'c.stack': 'فوق بعض', 'c.words': 'بالكلمات', 'c.neon': 'نيون', 'c.dots': 'نقاط', 'c.arabic': 'أرقام عربية',
+    'c.minimal': 'بسيط', 'c.glow': 'مع تحية', 'c.ring': 'حلقة اليوم', 'c.card': 'بطاقة', 'c.line': 'سطر صغير', 'c.analog': 'عقارب', 'c.flip': 'لوحتين', 'c.stack': 'فوق بعض', 'c.glass': 'زجاج مع الخلفية', 'c.neon': 'نيون', 'c.dots': 'نقاط', 'c.arabic': 'أرقام عربية',
     'c.plain': 'سطر', 'c.pill': 'كبسولة', 'c.stack2': 'سطرين', 'c.hero': 'هجري كبير', 'c.tile': 'تقويم',
     'k.hours': 'نظام الساعة', 'h.12': '12 ساعة', 'h.24': '24 ساعة', 'k.kind': 'التقويم', 'kind.both': 'الاثنين', 'kind.hijri': 'هجري', 'kind.greg': 'ميلادي',
     'k.view': 'العرض', 'v.all': 'كل الصلوات', 'v.tall': 'قائمة', 'v.next': 'الصلاة الجاية', 'k.city': 'المدينة', 'k.city.guess': 'تخمين من توقيت جهازك. اكتب مدينتك واخترها', 'k.city.note': 'اكتب اسمها واخترها من القائمة', 'k.city.type': 'اكتب اسم المدينة', 'k.city.wait': 'عم يدوّر…', 'k.city.none': 'ما لقى مدينة بهالاسم', 'k.city.offline': 'ما في إنترنت، هاي المدن المحفوظة بس',
@@ -25,7 +25,7 @@ const DESK_TEXT = {
     'k.color': 'Text color', 'k.accent': 'Second color', 'k.accent.note': 'The surah name, the verse number and details of the clock',
     'i.clock': 'Clock', 'i.date': 'Date', 'i.prayers': 'Prayer times', 'i.reminders': 'Adhkar, days', 'i.verse': 'Verse',
     'k.size': 'Size, transparency and blur', 'k.style': 'Look', 'k.scale': 'Size', 'k.scale.note': 'Percent of the normal size', 'k.opacity': 'Text transparency', 'k.opacity.note': 'Zero is fully solid', 'k.box': 'Box transparency', 'k.box.note': '100 means no color behind the text', 'k.blur': 'Blur strength', 'k.blur.note': 'Blurs the wallpaper behind the box. Zero means none',
-    'c.minimal': 'Minimal', 'c.glow': 'With a greeting', 'c.ring': 'Ring of the day', 'c.card': 'Card', 'c.line': 'Small line', 'c.analog': 'Hands', 'c.flip': 'Two panels', 'c.stack': 'Stacked', 'c.words': 'In words', 'c.neon': 'Neon', 'c.dots': 'Dots', 'c.arabic': 'Arabic digits',
+    'c.minimal': 'Minimal', 'c.glow': 'With a greeting', 'c.ring': 'Ring of the day', 'c.card': 'Card', 'c.line': 'Small line', 'c.analog': 'Hands', 'c.flip': 'Two panels', 'c.stack': 'Stacked', 'c.glass': 'Glass in the wallpaper', 'c.neon': 'Neon', 'c.dots': 'Dots', 'c.arabic': 'Arabic digits',
     'c.plain': 'Line', 'c.pill': 'Pill', 'c.stack2': 'Two lines', 'c.hero': 'Large Hijri', 'c.tile': 'Calendar',
     'k.hours': 'Hours', 'h.12': '12-hour', 'h.24': '24-hour', 'k.kind': 'Calendar', 'kind.both': 'Both', 'kind.hijri': 'Hijri', 'kind.greg': 'Gregorian',
     'k.view': 'Show', 'v.all': 'All prayers', 'v.tall': 'List', 'v.next': 'Next prayer', 'k.city': 'City', 'k.city.guess': "A guess from your computer's time zone. Type your city and choose it", 'k.city.note': 'Type its name and choose it from the list', 'k.city.type': 'Type a city', 'k.city.wait': 'Searching…', 'k.city.none': 'No city with this name', 'k.city.offline': 'No internet: only the built-in cities',
@@ -46,7 +46,7 @@ const DESK_ICON = {
 };
 const DESK_ITEMS = ['clock', 'date', 'prayers', 'reminders', 'verse'];
 /// How small each look is drawn in the gallery.
-const FIT = { minimal: .47, glow: .36, ring: .43, card: .62, line: .95, analog: .43, flip: .42, stack: .42, words: .5, neon: .4, dots: .5, arabic: .5, plain: .56, pill: .5, hero: .4, tile: .62 };
+const FIT = { minimal: .47, glow: .36, ring: .43, card: .62, line: .95, analog: .43, flip: .42, stack: .42, glass: 1, neon: .4, dots: .5, arabic: .5, plain: .56, pill: .5, hero: .4, tile: .62 };
 const PRAYER = MonQuranPrayer;
 let deskItem = 'clock', kept = {};
 

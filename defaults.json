@@ -593,7 +593,7 @@
       "box": 40,
       "blur": 28
     },
-    "clockStyle": "minimal",
+    "clockStyle": "glass",
     "hour24": false,
     "dateStyle": "plain",
     "dateKind": "both",

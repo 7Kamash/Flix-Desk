@@ -55,7 +55,7 @@ fn change(app: &AppHandle, new: Settings) -> Result<(), String> {
         fit(&window, size);
     }
     state.battery.apply(new.clone());
-    state.desk.apply(new.desk.clone(), new.lang.clone());
+    state.desk.apply(&new);
     state.dock.apply(&new);
     state.updates.automatic(new.updates);
     state.engine.apply(new);
@@ -491,7 +491,8 @@ fn main() {
                 let label = request.uri().path().trim_start_matches('/').to_owned();
                 let file = app.try_state::<App>().and_then(|a| a.desk.wall_file(&label));
                 let status = if file.is_some() { 200 } else { 404 };
-                responder.respond(tauri::http::Response::builder().status(status).body(file.unwrap_or_default()).unwrap());
+                // The page of the desktop reads its colors for the glass clock.
+                responder.respond(tauri::http::Response::builder().status(status).header("access-control-allow-origin", "*").body(file.unwrap_or_default()).unwrap());
             });
         })
         // The recorded adhkar, piece by piece as the player asks.
@@ -522,7 +523,7 @@ fn main() {
                     let _ = change(&app, s);
                 });
             });
-            let desk = Desk::start(&handle, &setup::dir(), settings.desk.clone(), settings.lang.clone());
+            let desk = Desk::start(&handle, &setup::dir(), &settings);
             let on = handle.clone();
             let dock = Dock::start(&settings, move |event| {
                 let mut s = on.state::<App>().settings();

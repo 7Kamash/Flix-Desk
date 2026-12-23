@@ -253,6 +253,16 @@ pub struct DockItem {
     pub icon: String,
 }
 
+impl Dock {
+    /// What it takes of the bottom of a screen, in pixels at 100 %.
+    pub fn height(&self) -> u32 {
+        if !self.on || self.edge != "bottom" || self.hide == "always" {
+            return 0;
+        }
+        self.offset.max(0) as u32 + self.size + (self.size + self.gap) * 45 / 100 + self.pad * 2
+    }
+}
+
 #[derive(Serialize, Deserialize, Clone)]
 pub struct Color {
     pub r: u8,
@@ -330,6 +340,10 @@ impl Settings {
         let d = &mut s.desk;
         for i in [&mut d.clock, &mut d.date, &mut d.prayers, &mut d.reminders, &mut d.verse] {
             (i.scale, i.opacity, i.fill, i.blur) = (i.scale.clamp(30, 400), i.opacity.min(100), i.fill.min(100), i.blur.min(100));
+        }
+        // The clock in words made room for the glass one.
+        if d.clock_style == "words" {
+            d.clock_style = "glass".into();
         }
         d.verse_every = d.verse_every.clamp(1, 1440);
         let k = &mut s.dock;
@@ -458,8 +472,9 @@ mod tests {
 
     #[test]
     fn partial_file_keeps_the_rest() {
-        let s = Settings::from_value(serde_json::json!({"taskbar": {"height": 9000}, "explorer": {"dark": {"a": 5}}})).unwrap();
+        let s = Settings::from_value(serde_json::json!({"taskbar": {"height": 9000}, "explorer": {"dark": {"a": 5}}, "desk": {"clockStyle": "words"}})).unwrap();
         assert_eq!((s.taskbar.height, s.taskbar.icon, s.explorer.dark.a, s.explorer.light.a), (120, 18, 5, 200));
+        assert_eq!(s.desk.clock_style, "glass");
     }
 
     #[test]

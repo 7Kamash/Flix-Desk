@@ -11,6 +11,7 @@
   const many = (n, f) => Array.from({ length: n }, (_, k) => f(k)).join('');
 
   const CLOCKS = {
+    glass: `<div class="ck-glass fade" data-k="glass"></div>`,
     minimal: `<div class="ck-minimal fade">${HM}</div>`,
     glow: `<div class="ck-glow fade"><div class="greet" data-k="greet"></div><div class="big" dir="ltr">${HM}${PERIOD}</div></div>`,
     ring: `<div class="ck-ring"><div class="disc glass"></div><svg class="fade" viewBox="0 0 236 236">${many(24, k => spoke(118, k, 24, k % 6 ? 108 : 106, 112, 'tick'))}
@@ -22,7 +23,6 @@
       <line class="hand h" data-k="hour" x1="120" y1="130" x2="120" y2="66"/><line class="hand m" data-k="minute" x1="120" y1="134" x2="120" y2="38"/><circle class="pin" cx="120" cy="120" r="5.500"/></svg></div>`,
     flip: `<div class="ck-flip" dir="ltr"><div class="leaf glass"><b class="fade" data-k="hh"></b></div><div class="leaf glass"><b class="fade" data-k="mm"></b></div></div>`,
     stack: `<div class="ck-stack fade" dir="ltr"><b data-k="h2"></b><b class="mm" data-k="mm"></b></div>`,
-    words: `<div class="ck-words fade"><b data-k="wordHour"></b><span data-k="wordMinute"></span></div>`,
     neon: `<div class="ck-neon fade">${HM}</div>`,
     dots: `<div class="ck-dots fade" dir="ltr" data-k="dots"></div>`,
     arabic: `<div class="ck-arabic fade" dir="ltr"><b data-k="hhAr"></b><i class="colon">:</i><b data-k="mmAr"></b></div>`,
@@ -34,17 +34,6 @@
     hero: `<div class="dt-hero fade"><span class="hijri" data-k="hijri"></span><div class="divider"><i></i>${STAR}<i></i></div><span class="greg" data-k="greg"></span></div>`,
     tile: '<div class="dt-tile glass"><div class="fade"><span class="wd" data-k="weekday"></span><b class="greg" data-k="day"></b><span class="greg" data-k="month"></span><b class="hijri" data-k="hday"></b><span class="hijri" data-k="hmonth"></span></div></div>',
   };
-
-  // ---- the time in words
-  const HOURS = ['الثانية عشرة', 'الواحدة', 'الثانية', 'الثالثة', 'الرابعة', 'الخامسة', 'السادسة', 'السابعة', 'الثامنة', 'التاسعة', 'العاشرة', 'الحادية عشرة'];
-  const ONES = ['', 'إحدى', 'اثنتان', 'ثلاث', 'أربع', 'خمس', 'ست', 'سبع', 'ثمانٍ', 'تسع'];
-  const TEENS = ['عشر', 'إحدى عشرة', 'اثنتا عشرة', 'ثلاث عشرة', 'أربع عشرة', 'خمس عشرة', 'ست عشرة', 'سبع عشرة', 'ثماني عشرة', 'تسع عشرة'];
-  const TENS = ['', '', 'عشرون', 'ثلاثون', 'أربعون', 'خمسون'];
-  const SPECIAL = { 0: 'تمامًا', 1: 'ودقيقة واحدة', 2: 'ودقيقتان', 8: 'وثماني دقائق', 15: 'والربع', 20: 'والثلث', 30: 'والنصف' };
-  const minuteWords = m => SPECIAL[m] ?? (m <= 10 ? `و${m === 10 ? 'عشر' : ONES[m]} دقائق` : m < 20 ? `و${TEENS[m - 10]} دقيقة` : `و${ONES[m % 10] ? ONES[m % 10] + ' و' : ''}${TENS[Math.floor(m / 10)]} دقيقة`);
-  const EN = 'twelve one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(' ');
-  const EN_TENS = ['', '', 'twenty', 'thirty', 'forty', 'fifty'];
-  const minuteEnglish = m => !m ? "o'clock" : m < 10 ? 'oh ' + EN[m] : m === 12 ? 'twelve' : m < 20 ? EN[m] : EN_TENS[Math.floor(m / 10)] + (m % 10 ? '-' + EN[m % 10] : '');
 
   // ---- the time in dots, five wide and seven high; one number is one line
   const DOTS = ['EHJLPHE', '4C4444E', 'EH1248V', 'V2421HE', '26AIV22', 'VGU11HE', '68GUHHE', 'V124888', 'EHHEHHE', 'EHHF12C'];
@@ -59,7 +48,8 @@
     put('hh', hh); put('h2', two(+hh)); put('mm', two(m)); put('hhAr', arabic(hh)); put('mmAr', arabic(two(m)));
     put('period', o.hour24 ? '' : o.t(h < 12 ? 'am' : 'pm'));
     put('greet', o.t(h >= 4 && h < 12 ? 'morning' : h >= 12 && h < 17 && o.en ? 'afternoon' : 'evening'));
-    put('wordHour', o.en ? EN[h % 12] : 'الساعة ' + HOURS[h % 12]); put('wordMinute', o.en ? minuteEnglish(m) : minuteWords(m));
+    // On the desktop the glass is cut from the wallpaper (glassClock() in desk.js).
+    each('glass', el => o.wall ? el.dataset.time = hh + ':' + two(m) : DeskGlass.sample(el, hh + ':' + two(m), o.ink ?? [255, 255, 255]));
     each('dots', el => el.dataset.of !== hh + m && (el.innerHTML = dots(hh + ':' + two(m)), el.dataset.of = hh + m));
     const turn = (k, deg, c) => each(k, el => el.setAttribute('transform', `rotate(${deg} ${c} ${c})`));
     turn('hour', (h % 12) * 30 + m / 2, 120); turn('minute', m * 6, 120);

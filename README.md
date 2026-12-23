@@ -43,6 +43,8 @@ Acrylic, Mica or a clear blur behind folder windows, with a color for the dark a
 
 A clock in 12 looks, the Hijri and Gregorian date, prayer times for your city, the adhkar and a verse from the Quran, right on your wallpaper and under your windows. Every piece has its own size, transparency and blur, sits where you drag it, and shows on the screens you choose.
 
+The first look is glass: tall numbers that reach down to the hills and trees of your own wallpaper and stand behind them. GlassBar finds the skyline by itself, and does it again when you change the picture.
+
 <p align="center"><img src="docs/readme/en/desktop.webp" alt="Clock, date, prayer times, adhkar and a verse on the desktop" width="860"></p>
 
 Move the mouse near the morning or evening adhkar and they open up: play, pause and volume, recited by Mishary Alafasy.

@@ -49,7 +49,7 @@ const MOON = '<svg viewBox="0 0 24 24"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 
 const STAR = '<svg class="star" viewBox="0 0 24 24"><path d="M12 3l2.200 3.600 4.100-1-1 4.100L21 12l-3.700 2.300 1 4.100-4.100-1L12 21l-2.200-3.600-4.100 1 1-4.100L3 12l3.700-2.300-1-4.100 4.100 1z"/></svg>';
 const MOSQUE = '<svg viewBox="0 0 24 24"><path d="M12 3c2.500 2 4 3.800 4 5.600A4 4 0 0 1 12 12.500 4 4 0 0 1 8 8.600C8 6.800 9.500 5 12 3z"/><path d="M5 21v-6.500a7 7 0 0 1 14 0V21M3 21h18M10 21v-3a2 2 0 0 1 4 0v3"/></svg>';
 
-let C, LANG, K, SCREEN, LEAD, WALL, wallSize = null, reciting = false, elsewhere = false, arranging = false;
+let C, LANG, K, DOCK, SCREEN, LEAD, WALL, wallSize = null, reciting = false, elsewhere = false, arranging = false;
 const en = () => LANG === 'en';
 const t = (k, v = {}) => TEXT[en() ? 'en' : 'ar'][k].replace(/\{(\w+)\}/g, (_, n) => v[n]);
 const arabic = n => Number(n).toLocaleString('ar-EG', { useGrouping: false });
@@ -119,11 +119,60 @@ function region() {
   const now = JSON.stringify(pieces);
   if (now !== sent) { sent = now; invoke('desk_region', { pieces }); }
 }
+// ================= the glass clock =================
+let wallImage = null, wallReady = false, land = null, landOf = '', drawnOf = '';
+const glassOf = () => { const el = bodyOf('clock').querySelector('.ck-glass'); return el?.dataset.time && visible(el) ? el : null; };
+const zoomOf = el => +getComputedStyle(el.closest('.body')).zoom || 1;
+function glassWidth(el, unit) { el.dataset.unit = unit; el.style.width = DeskGlass.row(el.dataset.time).width * unit / zoomOf(el) + 'px'; }
+/// How far down things may go: the dock keeps its place free.
+function floor() {
+  const here = DOCK?.monitor === 'all' || DOCK?.monitor === SCREEN.name || DOCK?.monitor === 'primary' && SCREEN.primary;
+  return innerHeight - Math.max(40, here ? DOCK.height + 16 : 0);
+}
+/// The numbers go down to the land of the wallpaper. What was put below the
+/// clock makes room for them, and is back in its own place with another clock.
+function glassClock(el) {
+  const GAP = 14, item = itemOf('clock'), held = document.querySelector('.item.held'), box = k => bodyOf(k).getBoundingClientRect(), free = k => itemOf(k).classList.contains('free');
+  const others = ITEMS.filter(k => k !== 'clock' && visible(itemOf(k)) && itemOf(k) !== held), below = [];
+  let r = el.getBoundingClientRect(), unit = +el.dataset.unit, room = floor();
+  for (const k of others) {
+    const b = box(k), beside = b.right < r.left || b.left > r.right;
+    if (!free(k)) {
+      if (!free('clock')) { if (k !== 'date') room -= b.height + 16; }
+      else if (!beside && b.top > r.top + 20) room = Math.min(room, b.top - 16);
+    } else if (!beside && k === 'date' && b.bottom > r.top && b.top < r.top + unit * DeskGlass.LEAST + 90 && free('clock')) {
+      // The date stands above the glass numbers.
+      const top = r.top; itemOf(k).style.top = Math.round(top) + 'px'; item.style.top = Math.round(top + b.height + GAP) + 'px'; r = el.getBoundingClientRect();
+    } else if (!beside && b.top >= r.top) { below.push([k, b.top, b.height]); room -= b.height + GAP; }
+  }
+  room -= r.top;
+  // Without the room for numbers this wide they are smaller.
+  if (room < unit * DeskGlass.LEAST) {
+    const was = r.width; unit = Math.max(unit * .45, room / DeskGlass.LEAST); glassWidth(el, unit);
+    if (free('clock')) item.style.left = parseFloat(item.style.left) + (was - el.getBoundingClientRect().width) / 2 + 'px';
+    r = el.getBoundingClientRect();
+  }
+  const zoom = zoomOf(el), text = el.dataset.time, dpr = devicePixelRatio, place = wallpaper(), k = 1 / dpr, mid = Math.round(r.left + r.width / 2), top = Math.round(r.top), left = mid - DeskGlass.row(text).width * unit / 2;
+  const wall = { image: place && wallImage, color: WALL?.color, ...place, x: (place?.x ?? 0) - SCREEN.offset[0] * k, y: (place?.y ?? 0) - SCREEN.offset[1] * k };
+  const of = [WALL?.url, WALL?.position, unit, mid, top, innerWidth, innerHeight].join(); if (of !== landOf && !held) { landOf = of; land = DeskGlass.land({ wall, unit, mid, top, height: innerHeight }); }
+  const size = DeskGlass.fit(text, unit, left, room, land), pad = Math.ceil(unit * .2), now = [of, text, Math.round(size.h), C.color, dpr].join();
+  el.style.height = size.h / zoom + 'px';
+  let next = r.top + size.h + GAP;
+  for (const [k, top, height] of below.sort((a, b) => a[1] - b[1])) { const at = Math.max(top, next); itemOf(k).style.top = Math.round(at) + 'px'; next = at + height + GAP; }
+  if (now === drawnOf && el.firstChild || held) return;
+  drawnOf = now;
+  const sheet = el.firstChild ?? el.appendChild(document.createElement('canvas')), ink = [1, 3, 5].map(i => parseInt(C.color.slice(i, i + 2), 16));
+  DeskGlass.draw(sheet, { wall, text, unit, left, top, dpr, ink }, size, pad);
+  Object.assign(sheet.style, { left: (left - r.left - pad) / zoom + 'px', top: (top - r.top - pad) / zoom + 'px', width: sheet.width * k / zoom + 'px', height: sheet.height * k / zoom + 'px' });
+}
+
 /// Everything that depends on where things ended up. Once a frame is enough.
 let settling = 0;
 function settle() {
   cancelAnimationFrame(settling);
   settling = requestAnimationFrame(() => {
+    const glass = glassOf();
+    if (glass) glassWidth(glass, 84 * zoomOf(glass));
     for (const k of ITEMS) {
       const el = itemOf(k), at = C.places[SCREEN.name]?.[k];
       if (!at || !visible(el)) continue;
@@ -131,6 +180,7 @@ function settle() {
       el.style.left = Math.round(Math.min(Math.max(at[0] * innerWidth - r.width / 2, 40 - r.width), innerWidth - 40)) + 'px';
       el.style.top = Math.round(Math.min(Math.max(at[1] * innerHeight, 0), innerHeight - 40)) + 'px';
     }
+    if (glass && wallReady && !dragged) glassClock(glass);
     placeSheet();
     walls();
     region();
@@ -138,7 +188,10 @@ function settle() {
 }
 async function newWall(wall) {
   WALL = wall; SCREEN = wall.screen ?? SCREEN; wallSize = null;
-  if (wall.url) await new Promise(done => { const i = new Image(); i.onload = () => { wallSize = [i.naturalWidth, i.naturalHeight]; done(); }; i.onerror = done; i.src = wall.url; });
+  wallImage = null; wallReady = false; landOf = drawnOf = '';
+  // The glass clock reads the picture, which needs the permission of its address.
+  if (wall.url) await new Promise(done => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => { wallSize = [i.naturalWidth, i.naturalHeight]; wallImage = i; done(); }; i.onerror = done; i.src = wall.url; });
+  wallReady = true;
   settle();
 }
 
@@ -164,7 +217,7 @@ function apply() {
     // A look without a box of its own gets one when it's asked for.
     body.className = 'body' + extra + (!body.querySelector('.glass') && !itemOf(k).classList.contains('bare') ? ' glass' : '');
   };
-  look('clock', CLOCKS[C.clockStyle] ?? CLOCKS.minimal);
+  look('clock', CLOCKS[C.clockStyle] ?? CLOCKS.glass);
   look('date', DATES[C.dateStyle] ?? DATES.plain, C.dateKind === 'both' ? '' : ' only-' + C.dateKind);
   for (const [id, k] of Object.entries({ prev: 'prev', next: 'next', copy: 'copy', tafsir: 'tafsir', read: 'read', shuffle: 'shuffle', open: 'open', sheetClose: 'close' })) $(id).title = t(k);
   $('play').title = t(reciting ? 'pause' : 'play');
@@ -180,7 +233,7 @@ function apply() {
 }
 function tick() {
   const now = new Date(), o = { en: en(), hour24: C.hour24, t };
-  paint(bodyOf('clock'), now, o); paint(bodyOf('date'), now, o);
+  paint(bodyOf('clock'), now, { ...o, wall: true }); paint(bodyOf('date'), now, o);
   prayers(); reminders(); announce();
   settle();
 }
@@ -691,7 +744,7 @@ document.querySelector('[data-do=reset]').onclick = () => invoke('desk_move', { 
 // ================= the start =================
 document.addEventListener('contextmenu', e => e.preventDefault());
 document.addEventListener('dblclick', e => { if (!arranging && !e.target.closest('button, input, #sheet, .vol')) invoke('open_settings'); });
-listen('desk', e => { C = e.payload.desk; LANG = e.payload.lang; apply(); });
+listen('desk', e => { ({ desk: C, lang: LANG, dock: DOCK } = e.payload); apply(); });
 listen('desk-kept', e => {
   const was = K.verse;
   Object.assign(K, e.payload);
@@ -709,7 +762,7 @@ document.addEventListener('visibilitychange', () => { if (C && !document.hidden)
 document.fonts.addEventListener('loadingdone', () => C && settle());
 (async () => {
   const all = await invoke('desk_load');
-  C = all.desk; LANG = all.lang; K = all.kept; SCREEN = all.screen; LEAD = all.lead;
+  C = all.desk; LANG = all.lang; DOCK = all.dock; K = all.kept; SCREEN = all.screen; LEAD = all.lead;
   current = K.verse ?? -1;
   apply();
   if (all.arranging) arrange(true);

@@ -1,4 +1,14 @@
 {
+  "1.2.0": {
+    "ar": [
+      ["clock", "ساعة زجاجية من خلفيتك", "أرقام طويلة من زجاج، بتنزل لحد الجبال والشجر اللي بخلفيتك وبتوقف وراها. بتقرأ خلفيتك لحالها، وبتتغير لما تغيرها. صارت أول شكل بصفحة سطح المكتب."],
+      ["desk", "كل شي بيوسع إلها", "التاريخ بيطلع فوق الأرقام، والصلاة والآية بينزلوا لتحت وبيوقفوا فوق شريط الأيقونات. وبترجع لمكانها إذا اخترت ساعة تانية."]
+    ],
+    "en": [
+      ["clock", "A glass clock out of your wallpaper", "Tall glass numbers that reach down to the hills and trees of your own wallpaper and stand behind them. It reads the picture by itself and follows when you change it. It is the first look on the Desktop page."],
+      ["desk", "Everything makes room for it", "The date moves above the numbers; prayer times and the verse move down and stay above the dock. They are back in their places with any other clock."]
+    ]
+  },
   "1.1.0": {
     "ar": [
       ["reminders", "الأذكار بصوت العفاسي", "قرّب الماوس من أذكار الصباح أو المساء على سطح المكتب، بتتوسع وبيطلع زر التشغيل والصوت."],
