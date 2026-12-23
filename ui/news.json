@@ -1,4 +1,20 @@
 {
+  "2.1.0": {
+    "ar": [
+      ["notch", "نوتشي من جوا بشكل جديد", "صفحاته صارت أرتب وأوضح، وإله لمعة زجاج بلون البرنامج، متل زاوية Flix Desk."],
+      ["edge", "بوردر بيتحرك", "لما يوصل إشعار أو تشتغل أغنية، بيمشي ضو على حافة نوتشي. في أربع أشكال، وثلاث سرعات، وأي لون بدك ياه، وفيك تطفيه من إعداداته."],
+      ["order", "رتّب الأيقونات بإيدك", "اسحب أي أيقونة من تحت نوتشي لمكانها الجديد، والباقي بيفتحولها مجال."],
+      ["eyes", "ثمان أشكال للعيون", "مدوّرة ولامعة وقطة وروبوت وغيرهم، وفيك تختار لونهم كمان."],
+      ["palette", "أحمر، أو أي لون بدك ياه", "بالصفحة الرئيسية صار في مربع أحمر، وجنبه مربع بيفتحلك كل الألوان. اللون بيمشي على البرنامج وعلى نوتشي."]
+    ],
+    "en": [
+      ["notch", "Notchi, new on the inside", "Its pages are tidier and easier to read, and it has a shine of glass in the color of the program, like the corner of Flix Desk."],
+      ["edge", "An edge that moves", "When a notification comes or a song plays, a light runs along the edge of Notchi. There are four styles, three speeds and any color you like, and you can switch it off in its settings."],
+      ["order", "Icons in your order", "Drag an icon at the bottom of Notchi to where you want it, and the others make room."],
+      ["eyes", "Eight kinds of eyes", "Round, shiny, a cat, a robot and more, and you can choose their color too."],
+      ["palette", "Red, or any color you like", "The first page has a red square now, and beside it one that opens all colors. Flix Desk and Notchi both take the color."]
+    ]
+  },
   "2.0.1": {
     "ar": [
       ["program", "شكل جديد لأول تثبيت", "اللي بيثبّت Flix Desk أول مرة بيلاقيه مرتّب وجاهز: شريط المهام والبطاريات ولوحة التحكم ونوتشي. إعداداتك إنت ما تغيّر فيها شي، وإذا حابب تجرّب الشكل الجديد بقسم معيّن، كبس «رجّع الشكل الأصلي» فوق بصفحته."]

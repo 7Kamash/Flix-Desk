@@ -68,10 +68,25 @@ Glass tiles in the place of Windows' quick settings, in the manner of iOS: Wi-Fi
 
 A small shape at the top of the screen with two eyes that follow your pointer, attached to the edge or floating below it. Move the pointer to it and it opens: music with its lyrics, a Pomodoro timer, water, a shelf for copied texts and files, tasks, a calendar, prayer times, controls, reminders, the weather and your notifications. Rest on the dots below and they become icons of all its pages.
 
-It tells you when it is time to pray, even while do not disturb is on, when a song starts, the volume changes, your headphones connect or the internet is gone. Nearly everything has a setting: what shows while it is closed, its color, size and place, which pages it has and in what order, the sounds, and keyboard shortcuts.
-
 <p align="center"><img src="docs/readme/en/notchi.webp" alt="Notchi, small and open on some of its pages" width="860"></p>
-<p align="center"><img src="docs/readme/en/notch.webp" alt="The page with Notchi's settings" width="860"></p>
+
+**Icons in your order.** Drag an icon to where you want it, and the others make room. The order is kept.
+
+<p align="center"><img src="docs/readme/en/notchi-order.webp" alt="An icon in Notchi is dragged to another place" width="860"></p>
+
+**An edge that moves.** When a notification comes or a song plays, a light runs along the edge of Notchi. Four styles, any color and three speeds; with music it can last the whole song or only show when it starts. It takes the color of the program until you choose another, and you can switch it off.
+
+<p align="center"><img src="docs/readme/en/notchi-edge.webp" alt="The four styles of the moving edge: one light, two lights, breathing and flashing" width="860"></p>
+
+**Eight kinds of eyes.** They follow the pointer, are glad with music and get tired at night. Keep them as they are, give them the color of the program, or pick your own.
+
+<p align="center"><img src="docs/readme/en/notchi-eyes.webp" alt="The eight kinds of eyes, looking around" width="860"></p>
+
+**A shine of glass.** A soft light in the color of the program falls in from the corner and the edge catches it, as in the window of Flix Desk itself. It has a switch too.
+
+It tells you when it is time to pray, even while do not disturb is on, when a song starts, the volume changes, your headphones connect or the internet is gone. Nearly everything has a setting: what shows while it is closed, its color, size and place, which pages it has, the sounds, and keyboard shortcuts.
+
+<p align="center"><img src="docs/readme/en/notch.webp" alt="The page with Notchi's settings: its shape, its eyes and the moving edge" width="860"></p>
 
 ### Batteries
 
@@ -79,11 +94,11 @@ Your wireless mouse, keyboard, headset and controller on the taskbar, and the ba
 
 <p align="center"><img src="docs/readme/en/battery.webp" alt="The batteries page of Flix Desk" width="860"></p>
 
-### Five colors
+### Six colors, or one of your own
 
-Press one of the five squares on the first page, and the whole window takes its color.
+Press one of the squares on the first page, and the whole window takes its color, and Notchi with it. The last square is for any color you like: Flix Desk works out the rest, so that words on it stay easy to read.
 
-<p align="center"><img src="docs/readme/en/colors.webp" alt="Flix Desk's window in its five colors" width="860"></p>
+<p align="center"><img src="docs/readme/en/colors.webp" alt="Flix Desk's window in its six colors and one of your own" width="860"></p>
 
 ## Install
 

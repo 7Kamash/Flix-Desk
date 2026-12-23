@@ -19,7 +19,7 @@ const TEXT = {
     home: 'Home', music: 'Music', timer: 'Timer', water: 'Water', shelf: 'Shelf', tasks: 'Tasks', calendar: 'Calendar', prayers: 'Prayers', control: 'Controls', remind: 'Reminders', weather: 'Weather', notes: 'Notifications',
     idle: 'Nothing is playing', next: 'Next', in: 'in {t}', now: 'now', h: 'h', m: 'm',
     focus: 'Pomodoro', count: 'Timer', watch: 'Stopwatch', 'p.focus': 'Time to focus', 'p.short': 'Short break', 'p.long': 'Long break', start: 'Start', pause: 'Pause', reset: 'Reset', lap: 'Lap', done: 'Time is up', rest: 'Take a break', back: 'Back to focus', min: 'min',
-    drunk: 'So far', of: 'of {n} L', ml: 'ml', every: 'Remind me every', off: 'Off', drink: 'Drink some water', undo: 'Undo', goal: 'Your goal',
+    drunk: 'So far', of: 'of {n} L', ml: 'ml', every: 'Reminder', off: 'Off', drink: 'Drink some water', undo: 'Undo', goal: 'Your goal',
     texts: 'Texts', files: 'Files', noTexts: 'Copy any text and it shows up here', noFiles: 'Copy a file or drag it here', copied: 'Copied', clear: 'Clear all',
     addTask: 'Add a task and press Enter', noTasks: 'No tasks', left: '{n} left', all: 'All done',
     today: 'Today', fajr: 'Fajr', sunrise: 'Sunrise', dhuhr: 'Dhuhr', jumuah: 'Jumuah', asr: 'Asr', maghrib: 'Maghrib', isha: 'Isha', time: 'Time for {p} prayer', city: 'Choose your city', cityDo: 'Choose it',

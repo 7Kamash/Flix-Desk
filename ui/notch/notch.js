@@ -11,7 +11,7 @@ let page = 'home', open = false, said = null, hidden = false, filled = false, ic
 const GAP = .8;
 let wide = 19, mode = '', was = [0, 0], shaped;
 const float = () => C.look.shape === 'float';
-const size = { open: () => [52, icons ? 23.2 : 21], tell: () => [38, Math.max(4.6, C.look.thick / 10)], line: () => [34, C.look.thick / 10], thin: () => [12, .7], small: () => [wide, C.look.thick / 10] };
+const size = { open: () => [52, icons ? 23.8 : 21], tell: () => [38, Math.max(4.6, C.look.thick / 10)], line: () => [34, C.look.thick / 10], thin: () => [12, .7], small: () => [wide, C.look.thick / 10] };
 /// What of the window is there: it grows before the shape does, and shrinks
 /// after it.
 function lay(force) {
@@ -26,6 +26,8 @@ function lay(force) {
   el.className = to;
   el.style.width = now[0] + 'rem'; el.style.height = now[1] + 'rem';
   el.style.setProperty('--r', Math.min(now[1] / 2, to === 'open' ? 3 : 2.3) + 'rem');
+  // The light that runs along the edge is as long as suits it.
+  rim.style.setProperty('--long', Math.min(20, Math.max(7, (now[0] + now[1]) * .34)) + 'rem');
   clearTimeout(shaped);
   tell(force ? now : both);
   if (!force && both + '' !== now + '') shaped = setTimeout(() => tell(now), C.look.quick ? 220 : 420);
@@ -33,6 +35,7 @@ function lay(force) {
 
 // ================= small =================
 const eyes = () => h('span', { className: 'eyes', html: '<i></i><i></i>' });
+const rim = $('.rim', el), aura = $('.aura', el);
 const waves = () => h('span', { className: 'waves', html: '<i></i><i></i><i></i><i></i>' });
 /// What can stand in one of the three places: its text, a drawing or a ring
 /// that says how full something is, and a word before it.
@@ -112,6 +115,32 @@ function tip() {
   body.classList.toggle('no-eyes', !C.eyes);
   lay();
   dance();
+  glow();
+}
+
+/// The edge moves when something comes in, or with music, and for a moment
+/// after it was changed in the settings. As with the waves it goes in steps
+/// and rests for as long as there is nothing to say.
+const ROUND = [0, 9000, 5600, 3200];
+let lit, litAt = 0, songAt = 0, tryUntil = 0;
+function glow() {
+  const b = C.border, at = Date.now(), song = now('media')?.playing && (b.music === 'play' || b.music === 'start' && at - songAt < 8000);
+  const on = b.on && !hidden && mode !== 'thin' && (at < tryUntil || song || b.notice && !!said && said.level === undefined && !said.key);
+  if (on === !!lit) return;
+  body.classList.toggle('lit', on);
+  if (on) { litAt = performance.now(); shine(); } else { lit = clearTimeout(lit); calm(); }
+}
+const calm = () => { for (const x of [rim, aura]) x.style.opacity = x.style.transition = ''; };
+function shine() {
+  const u = (performance.now() - litAt) / (ROUND[C.border.speed] ?? ROUND[2]), shape = rim.dataset.shape;
+  if (shape === 'pulse' || shape === 'flash') {
+    const v = u * 2 % 1, wave = shape === 'pulse' ? .18 + .41 * (1 - Math.cos(v * 2 * Math.PI)) : Math.max(.08, 1 - Math.abs(v - .12) / .1, 1 - Math.abs(v - .4) / .1);
+    // Without this each step would start a fade, and that is drawn as often
+    // as the screen shows a picture.
+    rim.style.transition = aura.style.transition = 'none';
+    rim.style.opacity = wave.toFixed(3); aura.style.opacity = (wave * .75).toFixed(3);
+  } else [...rim.children].forEach((el, i) => el.style.offsetDistance = ((u * 100 + i * 50) % 100).toFixed(2) + '%');
+  lit = setTimeout(() => { shine(); glow(); }, open ? 24 : 56);
 }
 
 /// The waves and the glad eyes, for as long as music plays: in steps, like the
@@ -208,6 +237,47 @@ function unfold(on) {
 }
 nav.addEventListener('pointerenter', () => unfold(true));
 nav.addEventListener('pointerleave', () => unfold(false));
+
+/// The icons are put in the order the person drags them to. Pages that were
+/// taken off keep their place between the others.
+let sorted = 0;
+nav.addEventListener('pointerdown', e => {
+  const b = e.target.closest('button[value]'), x0 = e.clientX;
+  if (!b || !icons || e.button) return;
+  const all = () => [...nav.querySelectorAll('button[value]')], was = all().map(x => x.value) + '';
+  let held = false, x = x0;
+  const middle = el => el.offsetLeft + el.offsetWidth / 2, at = () => x - nav.getBoundingClientRect().left;
+  const follow = () => { b.style.transform = `translateX(${at() - middle(b)}px)`; };
+  const move = e => {
+    x = e.clientX;
+    if (!held) { if (Math.abs(x - x0) < 5) return; held = true; nav.setPointerCapture(e.pointerId); b.classList.add('held'); nav.classList.add('sorting'); }
+    const list = all(), others = list.filter(o => o !== b), to = at(), side = en() ? 1 : -1, i = list.indexOf(b);
+    // A neighbour makes room when most of the way to it is done.
+    const place = others.filter((o, k) => (to - middle(o)) * side > (k < i ? .3 : -.3) * o.offsetWidth).length;
+    if (place !== i) {
+      const from = new Map(others.map(o => [o, o.offsetLeft]));
+      nav.insertBefore(b, others[place] ?? $('i', nav));
+      for (const [o, left] of from) if (left !== o.offsetLeft) o.animate({ transform: [`translateX(${left - o.offsetLeft}px)`, 'none'] }, { duration: 170, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    }
+    follow();
+  };
+  const end = e => {
+    for (const [k, f] of on) removeEventListener(k, f);
+    if (!held) return;
+    sorted = Date.now(); b.classList.remove('held'); nav.classList.remove('sorting'); b.style.transform = '';
+    const now = all().map(x => x.value);
+    if (e.type === 'pointercancel' || now + '' === was) { dots = ''; return redraw(); }
+    const left = [...now], order = [...new Set([...C.order, ...Object.keys(PAGES)])].filter(p => PAGES[p]).map(p => now.includes(p) ? left.shift() : p);
+    dots = root.lang + now;
+    set({ order });
+    if (!nav.matches(':hover')) unfold(false);
+  };
+  const on = [['pointermove', move], ['pointerup', end], ['pointercancel', end]];
+  // On everything: the first move may already be outside of the row.
+  for (const [k, f] of on) addEventListener(k, f);
+});
+/// Letting go isn't a click.
+nav.addEventListener('click', e => { if (Date.now() - sorted < 250) e.stopPropagation(); }, true);
 
 /// Not while something is typed, and what is being pressed stays until it is
 /// let go: a new button in its place would never hear of the click.
@@ -328,13 +398,21 @@ async function news() {
 }
 
 const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+const EYES = ['pill', 'dots', 'round', 'shiny', 'smile', 'cat', 'robot', 'one'], EDGES = ['spin', 'twin', 'pulse', 'flash'];
 function apply(all) {
+  if (C && JSON.stringify(C.border) !== JSON.stringify(all.notch.border)) tryUntil = Date.now() + 6000;
   A = all; C = all.notch;
-  root.lang = A.lang; root.dir = en() ? 'ltr' : 'rtl'; root.dataset.accent = A.accent;
+  root.lang = A.lang; root.dir = en() ? 'ltr' : 'rtl'; accentOn(root, A.accent, true);
   root.style.fontSize = C.scale / 10 + 'px';
   const [r, g, b] = rgb(/^#[\da-f]{6}$/i.test(C.look.color) ? C.look.color : '#000000'), light = .299 * r + .587 * g + .114 * b > 150;
   for (const [k, v] of Object.entries({ '--back': `${r} ${g} ${b}`, '--ink': light ? '18 20 26' : '255 255 255', '--fill': C.look.fill / 100 })) root.style.setProperty(k, v);
   body.classList.toggle('float', float()); body.classList.toggle('quick', C.look.quick); body.classList.toggle('light', light);
+  body.classList.toggle('glossy', C.look.gloss); body.dataset.eyes = EYES.includes(C.look.eyes) ? C.look.eyes : EYES[0];
+  rim.dataset.shape = EDGES.includes(C.border.shape) ? C.border.shape : EDGES[0]; calm();
+  const eye = C.look.eyesColor, lids = eye === 'app' ? ['var(--a)', 'var(--a2)'] : /^#[\da-f]{6}$/i.test(eye) ? [eye, `color-mix(in srgb, ${eye}, #fff 38%)`] : [];
+  ['--own', '--own2'].forEach((k, i) => lids[i] ? body.style.setProperty(k, lids[i]) : body.style.removeProperty(k));
+  const own = /^#[\da-f]{6}$/i.test(C.border.color) ? C.border.color : '';
+  for (const x of [rim, aura]) { x.style.setProperty('--c', own || 'var(--a)'); x.style.setProperty('--c2', own ? `color-mix(in srgb, ${own}, #fff 38%)` : 'var(--a2)'); }
   if (!C.place.stay && open) left();
   icons = open && (icons || C.place.icons); nav.parentNode.classList.toggle('icons', icons);
   if (!TM.focus.end && TM.focus.left === TM.focus.all) phase(TM.focus.phase);
@@ -348,7 +426,7 @@ listen('pc', e => {
   Object.assign(PC, p);
   if (!C) return;
   const m = p.media, name = m && m.title + m.artist;
-  if (m?.playing && name !== song) { if (C.notice.songs && (song || had.media !== undefined)) tell({ art: true, title: m.title, text: m.artist || m.app, page: 'music' }); song = name; drawn = ''; lyrics(); }
+  if (m?.playing && name !== song) { if (C.notice.songs && (song || had.media !== undefined)) tell({ art: true, title: m.title, text: m.artist || m.app, page: 'music' }); song = name; songAt = Date.now(); drawn = ''; lyrics(); }
   if (p.sound && had.sound && C.notice.sound && Date.now() - switched > 1500 && !held.sound) tell({ key: 'sound', icon: p.sound.muted || !p.sound.level ? 'mute' : p.sound.level < 50 ? 'soft' : 'loud', title: '', level: p.sound.muted ? 0 : p.sound.level });
   if (p.light && had.light && C.notice.light && !held.light) tell({ key: 'light', icon: 'sun', title: '', level: p.light.level });
   if (p.output && had.output) {
@@ -367,7 +445,7 @@ listen('pc', e => {
 let switched = 0;
 listen('notch', e => apply(e.payload));
 listen('notch-gaze', e => { body.style.setProperty('--gx', e.payload[0]); body.style.setProperty('--gy', e.payload[1]); });
-listen('notch-hidden', e => { hidden = e.payload; if (hidden) close(true); if (C) dance(); });
+listen('notch-hidden', e => { hidden = e.payload; if (hidden) close(true); if (C) { dance(); glow(); } });
 listen('notch-filled', e => { filled = e.payload; if (C) tip(); });
 listen('notch-caps', e => C && tell({ key: 'caps', icon: 'caps', title: 'Caps Lock', text: t(e.payload ? 'on' : 'off'), ms: 1600 }));
 /// By a combination of keys, or from the settings: nobody is there with the

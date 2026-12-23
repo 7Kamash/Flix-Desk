@@ -14,12 +14,16 @@ const NOTCH_TEXT = {
     'place.thin': 'خط رفيع فوق النوافذ', 'place.thin.': 'لما تكبّر نافذة بيصير خط صغير، وبيرجع لما تقرّب عليه', 'place.hello': 'يسلّم عليك', 'place.hello.': 'تحية صغيرة لما يشتغل البرنامج',
     'look.shape': 'الشكل', 'shape.edge': 'ملتصق', 'shape.edge.': 'طالع من حافة الشاشة', 'shape.float': 'عائم', 'shape.float.': 'نازل شوي عن الحافة',
     'look.color': 'اللون', 'look.color.': 'مع لون فاتح بيصير الكلام غامق لحاله', 'look.fill': 'قوة اللون', 'look.fill.': '100 يعني ما بيبيّن شي من وراه', scale_: 'الحجم', 'scale_.': 'بالمية من الحجم العادي',
-    'look.thick': 'سماكته وهو مسكّر', eyes_: 'العيون', 'eyes_.': 'بيلحقوا الماوس، وبيفرحوا مع الموسيقى، وبينعسوا بالليل', 'look.quick': 'حركة سريعة', 'look.quick.': 'بيفتح وبيسكّر أسرع',
+    'look.thick': 'سماكته وهو مسكّر', 'look.more': 'اللون والحجم', 'look.gloss': 'لمعة زجاج', 'look.gloss.': 'ضو خفيف من لون البرنامج من الزاوية، وحافة بتلمع',
+    'eyes.shape': 'شكل العيون', 'eyes.color': 'لون العيون', 'eyes.color.': 'الأول متل ما هي، والثاني لون البرنامج', 'eyes.auto': 'متل ما هي', 'e.pill': 'نوتشي', 'e.dots': 'نقط', 'e.round': 'مدوّرة', 'e.shiny': 'لامعة', 'e.smile': 'مبسوطة', 'e.cat': 'قطة', 'e.robot': 'روبوت', 'e.one': 'عين وحدة',
+    border: 'البوردر المتحرك', border_: 'شغّال', 'border_.': 'ضو بيتحرك على حافة نوتشي. أي تغيير هون بتشوفه عليه فورًا', 'b.spin': 'يلف', 'b.twin': 'ضوين بيلفّوا', 'b.pulse': 'ينبض', 'b.flash': 'يومض',
+    'border.notice': 'لما يوصل إشعار', 'border.notice.': 'ومع كل رسالة بتطلع من نوتشي', 'border.music': 'مع الموسيقى', 'bm.play': 'طول الأغنية', 'bm.start': 'أول ما تبدأ', 'bm.off': 'لا', 'border.color': 'لونه', 'border.color.': 'أول واحد هو لون البرنامج، وبيتغيّر معه', 'border.speed': 'سرعته', 'bs.1': 'هادي', 'bs.2': 'عادي', 'bs.3': 'سريع',
+    eyes_: 'العيون', 'eyes_.': 'بيلحقوا الماوس، وبيفرحوا مع الموسيقى، وبينعسوا بالليل', 'look.quick': 'حركة سريعة', 'look.quick.': 'بيفتح وبيسكّر أسرع',
     'small.sets': 'أشكال جاهزة', 'small.left': 'على الشمال', 'small.middle': 'بالنص', 'small.right': 'على اليمين',
     's.none': 'فاضي', 's.eyes': 'العيون', 's.clock': 'الساعة', 's.date': 'التاريخ', 's.weather': 'الطقس', 's.prayer': 'الصلاة الجاية', 's.battery': 'البطارية', 's.cpu': 'المعالج', 's.ram': 'الذاكرة', 's.tasks': 'المهام', 's.water': 'الماء',
     'small.when': 'وبيتغيّر لحاله', 'small.music': 'لما تشتغل موسيقى', 'small.music.': 'صورة الأغنية وموجات الصوت', 'small.timer': 'لما يشتغل مؤقت', 'small.timer.': 'الوقت الباقي', 'small.peek': 'إطلالة كل فترة', 'small.peek.': 'بيبيّن لثواني التاريخ أو الطقس أو الصلاة أو المهام، كل مرة شي',
     'small.foot': 'البطارية: بطارية اللابتوب، وإذا ما في فأقل واحدة من الماوس والكيبورد والسماعة.',
-    'pages.foot': 'الترتيب هون هو نفسه ترتيب الأيقونات جوّا نوتشي.', 'pages.up': 'لفوق', 'pages.down': 'لتحت',
+    'pages.foot': 'الترتيب هون هو نفسه ترتيب الأيقونات جوّا نوتشي، وفيك تسحبها هناك كمان.', 'pages.up': 'لفوق', 'pages.down': 'لتحت',
     tell_: 'يخبّرك', 'tell_.': 'رسايل صغيرة بتطلع منه لثواني', 'notice.seconds': 'كم ثانية بتضل', 'notice.calm': 'الوضع الهادي', 'notice.calm.': 'بدون أي صوت ولا رسالة منه',
     'notice.what': 'شو بيبيّن', 'notice.songs': 'أغنية جديدة', 'notice.sound': 'تغيير الصوت', 'notice.light': 'تغيير السطوع', 'notice.light.': 'باللابتوب بس', 'notice.headset': 'سماعة اتوصلت أو انفصلت', 'notice.net': 'الإنترنت انقطع أو رجع', 'notice.power': 'الشاحن والبطارية القليلة', 'notice.caps': 'Caps Lock',
     'notice.news': 'إشعارات البرامج', 'notice.news.': 'أي إشعار جديد من ويندوز بيطلع فيه كمان', 'notice.newsText': 'نص الإشعار', 'notice.newsText.': 'بدونه بيبيّن العنوان واسم البرنامج بس', 'news.denied': 'ويندوز ما سمح. فيك تغيّرها من إعدادات ويندوز، الخصوصية، الإشعارات',
@@ -53,12 +57,16 @@ const NOTCH_TEXT = {
     'place.thin': 'A thin line over windows', 'place.thin.': 'When a window is maximised it becomes a small line, until the pointer comes', 'place.hello': 'Says hello', 'place.hello.': 'A small greeting when the program starts',
     'look.shape': 'Shape', 'shape.edge': 'Attached', 'shape.edge.': 'Grows out of the edge', 'shape.float': 'Floating', 'shape.float.': 'A little below the edge',
     'look.color': 'Color', 'look.color.': 'On a light color the words become dark by themselves', 'look.fill': 'Color strength', 'look.fill.': 'At 100 nothing shows through', scale_: 'Size', 'scale_.': 'Percent of the normal size',
-    'look.thick': 'Height while closed', eyes_: 'Eyes', 'eyes_.': 'They follow the pointer, are glad with music and get tired at night', 'look.quick': 'Quick motion', 'look.quick.': 'Opens and closes faster',
+    'look.thick': 'Height while closed', 'look.more': 'Color and size', 'look.gloss': 'Glass shine', 'look.gloss.': 'A soft light in the color of the program from the corner, and an edge that catches it',
+    'eyes.shape': 'Shape of the eyes', 'eyes.color': 'Color of the eyes', 'eyes.color.': 'The first one leaves them as they are, the second is the color of the program', 'eyes.auto': 'As they are', 'e.pill': 'Notchi', 'e.dots': 'Dots', 'e.round': 'Round', 'e.shiny': 'Shiny', 'e.smile': 'Smiling', 'e.cat': 'Cat', 'e.robot': 'Robot', 'e.one': 'One eye',
+    border: 'Moving edge', border_: 'On', 'border_.': 'A light that moves along the edge of Notchi. Whatever you change here shows on it at once', 'b.spin': 'Runs around', 'b.twin': 'Two lights', 'b.pulse': 'Breathes', 'b.flash': 'Flashes',
+    'border.notice': 'When a notification comes', 'border.notice.': 'And with each message that comes out of Notchi', 'border.music': 'With music', 'bm.play': 'The whole song', 'bm.start': 'When it starts', 'bm.off': 'No', 'border.color': 'Its color', 'border.color.': 'The first one is the color of the program and changes with it', 'border.speed': 'Its speed', 'bs.1': 'Calm', 'bs.2': 'Normal', 'bs.3': 'Fast',
+    eyes_: 'Eyes', 'eyes_.': 'They follow the pointer, are glad with music and get tired at night', 'look.quick': 'Quick motion', 'look.quick.': 'Opens and closes faster',
     'small.sets': 'Ready-made', 'small.left': 'On the left', 'small.middle': 'In the middle', 'small.right': 'On the right',
     's.none': 'Empty', 's.eyes': 'Eyes', 's.clock': 'Clock', 's.date': 'Date', 's.weather': 'Weather', 's.prayer': 'Next prayer', 's.battery': 'Battery', 's.cpu': 'Processor', 's.ram': 'Memory', 's.tasks': 'Tasks', 's.water': 'Water',
     'small.when': 'Changes by itself', 'small.music': 'While music plays', 'small.music.': 'The cover and sound waves', 'small.timer': 'While a timer runs', 'small.timer.': 'The time that is left', 'small.peek': 'A glance now and then', 'small.peek.': 'Shows the date, the weather, a prayer or your tasks for some seconds, one at a time',
     'small.foot': "Battery: that of a laptop; without one, the emptiest of mouse, keyboard and headset.",
-    'pages.foot': 'The icons in Notchi have the same order.', 'pages.up': 'Up', 'pages.down': 'Down',
+    'pages.foot': 'The icons in Notchi have the same order, and you can drag them there too.', 'pages.up': 'Up', 'pages.down': 'Down',
     tell_: 'Tells you', 'tell_.': 'Small messages that come out of it for some seconds', 'notice.seconds': 'How many seconds they stay', 'notice.calm': 'Quiet mode', 'notice.calm.': 'No sound and no message from it',
     'notice.what': 'What it shows', 'notice.songs': 'A new song', 'notice.sound': 'Volume changes', 'notice.light': 'Brightness changes', 'notice.light.': 'Only on a laptop', 'notice.headset': 'Headphones connected or gone', 'notice.net': 'Internet lost or back', 'notice.power': 'Charger and low battery', 'notice.caps': 'Caps Lock',
     'notice.news': 'Notifications of programs', 'notice.news.': "Each new Windows notification comes out of it too", 'notice.newsText': 'Their text', 'notice.newsText.': 'Without it only the title and the program', 'news.denied': "Windows didn't allow it. Change it in Windows' settings, Privacy, Notifications",
@@ -84,6 +92,8 @@ const NOTCH_TEXT = {
 for (const all of Object.values(NOTCH_TEXT)) for (const k of Object.keys(all)) if (!/^(notch|o\.)/.test(k)) { all['o.' + k] = all[k]; delete all[k]; }
 const NOTCH_ICON = { notch: '<rect x="3" y="4.500" width="18" height="14.500" rx="2.500"/><path d="M8 4.500V6.300a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2V4.500z" fill="currentColor"/>' };
 const NOTCH_SHADES = ['#000000', '#16181d', '#16233a', '#2b2140', '#10302a', '#e9edf4'];
+const NOTCH_EYES = ['pill', 'dots', 'round', 'shiny', 'smile', 'cat', 'robot', 'one'], NOTCH_EDGES = ['spin', 'twin', 'pulse', 'flash'];
+const NOTCH_LIGHTS = ['', '#ff375f', '#ffd60a', '#30d158', '#64d2ff', '#bf5af2', '#ffffff'];
 const NOTCH_TABS = { place: 'screen', look: 'look', small: 'strip', pages: 'pages', notice: 'remind', keys: 'keys', music: 'note', timer: 'timer', water: 'water', shelf: 'shelf', tasks: 'tasks', calendar: 'calendar', prayers: 'prayer', control: 'sliders', remind: 'alarm', weather: 'sky' };
 const NOTCH_PAGES = { home: 'home', music: 'note', timer: 'timer', water: 'water', shelf: 'shelf', tasks: 'tasks', calendar: 'calendar', prayers: 'prayer', control: 'sliders', remind: 'alarm', weather: 'sky', notes: 'remind' };
 const NOTCH_SLOTS = ['none', 'eyes', 'clock', 'date', 'weather', 'prayer', 'battery', 'cpu', 'ram', 'tasks', 'water'];
@@ -105,6 +115,13 @@ function nChoice(path, values, words, name = path) {
 }
 const minutes = v => v ? ot('v.min', v) : ot('v.off');
 const nPick = (path, values, words, ...more) => row(ot(path), noted(path), ...more, select([...new Set([...values, setting(path)[0]()])].map(v => [String(v), words(v)]), () => String(setting(path)[0]()), v => setting(path)[1](values.find(x => String(x) === v) ?? v), ot(path)));
+/// Cards that show what they stand for.
+function nCards(path, values, draw, cls) {
+  const [get, set] = setting(path), cards = values.map(v => h('button', { className: 'pick', value: v, onclick: () => { set(v); mark(); changed(true); } }, ...draw(v)));
+  const mark = () => cards.forEach(c => { c.classList.toggle('on', c.value === get()); c.ariaPressed = c.value === get(); });
+  mark();
+  return h('div', { className: 'picks ' + cls, 'data-rows': 'notch' }, ...cards);
+}
 const melody = (path, more, volume) => nPick(path, ['none', ...Object.keys(RINGS), ...more], v => ot('r.' + v), h('button', { className: 'ghost', textContent: ot('try_'), onclick: () => ring(setting(path)[0](), setting(volume)[0]()) }));
 const within = (...kids) => rows('notch', ...kids);
 const said = k => h('p', { className: 'foot-note', textContent: ot(k) });
@@ -118,12 +135,14 @@ const notchTabs = {
       nChoice('place.full', ['hide', 'stay'], v => ot('full.' + v)), nFlip('place.thin'), nFlip('place.hello'))];
   },
   look() {
-    const [get, set] = setting('look.shape'), cards = ['edge', 'float'].map(v => h('button', { className: 'pick', value: v, onclick: () => { set(v); mark(); changed(true); } }, h('i', { className: v }), h('b', { textContent: ot('shape.' + v) }), h('span', { textContent: noted('shape.' + v) })));
-    const mark = () => cards.forEach(c => c.classList.toggle('on', c.value === get()));
-    mark();
-    return [h('div', { className: 'picks two', 'data-rows': 'notch' }, ...cards),
-      within(row(ot('look.color'), noted('look.color'), shades(NOTCH_SHADES, ...setting('look.color'), ot('look.color'))), nNumber('look.fill', 30, 100),
-        row(ot('scale_'), noted('scale_'), number(70, 160, ...setting('scale'), ot('scale_'))), nNumber('look.thick', 26, 56), nFlip('eyes', 'eyes_'), nFlip('look.quick'))];
+    return [nCards('look.shape', ['edge', 'float'], v => [h('i', { className: v }), h('b', { textContent: ot('shape.' + v) }), h('span', { textContent: noted('shape.' + v) })], 'two'),
+      group('o.eyes.shape'), nCards('look.eyes', NOTCH_EYES, v => [h('div', { className: 'face', 'data-eyes': v, html: '<span class="eyes"><i></i><i></i></span>' }), h('b', { textContent: ot('e.' + v) })], 'four'), within(row(ot('eyes.color'), noted('eyes.color'), shades(['', 'app', ...NOTCH_LIGHTS.slice(1, -1)], ...setting('look.eyesColor'), ot('eyes.color'), { '': ['auto', ot('eyes.auto')], app: ['mine', t('q.mine')] })), nFlip('eyes', 'eyes_')),
+      group('o.border'), nCards('border.shape', NOTCH_EDGES, v => [h('div', { className: 'edge-show ' + v }), h('b', { textContent: ot('b.' + v) })], 'four'),
+      within(nFlip('border.on', 'border_'), nFlip('border.notice'), nChoice('border.music', ['play', 'start', 'off'], v => ot('bm.' + v)),
+        row(ot('border.color'), noted('border.color'), shades(NOTCH_LIGHTS, ...setting('border.color'), ot('border.color'))), nChoice('border.speed', [1, 2, 3], v => ot('bs.' + v))),
+      group('o.look.more'),
+      within(row(ot('look.color'), noted('look.color'), shades(NOTCH_SHADES, ...setting('look.color'), ot('look.color'))), nNumber('look.fill', 30, 100), nFlip('look.gloss'),
+        row(ot('scale_'), noted('scale_'), number(70, 160, ...setting('scale'), ot('scale_'))), nNumber('look.thick', 26, 56), nFlip('look.quick'))];
   },
   small() {
     const c = S.notch.small, now = () => [c.left, c.middle, c.right] + '';
@@ -207,7 +226,7 @@ function notchKey(k) {
 
 /// The small shape, drawn with examples for what is in it.
 function notchShape(places) {
-  const eyes = '<span class="n-eyes"><i></i><i></i></span>', text = { clock: '10:08', date: S.lang === 'en' ? 'Wed 23' : 'الأربعاء 23', cpu: 'CPU 12%', ram: 'RAM 48%', tasks: '2/5', water: '0.75', battery: '82%', weather: '21°', prayer: S.lang === 'en' ? 'Asr 15:20' : 'العصر 15:20' };
+  const eyes = `<span data-eyes="${S.notch.look.eyes}"><span class="eyes"><i></i><i></i></span></span>`, text = { clock: '10:08', date: S.lang === 'en' ? 'Wed 23' : 'الأربعاء 23', cpu: 'CPU 12%', ram: 'RAM 48%', tasks: '2/5', water: '0.75', battery: '82%', weather: '21°', prayer: S.lang === 'en' ? 'Asr 15:20' : 'العصر 15:20' };
   const dial = { battery: '#34c759', cpu: 'var(--accent)', ram: 'var(--accent)', tasks: 'var(--accent)', water: '#4aa8ff' }, pic = { weather: 'sky', prayer: 'prayer' };
   const one = k => h('span', { html: k === 'none' ? '' : k === 'eyes' ? eyes : (dial[k] ? `<em style="--c:${dial[k]}"></em>` : pic[k] ? pcIcon(pic[k]) : '') + `<b dir="auto">${text[k]}</b>` });
   return h('div', { className: 'n-shape', dir: 'ltr' }, ...places.map(one));
@@ -218,9 +237,12 @@ function notchSmall() {
   if (!box) return;
   const c = S.notch, l = c.look, [r, g, b] = [1, 3, 5].map(i => parseInt(l.color.slice(i, i + 2), 16)), light = .299 * r + .587 * g + .114 * b > 150;
   const el = notchShape([c.small.left, c.small.middle, c.small.right]);
-  el.classList.add(l.shape); el.classList.toggle('blind', !c.eyes);
-  el.style.cssText = `--back:${r} ${g} ${b};--ink:${light ? '18 20 26' : '255 255 255'};--fill:${l.fill / 100};--tall:${l.thick}px;zoom:${c.scale / 100};--x:${c.place.x}`;
+  el.classList.add(l.shape); el.classList.toggle('blind', !c.eyes); el.classList.toggle('glossy', l.gloss); el.classList.toggle('lit', c.border.on);
+  el.style.cssText = `--back:${r} ${g} ${b};--ink:${light ? '18 20 26' : '255 255 255'};--fill:${l.fill / 100};--tall:${l.thick}px;zoom:${c.scale / 100};--x:${c.place.x}${c.border.color ? ';--edge:' + c.border.color : ''}`;
   box.replaceChildren(el);
+  // The cards with the eyes have their color too.
+  const own = l.eyesColor === 'app' ? ['var(--accent)', 'var(--accent-2)'] : l.eyesColor ? [l.eyesColor, `color-mix(in srgb, ${l.eyesColor}, #fff 38%)`] : [];
+  ['--own', '--own2'].forEach((k, i) => own[i] ? box.parentNode.style.setProperty(k, own[i]) : box.parentNode.style.removeProperty(k));
 }
 function notchBody() {
   const box = $('#notch-body');
@@ -230,7 +252,7 @@ function notchBody() {
   const back = h('button', { className: 'ghost', textContent: ot('back'), onclick: () => {
     const c = S.notch;
     if (notchTab === 'pages') Object.assign(c, { order: copy(D.notch.order), hidden: [] }); else c[part] = copy(D.notch[part]);
-    if (notchTab === 'look') Object.assign(c, { scale: 100, eyes: true });
+    if (notchTab === 'look') Object.assign(c, { scale: D.notch.scale, eyes: D.notch.eyes, border: copy(D.notch.border) });
     if (notchTab === 'prayers') S.desk.prayerTune = copy(D.desk.prayerTune);
     changed(true); notchBody(); toast(t('reset.done'));
   } });

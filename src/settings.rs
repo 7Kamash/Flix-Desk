@@ -76,7 +76,7 @@ impl Notch {
 
 /// What the numbers in Notchi's settings can be.
 const NOTCH_RANGES: &[(&str, f64, f64)] = &[
-    ("/scale", 60.0, 180.0), ("/look/fill", 30.0, 100.0), ("/look/thick", 24.0, 60.0), ("/place/x", 0.0, 1.0), ("/small/peek", 0.0, 120.0),
+    ("/scale", 60.0, 180.0), ("/look/fill", 30.0, 100.0), ("/look/thick", 24.0, 60.0), ("/border/speed", 1.0, 3.0), ("/place/x", 0.0, 1.0), ("/small/peek", 0.0, 120.0),
     ("/notice/seconds", 2.0, 15.0), ("/notice/volume", 0.0, 100.0), ("/music/shift", -50.0, 50.0),
     ("/timer/focus", 1.0, 180.0), ("/timer/short", 1.0, 60.0), ("/timer/long", 1.0, 120.0), ("/timer/rounds", 2.0, 10.0),
     ("/water/goal", 500.0, 6000.0), ("/water/glass", 50.0, 1000.0), ("/water/every", 0.0, 480.0), ("/water/from", 0.0, 24.0), ("/water/to", 0.0, 24.0),
@@ -501,8 +501,8 @@ impl Settings {
         }
         let mut s: Settings = serde_json::from_value(all).map_err(|e| e.to_string())?;
         s.window_size = s.window_size.clamp(60, 160);
-        if !["orange", "blue", "yellow", "green", "purple"].contains(&s.accent.as_str()) {
-            s.accent = "orange".into();
+        if !["orange", "blue", "yellow", "green", "purple", "red"].contains(&s.accent.as_str()) {
+            color(&mut s.accent, "orange");
         }
         let t = &mut s.taskbar;
         t.height = t.height.clamp(24, 120);

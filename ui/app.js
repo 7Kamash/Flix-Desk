@@ -15,7 +15,7 @@ const T = {
     'st.symbolsError': 'ما قدر ينزّل ملف من مايكروسوفت. تأكد من الإنترنت', 'st.paused': 'وقّفته لأن ويندوز سكّر أكثر من مرة وهو شغال',
     'reset': 'رجّع الشكل الأصلي', 'reset.done': 'رجع مثل ما كان', retry: 'جرّب مرة ثانية',
     'taskbar.lead': 'الحجم والشفافية والألوان. التغيير بيبين على الشريط فورًا.',
-    accent: 'لون البرنامج', 'accent.note': 'لون الأزرار والإضاءة بهالنافذة', 'c.orange': 'برتقالي', 'c.blue': 'أزرق', 'c.yellow': 'أصفر', 'c.green': 'أخضر', 'c.purple': 'بنفسجي',
+    accent: 'لون البرنامج', 'accent.note': 'لون الأزرار والإضاءة بهالنافذة وبنوتشي', 'c.orange': 'برتقالي', 'c.blue': 'أزرق', 'c.yellow': 'أصفر', 'c.green': 'أخضر', 'c.purple': 'بنفسجي', 'c.red': 'أحمر', 'c.own': 'لون من عندك',
     place: 'ترتيب الشريط', middle: 'البرامج بالنص', 'middle.note': 'زر ويندوز والبحث بيضلّوا بالزاوية', tidy: 'الساعة والأيقونات بسطر واحد', 'tidy.note': 'التاريخ جنب الساعة، ونفس المسافة بين كل الأيقونات',
     logo: 'لون زر ابدأ والبحث', logoStart: 'شعار ويندوز', 'logoStart.note': 'زر ابدأ على شريط المهام', logoSearch: 'عدسة البحث', 'logoSearch.note': 'الأيقونة اللي جنب زر ابدأ', 'logo.same': 'مثل ويندوز',
     'size.note': 'ارتفاع الشريط وحجم الأيقونات', height: 'ارتفاع الشريط', icon: 'حجم الأيقونة', button: 'عرض الزر',
@@ -70,7 +70,7 @@ const T = {
     'st.symbolsError': "Couldn't download a file from Microsoft. Check your internet", 'st.paused': 'Turned off because Windows kept closing while it was on',
     'reset': 'Back to the original look', 'reset.done': 'Back to how it was', retry: 'Try again',
     'taskbar.lead': 'Size, transparency and colors. Changes show on the taskbar right away.',
-    accent: 'Color of the program', 'accent.note': 'The color of the buttons and the light in this window', 'c.orange': 'Orange', 'c.blue': 'Blue', 'c.yellow': 'Yellow', 'c.green': 'Green', 'c.purple': 'Purple',
+    accent: 'Color of the program', 'accent.note': 'The color of the buttons and the light, in this window and in Notchi', 'c.orange': 'Orange', 'c.blue': 'Blue', 'c.yellow': 'Yellow', 'c.green': 'Green', 'c.purple': 'Purple', 'c.red': 'Red', 'c.own': 'A color of your own',
     place: 'Arrangement', middle: 'Programs in the middle', 'middle.note': 'The Start button and Search stay in the corner', tidy: 'Clock and icons in one line', 'tidy.note': 'The date next to the time, and the same space between all icons',
     logo: 'Color of the Start button and Search', logoStart: 'Windows logo', 'logoStart.note': 'The Start button on the taskbar', logoSearch: 'Magnifying glass', 'logoSearch.note': 'The search button next to Start', 'logo.same': 'As Windows has it',
     'size.note': 'The height of the bar and the size of its icons', height: 'Bar height', icon: 'Icon size', button: 'Button width',
@@ -155,7 +155,7 @@ const THEMES = {
 };
 const LAYOUTS = ['', 'default', 'forceNewLayout', 'newLayoutSideBySide', 'disableNewLayoutKeepPhoneLink', 'legacyClassicLayout'];
 const PAGES = ['home', 'taskbar', 'start', 'notify', 'settingsApp', 'explorer', 'battery', 'desk', 'dock', 'control', 'notch', 'program', 'about'];
-const ACCENTS = ['orange', 'blue', 'yellow', 'green', 'purple'];
+const ACCENTS = ['orange', 'blue', 'yellow', 'green', 'purple', 'red'];
 const DEVICES = ['mouse', 'keyboard', 'headset', 'controller', 'laptop', 'other'];
 const FONTS = ['Segoe UI Semibold', 'Segoe UI', 'Tahoma', 'Segoe UI Variable Display', 'Arial', 'Consolas'];
 /// The parts that switch on and off, the page of each, and whose state it shows.
@@ -437,8 +437,14 @@ function advanced(s) {
     h('summary', {}, label(t('adv'), t('adv.note'))), body);
 }
 
-/// The five colors of this window: on the first page's taskbar, and on the program's page.
-const tones = () => ACCENTS.map(c => h('button', { 'data-c': c, title: t('c.' + c), ariaLabel: t('accent') + ': ' + t('c.' + c), onclick: () => { S.accent = c; changed(true); } }));
+/// The colors of the program: on the first page's taskbar, and on the program's page.
+const tone = (c, onclick) => h('button', { 'data-c': c, title: t('c.' + c), ariaLabel: t('accent') + ': ' + t('c.' + c), onclick });
+function tones() {
+  // It opens with the color that is on now.
+  const pick = h('input', { type: 'color', tabIndex: -1, ariaLabel: t('c.own'), oninput: () => { S.accent = pick.value; changed(); } });
+  const own = tone('own', () => { pick.value = '#' + getComputedStyle(document.documentElement).getPropertyValue('--a').trim().split(/\s+/).map(n => hex2(+n)).join(''); if (S.accent[0] === '#') pick.value = S.accent; pick.showPicker(); });
+  return [...ACCENTS.map(c => tone(c, () => { S.accent = c; changed(true); })), h('span', { className: 'own-tone' }, own, pick)];
+}
 
 function home() {
   $('#tones').replaceChildren(...tones());
@@ -455,8 +461,9 @@ function home() {
 
 /// What follows the settings without the page being built again.
 function live() {
-  document.documentElement.dataset.accent = S.accent;
-  document.querySelectorAll('[data-c]').forEach(b => { b.classList.toggle('on', b.dataset.c === S.accent); b.ariaPressed = b.dataset.c === S.accent; });
+  accentOn(document.documentElement, S.accent);
+  const mine = S.accent[0] === '#' ? 'own' : S.accent;
+  document.querySelectorAll('[data-c]').forEach(b => { b.classList.toggle('on', b.dataset.c === mine); b.ariaPressed = b.dataset.c === mine; });
   const b = S.taskbar.on ? S.taskbar : { height: 48, icon: 24, button: 44 };
   const g = S.glass.on ? S.glass : { mode: 'normal', line: true };
   const desk = $('.desk'), bar = $('.desk-bar');
