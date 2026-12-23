@@ -10,6 +10,7 @@ mod dock;
 mod early;
 mod engine;
 mod icons;
+mod look;
 mod net;
 mod notch;
 mod notes;
@@ -413,12 +414,39 @@ async fn export(app: AppHandle) -> Result<bool, String> {
     settings.save(&path).map(|_| true)
 }
 
+/// The settings file that the person chooses, if they do. Some editors put a
+/// mark at the start of the text.
+fn pick(app: &AppHandle) -> Result<Option<Value>, String> {
+    let file = app.dialog().file().add_filter("Flix Desk", &["json"]).blocking_pick_file();
+    let Some(path) = file.and_then(|f| f.into_path().ok()) else { return Ok(None) };
+    let text = std::fs::read_to_string(path).map_err(|e| e.to_string())?;
+    serde_json::from_str(text.trim_start_matches('\u{feff}')).map(Some).map_err(|e| e.to_string())
+}
+
+/// The look alone, to give to someone else.
+#[tauri::command]
+async fn look_save(app: AppHandle) -> Result<bool, String> {
+    let file = app.dialog().file().add_filter("Flix Desk", &["json"]).set_file_name("My words.json").blocking_save_file();
+    let Some(path) = file.and_then(|f| f.into_path().ok()) else { return Ok(false) };
+    let name = path.file_stem().unwrap_or_default().to_string_lossy();
+    let look = look::save(&app.state::<App>().settings(), &name)?;
+    let text = serde_json::to_string_pretty(&look).map_err(|e| e.to_string())?;
+    std::fs::write(&path, text).map(|_| true).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn look_open(app: AppHandle) -> Result<bool, String> {
+    let Some(value) = pick(&app)? else { return Ok(false) };
+    change(&app, look::wear(&app.state::<App>().settings(), &value)?).map(|_| true)
+}
+
 #[tauri::command]
 async fn import(app: AppHandle) -> Result<bool, String> {
-    let file = app.dialog().file().add_filter("Flix Desk", &["json"]).blocking_pick_file();
-    let Some(path) = file.and_then(|f| f.into_path().ok()) else { return Ok(false) };
-    let text = std::fs::read_to_string(path).map_err(|e| e.to_string())?;
-    let value: Value = serde_json::from_str(&text).map_err(|e| e.to_string())?;
+    let Some(value) = pick(&app)? else { return Ok(false) };
+    // As a copy of everything it would take the dock's icons and the city away.
+    if look::is_look(&value) {
+        return change(&app, look::wear(&app.state::<App>().settings(), &value)?).map(|_| true);
+    }
     if !value.is_object() || value.get("taskbar").is_none() {
         return Err("not a Flix Desk file".into());
     }
@@ -637,7 +665,7 @@ fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .invoke_handler(tauri::generate_handler![
-            load, status, save, set_autostart, restart_explorer, retry, refresh_batteries, export, import, stop, uninstall,
+            load, status, save, set_autostart, restart_explorer, retry, refresh_batteries, export, import, look_save, look_open, stop, uninstall,
             check_update, install_update, project_page,
             get_icue, icue_page, desk_load, desk_keep, desk_region, desk_through, desk_arrange, desk_move, desk_notify, recite, copy_text, open_verse, open_settings,
             dock_picture, dock_choose, dock_item, dock_icon, dock_reset,

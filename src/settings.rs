@@ -22,6 +22,7 @@ pub struct Settings {
     pub seen: String,
     /// The size of the panel, in percent of what suits the screen.
     pub window_size: u32,
+    pub text: Text,
     pub taskbar: Taskbar,
     pub glass: Glass,
     pub logo: Logo,
@@ -34,6 +35,15 @@ pub struct Settings {
     pub dock: Dock,
     pub control: Control,
     pub notch: Notch,
+}
+
+/// The words on the desktop, in the control center and in Notchi.
+#[derive(Serialize, Deserialize, Clone, PartialEq)]
+pub struct Text {
+    /// Empty leaves each its own.
+    pub font: String,
+    /// 100 to 900; 0 leaves each its own.
+    pub weight: u32,
 }
 
 /// The small shape at the upper edge of the screen. Only what is asked for
@@ -506,6 +516,10 @@ impl Settings {
         if !["orange", "blue", "yellow", "green", "purple", "red"].contains(&s.accent.as_str()) {
             color(&mut s.accent, "orange");
         }
+        s.text.font = s.text.font.chars().filter(|c| !c.is_control()).take(64).collect::<String>().trim().into();
+        if s.text.weight != 0 {
+            s.text.weight = s.text.weight.clamp(100, 900);
+        }
         let t = &mut s.taskbar;
         t.height = t.height.clamp(24, 120);
         t.icon = t.icon.clamp(8, 96);
@@ -738,6 +752,15 @@ mod tests {
         let s = Settings::from_value(serde_json::json!({"taskbar": {"height": 9000}, "explorer": {"dark": {"a": 5}}, "desk": {"clockStyle": "words"}})).unwrap();
         assert_eq!((s.taskbar.height, s.taskbar.icon, s.explorer.dark.a, s.explorer.light.a), (120, 18, 5, 200));
         assert_eq!(s.desk.clock_style, "glass");
+    }
+
+    #[test]
+    fn a_font_of_ones_own() {
+        let read = |v| Settings::from_value(v).unwrap();
+        let s = read(serde_json::json!({"accent": "#D9d9d9", "text": {"font": " Bahnschrift\n", "weight": 5000}}));
+        assert_eq!((s.accent.as_str(), s.text.font.as_str(), s.text.weight), ("#D9d9d9", "Bahnschrift", 900));
+        let s = read(serde_json::json!({"accent": "#12345"}));
+        assert_eq!((s.accent.as_str(), s.text.font.as_str(), s.text.weight), ("orange", "", 0));
     }
 
     #[test]

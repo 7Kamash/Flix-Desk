@@ -42,6 +42,8 @@ const T = {
     'program.lead': 'اللغة والتشغيل والنسخ الاحتياطي.', lang: 'اللغة', 'lang.note': 'لغة النافذة وقائمة الأيقونة', win: 'حجم النافذة', 'win.note': 'بينحسب لحاله حسب شاشتك، ومن هون بتصغّره أو بتكبّره', 'win.s': 'أصغر', 'win.m': 'حسب الشاشة', 'win.l': 'أكبر',
     autostart: 'يشتغل مع ويندوز', 'autostart.note': 'بدونه بيرجع شكل ويندوز الأصلي بعد كل إعادة تشغيل',
     restart: 'إعادة تشغيل Explorer', 'restart.note': 'بيسكّر نوافذ الملفات المفتوحة وبيرجع الشريط بعد ثواني', 'restart.do': 'أعد التشغيل', 'restart.done': 'عم يعيد التشغيل…',
+    text: 'خط الكلام', 'text.note': 'على سطح المكتب ولوحة التحكم ونوتشي', 'text.own': 'كل واحد بخطه', 'text.weight': 'السماكة', 'w.0': 'مثل ما هي', 'w.300': 'رفيع', 'w.400': 'عادي', 'w.600': 'عريض شوي',
+    'look.file': 'شكلي', 'look.file.note': 'ملف بتبعته لغيرك: الشكل بس، بدون أيقوناتك ومدينتك وأماكنك', 'look.save': 'احفظ شكلي', 'look.open': 'افتح شكل', 'look.saved': 'انحفظ الشكل', 'look.opened': 'تركّب الشكل الجديد',
     backup: 'نسخة من إعداداتي', 'backup.note': 'ملف واحد فيه كل شي', 'backup.save': 'احفظ نسخة', 'backup.load': 'افتح نسخة', 'backup.saved': 'انحفظت النسخة', 'backup.loaded': 'رجعت إعداداتك من النسخة',
     all: 'رجّع كل شي للشكل الأصلي', 'all.note': 'الإعدادات اللي بييجي فيها البرنامج',
     quit: 'إيقاف Flix Desk', 'quit.note': 'بيسكّر البرنامج وبيرجع شكل ويندوز العادي', 'quit.do': 'أوقفه',
@@ -97,6 +99,8 @@ const T = {
     'program.lead': 'Language, startup and backup.', lang: 'Language', 'lang.note': 'For this window and the tray menu', win: 'Window size', 'win.note': 'It follows your screen; make it smaller or larger here', 'win.s': 'Smaller', 'win.m': 'By screen', 'win.l': 'Larger',
     autostart: 'Start with Windows', 'autostart.note': "Without it, Windows' own look comes back after every restart",
     restart: 'Restart Explorer', 'restart.note': 'Closes open file windows. The taskbar comes back in a few seconds', 'restart.do': 'Restart', 'restart.done': 'Restarting…',
+    text: 'Font of the text', 'text.note': 'On the desktop, in the control center and in Notchi', 'text.own': 'As each has it', 'text.weight': 'Weight', 'w.0': 'As it is', 'w.300': 'Light', 'w.400': 'Regular', 'w.600': 'Semibold',
+    'look.file': 'My look', 'look.file.note': 'A file to give to others: only the look, without your icons, your city or your places', 'look.save': 'Save my look', 'look.open': 'Open a look', 'look.saved': 'Look saved', 'look.opened': 'The new look is on',
     backup: 'A copy of my settings', 'backup.note': 'One file with everything in it', 'backup.save': 'Save a copy', 'backup.load': 'Open a copy', 'backup.saved': 'Copy saved', 'backup.loaded': 'Your settings are back',
     all: 'Everything back to the original look', 'all.note': 'The settings Flix Desk comes with',
     quit: 'Stop Flix Desk', 'quit.note': "Closes the program and brings back Windows' normal look", 'quit.do': 'Stop it',
@@ -157,7 +161,7 @@ const LAYOUTS = ['', 'default', 'forceNewLayout', 'newLayoutSideBySide', 'disabl
 const PAGES = ['home', 'taskbar', 'start', 'notify', 'settingsApp', 'explorer', 'battery', 'desk', 'dock', 'control', 'notch', 'program', 'about'];
 const ACCENTS = ['orange', 'blue', 'yellow', 'green', 'purple', 'red'];
 const DEVICES = ['mouse', 'keyboard', 'headset', 'controller', 'laptop', 'other'];
-const FONTS = ['Segoe UI Semibold', 'Segoe UI', 'Tahoma', 'Segoe UI Variable Display', 'Arial', 'Consolas'];
+const FONTS = ['Segoe UI Semibold', 'Segoe UI', 'Tahoma', 'Segoe UI Variable Display', 'Arial', 'Bahnschrift', 'Consolas'];
 /// The parts that switch on and off, the page of each, and whose state it shows.
 const PARTS = [['size', 'taskbar', 'taskbar', 'taskbar'], ['glass', 'taskbar', 'glass', 'taskbar'], ['start', 'start', 'start', 'start'],
   ['notify', 'notify', 'notify', 'notify'], ['settingsApp', 'settingsApp', 'settingsApp', 'settingsApp'], ['explorer', 'explorer', 'explorer', 'explorer'],
@@ -379,8 +383,12 @@ const build = {
         ...updateRows(),
         act('lang', seg([['ar', 'عربي'], ['en', 'English']], () => S.lang, v => { S.lang = v; render(); })),
         act('accent', h('div', { className: 'tones' }, ...tones())),
+        act('text', select([['', t('text.own')], ...[...new Set([S.text.font, ...FONTS])].filter(Boolean).map(f => [f, f])], () => S.text.font, v => S.text.font = v, t('font')),
+          select([...new Set([0, 300, 400, 600, S.text.weight])].map(w => [String(w), [0, 300, 400, 600].includes(w) ? t('w.' + w) : String(w)]), () => String(S.text.weight), v => S.text.weight = +v, t('text.weight'))),
         act('win', seg([['85', t('win.s')], ['100', t('win.m')], ['120', t('win.l')]], () => S.windowSize, v => { S.windowSize = +v; })),
         act('autostart', h('label', { className: 'switch' }, start, h('i'))),
+        act('look.file', btn('look.save', () => invoke('look_save').then(ok => ok && toast(t('look.saved'))).catch(fail)),
+          btn('look.open', () => invoke('look_open').then(async ok => { if (ok) { await load(); render(); toast(t('look.opened')); } }).catch(fail))),
         act('backup', btn('backup.save', () => invoke('export').then(ok => ok && toast(t('backup.saved'))).catch(fail)),
           btn('backup.load', () => invoke('import').then(async ok => { if (ok) { await load(); render(); toast(t('backup.loaded')); } }).catch(fail))),
         act('all', sure('reset', () => { S = { ...copy(D), lang: S.lang, updates: S.updates, seen: S.seen, desk: { ...copy(D.desk), place: S.desk.place } }; changed(true); render(); toast(t('reset.done')); })),
@@ -462,7 +470,7 @@ function home() {
 
 /// What follows the settings without the page being built again.
 function live() {
-  accentOn(document.documentElement, S.accent);
+  accentOn(document.documentElement, S.accent); wordsOn(document.documentElement, { font: S.text.font });
   const mine = S.accent[0] === '#' ? 'own' : S.accent;
   document.querySelectorAll('[data-c]').forEach(b => { b.classList.toggle('on', b.dataset.c === mine); b.ariaPressed = b.dataset.c === mine; });
   const b = S.taskbar.on ? S.taskbar : { height: 48, icon: 24, button: 44 };

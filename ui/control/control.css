@@ -6,7 +6,9 @@
 .pale { --fg: #131722; --soft: rgba(15,20,32,.62); --faint: rgba(15,20,32,.12); --edge: rgba(255,255,255,.65); --lit: #2a6be0; --mark: #fff; }
 * { box-sizing: border-box; margin: 0; }
 html, body { height: 100%; overflow: hidden; background: transparent; user-select: none; }
-body { font: 600 1.35rem/1.35 "Segoe UI", Tahoma, sans-serif; color: var(--fg); }
+body { font: 600 1.35rem/1.35 var(--font, "Segoe UI"), "Segoe UI", Tahoma, sans-serif; color: var(--fg); }
+/* One weight for all words, if the person wants that. */
+.weighted * { font-weight: var(--weight) !important; }
 button { font: inherit; color: inherit; background: none; border: 0; padding: 0; }
 svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; width: 2.4rem; height: 2.4rem; display: block; }
 

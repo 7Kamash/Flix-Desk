@@ -103,6 +103,10 @@
 
 <p align="center"><img src="docs/readme/ar/colors.webp" alt="نافذة Flix Desk بألوانها الستة ولون من عندك" width="860"></p>
 
+### شكلك بملف واحد
+
+زر «احفظ شكلي» بصفحة البرنامج بيعمل ملف JSON واحد فيه ألوانك وخطوطك وأحجامك وقواعدك، بدون أيقوناتك ولا مدينتك ولا أي شي عنك. ابعته لصاحبك، أو افتح ملفه، أو خلّي أي AI يعدّله: [كيف بتشتغل الأشكال](docs/LOOKS.md) (بالإنكليزي).
+
 ## التركيب
 
 1. نزّل [Flix-Desk-Setup.exe](https://github.com/Sattout-Flix/Flix-Desk/releases/latest/download/Flix-Desk-Setup.exe) وافتحه.

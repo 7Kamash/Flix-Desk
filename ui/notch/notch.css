@@ -6,7 +6,9 @@
 [data-accent=blue] { --a: #2f7df6; --a2: #7dbcff; } [data-accent=yellow] { --a: #f5b800; --a2: #ffd45c; } [data-accent=green] { --a: #20b254; --a2: #74e6a0; } [data-accent=purple] { --a: #8b5cf6; --a2: #c4a8ff; } [data-accent=red] { --a: #ee3344; --a2: #ff8088; }
 * { box-sizing: border-box; margin: 0; scrollbar-width: none; }
 html, body { height: 100%; overflow: hidden; background: transparent; user-select: none; }
-body { font: 600 1.3rem/1.35 "Segoe UI Variable Text", "Segoe UI", Tahoma, sans-serif; color: var(--fg); }
+body { font: 600 1.3rem/1.35 var(--font, "Segoe UI Variable Text"), "Segoe UI", Tahoma, sans-serif; color: var(--fg); }
+/* One weight for all words, if the person wants that. */
+.weighted * { font-weight: var(--weight) !important; }
 button, input { font: inherit; color: inherit; background: none; border: 0; padding: 0; } button { cursor: default; }
 svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; width: 1.8rem; height: 1.8rem; display: block; flex: none; }
 [hidden] { display: none !important; }
@@ -80,7 +82,7 @@ header { grid-column: 1 / -1; display: flex; align-items: center; gap: .9rem; pa
 .quick #dots button, .quick #dots svg { transition-duration: .1s; }
 
 .card { background: linear-gradient(180deg, rgb(var(--ink) / .105), rgb(var(--ink) / .05)); border-radius: 1.8rem; box-shadow: inset 0 0 0 .1rem var(--line), inset 0 .1rem 0 rgb(var(--ink) / .07); padding: 1.2rem 1.3rem; min-width: 0; min-height: 0; } .grow { flex: 1; } .col { display: flex; flex-direction: column; gap: .8rem; min-width: 0; min-height: 0; } .row { display: flex; align-items: center; gap: .8rem; min-width: 0; } .mid2 { justify-content: center; align-items: center; text-align: center; }
-.soft { color: var(--soft); font-size: 1.15rem; font-weight: 500; } .cut { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; } .huge { font: 600 3.6rem/1 "Segoe UI Variable Display", "Segoe UI", sans-serif; letter-spacing: -.03em; font-variant-numeric: tabular-nums; background: linear-gradient(180deg, var(--fg) 35%, rgb(var(--ink) / .62)); -webkit-background-clip: text; color: transparent; }
+.soft { color: var(--soft); font-size: 1.15rem; font-weight: 500; } .cut { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; } .huge { font: 600 3.6rem/1 var(--font, "Segoe UI Variable Display"), "Segoe UI", sans-serif; letter-spacing: -.03em; font-variant-numeric: tabular-nums; background: linear-gradient(180deg, var(--fg) 35%, rgb(var(--ink) / .62)); -webkit-background-clip: text; color: transparent; }
 /* The picture of the song, soft, behind what is about it. */
 .cover { position: relative; isolation: isolate; overflow: hidden; } .cover.full::before { content: ""; position: absolute; inset: -3rem; z-index: -1; background: linear-gradient(rgb(var(--back) / .3), rgb(var(--back) / .62)), var(--art) center/cover; filter: blur(2.2rem) saturate(1.5); }
 .thin-line { height: .35rem; border-radius: .2rem; overflow: hidden; background: rgb(var(--ink) / .16); direction: ltr; } .thin-line::before { content: ""; display: block; height: 100%; width: calc(var(--n, 0) * 100%); border-radius: inherit; background: var(--fg); }

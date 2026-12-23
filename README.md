@@ -102,6 +102,10 @@ Press one of the squares on the first page, and the whole window takes its color
 
 <p align="center"><img src="docs/readme/en/colors.webp" alt="Flix Desk's window in its six colors and one of your own" width="860"></p>
 
+### Looks to share
+
+*Save my look* on the *Program* page makes one JSON file with your colors, fonts, sizes and rules, and without your icons, your city or anything else about you. Send it to a friend, open theirs, or let an AI change it: [how looks work](docs/LOOKS.md).
+
 ## Install
 
 1. Download [Flix-Desk-Setup.exe](https://github.com/Sattout-Flix/Flix-Desk/releases/latest/download/Flix-Desk-Setup.exe) and open it.

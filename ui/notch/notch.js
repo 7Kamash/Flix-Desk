@@ -402,7 +402,7 @@ const EYES = ['pill', 'dots', 'round', 'shiny', 'smile', 'cat', 'robot', 'one'],
 function apply(all) {
   if (C && JSON.stringify(C.border) !== JSON.stringify(all.notch.border)) tryUntil = Date.now() + 6000;
   A = all; C = all.notch;
-  root.lang = A.lang; root.dir = en() ? 'ltr' : 'rtl'; accentOn(root, A.accent, true);
+  root.lang = A.lang; root.dir = en() ? 'ltr' : 'rtl'; accentOn(root, A.accent, true); wordsOn(root, A.text);
   root.style.fontSize = C.scale / 10 + 'px';
   const [r, g, b] = rgb(/^#[\da-f]{6}$/i.test(C.look.color) ? C.look.color : '#000000'), light = .299 * r + .587 * g + .114 * b > 150;
   for (const [k, v] of Object.entries({ '--back': `${r} ${g} ${b}`, '--ink': light ? '18 20 26' : '255 255 255', '--fill': C.look.fill / 100 })) root.style.setProperty(k, v);

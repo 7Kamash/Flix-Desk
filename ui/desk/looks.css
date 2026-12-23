@@ -3,7 +3,7 @@
 @font-face { font-family: "Amiri Quran"; src: url(fonts/AmiriQuran.woff2) format("woff2"); font-display: block; }
 @font-face { font-family: "Scheherazade New"; src: url(fonts/ScheherazadeNew.woff2) format("woff2"); font-display: block; }
 @font-face { font-family: "Noto Naskh Arabic"; src: url(fonts/NotoNaskhArabic.woff2) format("woff2"); font-display: block; }
-.looks { --ui: "Segoe UI Variable Text", "Segoe UI", system-ui, Tahoma, sans-serif; --display: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+.looks { --ui: var(--font, "Segoe UI Variable Text"), "Segoe UI", system-ui, Tahoma, sans-serif; --display: var(--font, "Segoe UI Variable Display"), "Segoe UI", system-ui, sans-serif;
   --lift: drop-shadow(0 4px 24px rgba(0,0,0,.35)) drop-shadow(0 1px 2px rgba(0,0,0,.25)); color: var(--ink); font: 14px/1.4 var(--ui); font-variant-numeric: tabular-nums; }
 .looks .hm { display: flex; align-items: baseline; font: 200 112px/1 var(--display); letter-spacing: -2px; direction: ltr;
   color: transparent; background: linear-gradient(180deg, var(--ink) 30%, color-mix(in srgb, var(--ink) 74%, transparent)); -webkit-background-clip: text; background-clip: text; filter: var(--lift); }
