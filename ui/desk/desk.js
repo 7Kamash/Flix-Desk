@@ -22,7 +22,7 @@ const TEXT = {
     inTime: 'بعد {t}', hm: '{h} س {m} د', mOnly: '{m} د', pickCity: 'اختر مدينتك لعرض مواقيت الصلاة', prayerNow: 'حان الآن وقت صلاة {p}', prayerPlace: 'حسب توقيت {c}',
     am: 'صباحًا', pm: 'مساءً', morning: 'صباح الخير', afternoon: 'طاب يومك', evening: 'مساء الخير',
     copied: 'نُسخت الآية', copyFail: 'تعذّر النسخ', added: 'أُضيفت إلى المفضلة', removed: 'أُزيلت من المفضلة', audioFail: 'تعذّر تشغيل الصوت، تحقّق من اتصالك بالإنترنت', adhkarPlay: 'استمع بصوت مشاري العفاسي', adhkarPause: 'إيقاف', reader: 'مشاري راشد العفاسي',
-    khatmaBar: 'الختمة {p}٪', khatmaEnd: 'أتممت ختم القرآن، تقبّل الله منك. تبدأ الآن ختمة جديدة.', arrange: 'اسحب أي قطعة إلى مكانها', reset: 'أعدها إلى أماكنها', done: 'تم', close: 'إغلاق',
+    khatmaBar: 'الختمة {p}٪', khatmaEnd: 'أتممت ختم القرآن، تقبّل الله منك. تبدأ الآن ختمة جديدة.', close: 'إغلاق',
   },
   en: {
     prev: 'Previous verse', next: 'Next verse', play: 'Play the recitation', pause: 'Stop the recitation', copy: 'Copy the verse', fav: 'Add to favorites', unfav: 'Remove from favorites',
@@ -39,7 +39,7 @@ const TEXT = {
     inTime: 'in {t}', hm: '{h}h {m}m', mOnly: '{m}m', pickCity: 'Choose your city to see the prayer times', prayerNow: 'Time for {p} prayer', prayerPlace: 'Prayer times for {c}',
     am: 'AM', pm: 'PM', morning: 'Good morning', afternoon: 'Good afternoon', evening: 'Good evening',
     copied: 'Verse copied', copyFail: "Couldn't copy", added: 'Added to favorites', removed: 'Removed from favorites', audioFail: "Couldn't play the sound. Check your internet connection", adhkarPlay: 'Listen, recited by Mishary Alafasy', adhkarPause: 'Pause', reader: 'Mishary Rashid Alafasy',
-    khatmaBar: 'Khatma {p}%', khatmaEnd: 'You have completed the Quran, may Allah accept it from you. A new khatma begins now.', arrange: 'Drag anything to its place', reset: 'Put them back', done: 'Done', close: 'Close',
+    khatmaBar: 'Khatma {p}%', khatmaEnd: 'You have completed the Quran, may Allah accept it from you. A new khatma begins now.', close: 'Close',
   },
 };
 const ITEMS = ['clock', 'date', 'prayers', 'reminders', 'verse'];
@@ -49,7 +49,9 @@ const MOON = '<svg viewBox="0 0 24 24"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 
 const STAR = '<svg class="star" viewBox="0 0 24 24"><path d="M12 3l2.200 3.600 4.100-1-1 4.100L21 12l-3.700 2.300 1 4.100-4.100-1L12 21l-2.200-3.600-4.100 1 1-4.100L3 12l3.700-2.300-1-4.100 4.100 1z"/></svg>';
 const MOSQUE = '<svg viewBox="0 0 24 24"><path d="M12 3c2.500 2 4 3.800 4 5.600A4 4 0 0 1 12 12.500 4 4 0 0 1 8 8.600C8 6.800 9.500 5 12 3z"/><path d="M5 21v-6.500a7 7 0 0 1 14 0V21M3 21h18M10 21v-3a2 2 0 0 1 4 0v3"/></svg>';
 
-let C, LANG, K, DOCK, SCREEN, LEAD, WALL, wallSize = null, reciting = false, elsewhere = false, arranging = false;
+let C, LANG, K, DOCK, SCREEN, LEAD, HERE = true, WALL, wallSize = null, reciting = false, elsewhere = false, arranging = false;
+/// The arranging, once edit.js is there.
+let editing = { busy: () => false, draw() {}, follow() {}, turn() {} };
 const en = () => LANG === 'en';
 const t = (k, v = {}) => TEXT[en() ? 'en' : 'ar'][k].replace(/\{(\w+)\}/g, (_, n) => v[n]);
 const arabic = n => Number(n).toLocaleString('ar-EG', { useGrouping: false });
@@ -103,7 +105,7 @@ function walls(only) {
 // ---- the icons of the desktop below: they are seen through the glass, and
 // the mouse is theirs, except on the buttons
 let ICONS = [], asked = 0;
-const BUTTONS = 'button:not(.pnext), input, .vol, #sheet, #toast, #hint';
+const BUTTONS = 'button:not(.pnext), input, .vol, #sheet, #toast';
 const meet = r => ICONS.filter(([x, y, w, h]) => x < r.right && x + w > r.left && y < r.bottom && y + h > r.top);
 /// Leaves the blurred wallpaper out where an icon is.
 function showIcons(box, r) {
@@ -145,13 +147,17 @@ let wallImage = null, wallReady = false, land = null, landOf = '', drawnOf = '';
 const glassOf = () => { const el = bodyOf('clock').querySelector('.ck-glass'); return el?.dataset.time && visible(el) ? el : null; };
 const zoomOf = el => +getComputedStyle(el.closest('.body')).zoom || 1;
 function glassWidth(el, unit) { el.dataset.unit = unit; el.style.width = DeskGlass.row(el.dataset.time).width * unit / zoomOf(el) + 'px'; }
+/// The edge that the dock is at on this screen; "" is in the open, null is on another one.
+function dockSide() {
+  const mine = DOCK?.on !== false && (DOCK?.monitor === 'all' || DOCK?.monitor === SCREEN.name || DOCK?.monitor === 'primary' && SCREEN.primary);
+  return mine ? DOCK.sides?.[SCREEN.name] ?? (DOCK.places?.[SCREEN.name] ? '' : DOCK.edge ?? 'bottom') : null;
+}
 /// How far down things may go: the dock keeps its place free.
 function floor() {
-  const here = DOCK?.monitor === 'all' || DOCK?.monitor === SCREEN.name || DOCK?.monitor === 'primary' && SCREEN.primary;
-  const at = here && DOCK.height ? DOCK.places?.[SCREEN.name] : null;
+  const side = dockSide(), at = side === '' && DOCK.height ? DOCK.places[SCREEN.name] : null;
   // Dragged somewhere else it is only in the way in the lower part.
   if (at) return at[1] > .6 ? Math.min(innerHeight - 40, at[1] * innerHeight - DOCK.thick / 2 - 16) : innerHeight - 40;
-  return innerHeight - Math.max(40, here ? DOCK.height + 16 : 0);
+  return innerHeight - Math.max(40, side === 'bottom' ? DOCK.height + 16 : 0);
 }
 /// The numbers go down to the land of the wallpaper. What was put below the
 /// clock makes room for them, and is back in its own place with another clock.
@@ -208,6 +214,7 @@ function settle() {
     placeSheet();
     walls();
     region();
+    editing.follow();
   });
 }
 async function newWall(wall) {
@@ -220,16 +227,21 @@ async function newWall(wall) {
 }
 
 // ================= the settings =================
+const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)).join(' ');
+/// A screen that only the dock is on has a page while things are arranged.
+const here = () => C.on && HERE;
 function apply() {
   const root = document.documentElement, body = document.body;
   root.lang = LANG; root.dir = en() ? 'ltr' : 'rtl';
   body.style.setProperty('--ink', C.color); body.style.setProperty('--soft', C.accent);
   body.dataset.font = C.verseFont; body.dataset.buttons = C.verseButtons;
+  // The boxes in one color; without one each is as dark as it was made.
+  body.classList.toggle('tinted', !!C.tint); body.style.setProperty('--tint', C.tint ? rgb(C.tint) : '0 0 0');
   body.classList.toggle('no-info', !C.verseInfo);
   const fit = Math.min(1, Math.max(.55, innerHeight / 940));
   for (const k of ITEMS) {
     const s = C[k], el = itemOf(k), bare = !s.box && !s.blur;
-    el.hidden = !s.on;
+    el.hidden = !s.on || !here();
     el.classList.toggle('bare', bare);
     el.classList.toggle('free', !!C.places[SCREEN.name]?.[k]);
     if (!el.classList.contains('free')) el.style.left = el.style.top = '';
@@ -245,8 +257,6 @@ function apply() {
   look('date', DATES[C.dateStyle] ?? DATES.plain, C.dateKind === 'both' ? '' : ' only-' + C.dateKind);
   for (const [id, k] of Object.entries({ prev: 'prev', next: 'next', copy: 'copy', tafsir: 'tafsir', read: 'read', shuffle: 'shuffle', open: 'open', sheetClose: 'close' })) $(id).title = t(k);
   $('play').title = t(reciting ? 'pause' : 'play');
-  const hint = $('hint');
-  hint.children[0].textContent = t('arrange'); hint.children[1].textContent = t('reset'); hint.children[2].textContent = t('done');
   if (current >= 0) card(current);
   // Nothing plays without its button.
   if (!C.reminders.on || !C.adhkar) stopVoice();
@@ -740,42 +750,14 @@ sheetHead.addEventListener('dblclick', e => {
   const { [SCREEN.name]: _, ...rest } = K.sheet;
   keep({ sheet: rest }); settle();
 });
-movable($('hint'), $('hint'), (left, top) => {
-  const el = $('hint');
-  Object.assign(el.style, { translate: 'none', bottom: 'auto', left: Math.min(Math.max(left, 8), innerWidth - el.offsetWidth - 8) + 'px', top: Math.min(Math.max(top, 8), innerHeight - el.offsetHeight - 8) + 'px' });
-});
-function arrange(on) {
-  arranging = on;
-  document.body.classList.toggle('arranging', on);
-  $('arrange').hidden = $('hint').hidden = !on;
-  if (on) $('sheet').hidden = true;
-  settle();
-}
-document.addEventListener('pointerdown', e => {
-  const el = arranging && e.target.closest?.('.item');
-  if (!el) return;
-  const r = el.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top, k = el.dataset.item, mine = C.places[SCREEN.name] ??= {};
-  el.setPointerCapture(e.pointerId); el.classList.add('held');
-  const move = e => {
-    let x = (e.clientX - dx + r.width / 2) / innerWidth;
-    const middle = Math.abs(x - .5) * innerWidth < 14;
-    if (middle) x = .5;
-    $('middle').classList.toggle('on', middle);
-    mine[k] = [x, Math.max(0, (e.clientY - dy) / innerHeight)];
-    el.classList.add('free');
-    settle();
-  };
-  const up = () => { el.removeEventListener('pointermove', move); el.classList.remove('held'); $('middle').classList.remove('on'); if (mine[k]) invoke('desk_move', { screen: SCREEN.name, item: k, to: mine[k] }); };
-  el.addEventListener('pointermove', move);
-  el.addEventListener('pointerup', up, { once: true });
-});
-document.querySelector('[data-do=done]').onclick = () => invoke('desk_arrange', { on: false });
-document.querySelector('[data-do=reset]').onclick = () => invoke('desk_move', { screen: SCREEN.name, item: null, to: null });
-
 // ================= the start =================
 document.addEventListener('contextmenu', e => e.preventDefault());
 document.addEventListener('dblclick', e => { if (!arranging && !e.target.closest('button, input, #sheet, .vol')) invoke('open_settings'); });
-listen('desk', e => { ({ desk: C, lang: LANG, dock: DOCK } = e.payload); wordsOn(document.documentElement, e.payload.text); apply(); });
+listen('desk', e => {
+  // The hand is ahead of what comes back from the program.
+  if (editing.busy()) return;
+  ({ desk: C, lang: LANG, dock: DOCK } = e.payload); wordsOn(document.documentElement, e.payload.text); apply(); editing.draw();
+});
 listen('desk-kept', e => {
   const was = K.verse;
   Object.assign(K, e.payload);
@@ -785,18 +767,19 @@ listen('desk-kept', e => {
   if ('slot' in e.payload && !e.payload.slot) turn();
 });
 listen('desk-wall', e => { newWall(e.payload); apply(); });
-listen('desk-arrange', e => arrange(e.payload));
+listen('desk-arrange', e => editing.turn(e.payload));
 /// One screen at a time has the sound.
 listen('desk-reciting', e => { if (e.payload.label === SCREEN.name) return; elsewhere = e.payload.on; if (elsewhere) { if (reciting) stopAudio(); stopVoice(); } });
 addEventListener('resize', () => C && apply());
 document.addEventListener('visibilitychange', () => { if (C && !document.hidden) tick(); });
 document.fonts.addEventListener('loadingdone', () => C && settle());
 (async () => {
+  if (document.readyState === 'loading') await new Promise(done => addEventListener('DOMContentLoaded', done));
   const all = await invoke('desk_load');
-  wordsOn(document.documentElement, all.text); C = all.desk; LANG = all.lang; DOCK = all.dock; K = all.kept; SCREEN = all.screen; LEAD = all.lead; ICONS = all.icons ?? [];
+  wordsOn(document.documentElement, all.text); C = all.desk; LANG = all.lang; DOCK = all.dock; K = all.kept; SCREEN = all.screen; LEAD = all.lead; HERE = all.here ?? true; ICONS = all.icons ?? [];
   current = K.verse ?? -1;
   apply();
-  if (all.arranging) arrange(true);
+  if (all.arranging) editing.turn(true);
   await newWall(all.wall);
   // On the minute.
   const again = () => setTimeout(() => { turn(); tick(); times(); again(); }, 60000 - Date.now() % 60000 + 20);

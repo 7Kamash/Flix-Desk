@@ -1,12 +1,18 @@
 {
-  "2.4.0": {
+  "2.5.0": {
     "ar": [
+      ["edge", "رتّب سطح المكتب بيدك", "اسحب أي قطعة إلى مكانها، وكبّرها بالعجلة أو من زاويتها، وانقر عليها لتظهر خياراتها. ومعها تراجع وإعادة، وزر يريك كيف كان المكتب قبل التعديل."],
+      ["dock", "الشريط على أي حافة", "اسحبه إلى أسفل الشاشة أو أعلاها أو إلى أحد جانبيها، فتقف الأيقونات فوق بعضها على الجانبين."],
+      ["palette", "مظهر واحد لكل القطع", "زجاج أو معتم أو شفاف أو ملوّن، باللون الذي تختاره، لكل قطع سطح المكتب والشريط معًا."],
       ["desk", "نافذة تكبر كما تريد", "اسحبها من أي حافة أو زاوية، فتترتب الصفحات في المساحة الجديدة ويبقى الكلام بحجمه. وتفتح في المرة التالية كما تركتها."],
       ["palette", "اختر أي لون بسهولة", "بطاقة جديدة لكل الألوان: اختر بالماوس، أو اكتب رقم اللون، أو خذه من أي مكان على شاشتك."],
       ["glass", "مظهر داكن أو فاتح", "اختر مظهر نافذة البرنامج من صفحة «البرنامج»."],
       ["program", "حجم الكلام", "عادي أو أكبر أو كبير جدًا، من صفحة «البرنامج» أيضًا، أو بالضغط على Ctrl مع + أو -."]
     ],
     "en": [
+      ["edge", "Arrange the desktop by hand", "Drag any piece to its place, size it with the wheel or at its corner, and click it for its options. With undo and redo, and a button that shows how it was before."],
+      ["dock", "The dock at any edge", "Drag it to the bottom, the top or either side of the screen. At the sides its icons stand above each other."],
+      ["palette", "One look for all pieces", "Glass, solid, clear or tinted, in the color you choose, for everything on the desktop and the dock together."],
       ["desk", "A window as large as you like", "Drag it at any edge or corner: its pages arrange themselves in the new room, and the words keep their size. It opens next time as you left it."],
       ["palette", "Any color, easily", "A new card for all colors: pick with the mouse, type the number, or take a color from anywhere on your screen."],
       ["glass", "Dark or light", "Choose the theme of the window on the Program page."],

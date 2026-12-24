@@ -15,9 +15,9 @@ const DOCK_TEXT = {
     'n.dots': 'علامة البرنامج المفتوح', 'n.dots.note': 'نقطة تحت الأيقونة', 'n.bounce': 'تقفز الأيقونة عند الضغط عليها',
     'n.lines': 'الخط الفاصل', 'n.style': 'شكله', 'l.double': 'مثل Nexus', 'l.line': 'خط', 'l.fade': 'متدرج', 'l.dots': 'نقاط', 'l.dot': 'نقطة', 'l.space': 'مسافة',
     'n.lineColor': 'لون الخط', 'n.lineFill': 'شفافية الخط', 'n.lineFill.note': 'صفر واضح تمامًا', 'n.lineLength': 'طول الخط', 'n.lineLength.note': 'نسبة مئوية من حجم الأيقونة', 'n.lineWidth': 'سماكة الخط',
-    'n.monitor': 'على أي شاشة', 'n.edge': 'المكان على الشاشة', 'n.bottom': 'أسفل', 'n.top': 'أعلى', 'n.offset': 'البعد عن الحافة',
+    'n.monitor': 'على أي شاشة', 'n.edge': 'على أي حافة', 'n.edge.note': 'على الحافتين اليمنى واليسرى تقف الأيقونات فوق بعضها', 'n.bottom': 'أسفل', 'n.top': 'أعلى', 'n.right': 'يمين', 'n.left': 'يسار', 'n.offset': 'البعد عن الحافة',
     'n.hide': 'مع النوافذ', 'n.hide.note': 'حرّك الماوس إلى حافة الشاشة ليظهر في المقدمة. ومع الألعاب يختفي دائمًا', 'n.behind': 'خلف النوافذ', 'n.never': 'في المقدمة دائمًا', 'n.max': 'يختفي مع نافذة مكبّرة', 'n.cover': 'يختفي عندما تغطيه نافذة', 'n.always': 'مخفي دائمًا',
-    'n.move': 'حرّك الشريط', 'n.move.note': 'يظهر سطح المكتب، وتسحب الشريط كله حيث تريد. انقر عليه بالزر الأيمن عند الانتهاء', 'n.move.do': 'حرّكه بالماوس', 'n.move.reset': 'أعده إلى مكانه',
+    'n.move': 'حرّك الشريط', 'n.move.note': 'يظهر سطح المكتب، وتسحب الشريط كله إلى أي حافة، والعجلة فوقه تغيّر حجمه', 'n.move.do': 'رتّب سطح المكتب', 'n.move.reset': 'أعده إلى مكانه',
     'n.out': 'عند سحب أيقونة إلى الخارج', 'n.out.note': 'من الشريط نفسه، على سطح المكتب أو على مجلد مفتوح', 'n.remove.it': 'تُحذف', 'n.shortcut': 'يظهر اختصارها مكانها',
     'n.locked': 'قفل الأيقونات', 'n.locked.note': 'لا تُسحب ولا تُزال بالخطأ',
   },
@@ -36,9 +36,9 @@ const DOCK_TEXT = {
     'n.dots': 'Mark running programs', 'n.dots.note': 'A light under the icon', 'n.bounce': 'Icons jump when clicked',
     'n.lines': 'Line between icons', 'n.style': 'Shape', 'l.double': 'As in Nexus', 'l.line': 'Line', 'l.fade': 'Fading', 'l.dots': 'Dots', 'l.dot': 'One dot', 'l.space': 'Space',
     'n.lineColor': 'Color of the line', 'n.lineFill': 'Transparency of the line', 'n.lineFill.note': 'Zero is fully solid', 'n.lineLength': 'Length of the line', 'n.lineLength.note': 'Percent of the icon size', 'n.lineWidth': 'Thickness of the line',
-    'n.monitor': 'On which screen', 'n.edge': 'Where on the screen', 'n.bottom': 'Bottom', 'n.top': 'Top', 'n.offset': 'Distance from the edge',
+    'n.monitor': 'On which screen', 'n.edge': 'At which edge', 'n.edge.note': 'At the left and the right the icons stand above each other', 'n.bottom': 'Bottom', 'n.top': 'Top', 'n.right': 'Right', 'n.left': 'Left', 'n.offset': 'Distance from the edge',
     'n.hide': 'With windows', 'n.hide.note': 'Comes to the front when the pointer touches the edge of the screen. Always hides for games', 'n.behind': 'Behind them', 'n.never': 'Always in front', 'n.max': 'Hides for a maximized window', 'n.cover': 'Hides when a window covers it', 'n.always': 'Always hidden',
-    'n.move': 'Move the dock', 'n.move.note': 'Shows the desktop, so you can drag the whole dock anywhere. Right-click it when done', 'n.move.do': 'Move with the mouse', 'n.move.reset': 'Back to its place',
+    'n.move': 'Move the dock', 'n.move.note': 'Shows the desktop, so you can drag the whole dock to any edge. The wheel over it changes its size', 'n.move.do': 'Arrange the desktop', 'n.move.reset': 'Back to its place',
     'n.out': 'Dragging an icon off the dock', 'n.out.note': 'Onto the desktop, or into an open folder', 'n.remove.it': 'Removes it', 'n.shortcut': 'Leaves a shortcut there',
     'n.locked': 'Lock the icons', 'n.locked.note': "They can't be moved or removed by accident",
   },
@@ -73,6 +73,8 @@ function dockPicture(item) {
 
 function dockPage() {
   const d = S.dock;
+  /// The edge it was dragged to, or the chosen one; none of them in the open.
+  const dockEdge = () => { const screen = Object.keys(d.places)[0]; return screen == null ? d.edge : d.sides[screen] ?? ''; };
   const num = (k, min, max, note) => row(t('n.' + k), note ? t(`n.${k}.note`) : '', number(min, max, () => d[k], v => d[k] = v, t('n.' + k)));
   const flip = (k, note) => row(t('n.' + k), note ? t(`n.${k}.note`) : '', toggle(() => d[k], v => d[k] = v, t('n.' + k)));
   const strip = h('div', { className: 'dock-strip', dir: 'ltr' }), form = h('div', { className: 'rows' });
@@ -248,7 +250,12 @@ function dockPage() {
     rows('dock',
       row(t('n.monitor'), '', seg(where, () => d.monitor, v => d.monitor = v)),
       row(t('n.move'), t('n.move.note'), h('div', { className: 'choices' }, Object.keys(d.places).length ? h('button', { className: 'ghost', textContent: t('n.move.reset'), onclick: () => invoke('dock_reset').catch(fail) }) : null, h('button', { className: 'ghost', textContent: t('n.move.do'), onclick: () => invoke('desk_arrange', { on: true }) }))),
-      row(t('n.edge'), '', seg(['bottom', 'top'].map(e => [e, t('n.' + e)]), () => d.edge, v => { d.edge = v; d.places = {}; })), row(t('n.offset'), '', number(0, 400, () => d.offset, v => { d.offset = v; d.places = {}; }, t('n.offset'))),
+      row(t('n.edge'), t('n.edge.note'), seg(['bottom', 'top', 'right', 'left'].map(e => [e, t('n.' + e)]), dockEdge, v => { d.edge = v; d.places = {}; d.sides = {}; })),
+      row(t('n.offset'), '', number(0, 400, () => d.offset, v => {
+        d.offset = v;
+        // Only from an edge: what is in the open goes back to one.
+        for (const s of Object.keys(d.places)) if (!d.sides[s]) { delete d.places[s]; delete d.sides[s]; }
+      }, t('n.offset'))),
       row(t('n.hide'), t('n.hide.note'), select(['behind', 'never', 'max', 'cover', 'always'].map(k => [k, t('n.' + k)]), () => d.hide, v => d.hide = v, t('n.hide'))),
       row(t('n.out'), t('n.out.note'), seg([['remove', t('n.remove.it')], ['shortcut', t('n.shortcut')]], () => d.off, v => d.off = v)),
       row(t('n.locked'), t('n.locked.note'), toggle(() => d.locked, v => { d.locked = v; draw(); }, t('n.locked')))),

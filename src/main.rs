@@ -6,6 +6,7 @@
 mod battery;
 mod control;
 mod desk;
+mod edit;
 mod dock;
 mod early;
 mod engine;
@@ -30,6 +31,7 @@ mod update;
 use battery::Battery;
 use control::Control;
 use desk::Desk;
+use edit::Edit;
 use dock::Dock;
 use engine::{Engine, Part, State};
 use notch::Notch;
@@ -54,6 +56,8 @@ struct App {
     notch: Notch,
     updates: Updates,
     settings: Mutex<Settings>,
+    /// What was done while things are arranged on the desktop.
+    edit: Mutex<Edit>,
 }
 
 impl App {
@@ -200,9 +204,99 @@ fn desk_through(app: tauri::State<App>, window: WebviewWindow, buttons: Vec<desk
 }
 
 #[tauri::command]
-fn desk_arrange(app: tauri::State<App>, on: bool) {
-    app.desk.arrange(on);
-    app.dock.place(on);
+fn desk_arrange(app: AppHandle, on: bool) {
+    arrange(&app, on);
+}
+
+fn arrange(app: &AppHandle, on: bool) {
+    let state = app.state::<App>();
+    let now = state.settings();
+    let before = {
+        let mut edit = state.edit.lock().unwrap();
+        if edit.on() == on {
+            return;
+        }
+        let before = edit.before;
+        if on { edit.begin(&now) } else { edit.end() }
+        before
+    };
+    if before {
+        state.desk.apply(&now);
+        state.dock.apply(&now);
+    }
+    state.desk.arrange(on);
+    state.dock.place(on);
+    edited(app);
+}
+
+/// The pages and the settings window hear what it is like now.
+fn edited(app: &AppHandle) {
+    let state = app.state::<App>();
+    let _ = app.emit("desk-edit", state.edit.lock().unwrap().state());
+    let s = state.settings();
+    let _ = app.emit_to("main", "edited", json!({ "desk": s.desk, "dock": s.dock }));
+}
+
+/// One step of the arranging; `what` it is about.
+fn step(app: &AppHandle, what: &str, new: Settings) -> Result<(), String> {
+    let state = app.state::<App>();
+    let now = state.settings();
+    state.edit.lock().unwrap().step(what, &now);
+    change(app, new)?;
+    edited(app);
+    Ok(())
+}
+
+#[tauri::command]
+fn desk_edit(app: AppHandle, what: String, desk: Value, dock: Value) -> Result<(), String> {
+    let new = edit::changed(&app.state::<App>().settings(), desk, dock)?;
+    step(&app, &what, new)
+}
+
+#[tauri::command]
+fn desk_undo(app: AppHandle, back: bool) -> Result<(), String> {
+    let state = app.state::<App>();
+    let mut s = state.settings();
+    if state.edit.lock().unwrap().walk(back, &mut s) {
+        change(&app, s)?;
+        edited(&app);
+    }
+    Ok(())
+}
+
+/// Everything back in its first place.
+#[tauri::command]
+fn desk_reset(app: AppHandle) -> Result<(), String> {
+    let new = edit::reset(&app.state::<App>().settings());
+    step(&app, "reset", new)
+}
+
+/// Shows how it was before the arranging, and how it is now again.
+#[tauri::command]
+fn desk_before(app: AppHandle, on: bool) {
+    let state = app.state::<App>();
+    let now = state.settings();
+    let shown = {
+        let mut edit = state.edit.lock().unwrap();
+        edit.before = on && edit.on();
+        if edit.before { edit.first(now) } else { now }
+    };
+    state.desk.apply(&shown);
+    state.dock.apply(&shown);
+    edited(&app);
+}
+
+/// The dock's own card is open on the desktop.
+#[tauri::command]
+fn desk_pick(app: tauri::State<App>, on: bool) {
+    app.dock.pick(on);
+}
+
+/// Everything about one part is in the settings window.
+#[tauri::command]
+fn desk_more(app: AppHandle, page: String) {
+    arrange(&app, false);
+    show(&app, &page);
 }
 
 /// The dock goes back to its edge, on every screen.
@@ -210,24 +304,11 @@ fn desk_arrange(app: tauri::State<App>, on: bool) {
 fn dock_reset(app: AppHandle) -> Result<(), String> {
     let mut s = app.state::<App>().settings();
     s.dock.places.clear();
+    s.dock.sides.clear();
     let dock = s.dock.clone();
     change(&app, s)?;
     let _ = app.emit_to("main", "dock", dock);
     Ok(())
-}
-
-/// Where something was dragged to; without a place it goes back in the row,
-/// and without a name everything does.
-#[tauri::command]
-fn desk_move(app: AppHandle, screen: String, item: Option<String>, to: Option<[f64; 2]>) -> Result<(), String> {
-    let mut s = app.state::<App>().settings();
-    let places = s.desk.places.entry(screen).or_default();
-    match (item, to) {
-        (Some(item), Some(to)) => drop(places.insert(item, to)),
-        (Some(item), None) => drop(places.remove(&item)),
-        _ => places.clear(),
-    }
-    change(&app, s)
 }
 
 #[tauri::command]
@@ -560,6 +641,7 @@ fn tray_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
     let t = |a: &'static str, e: &'static str| if ar { a } else { e };
     let menu = Menu::new(app)?;
     menu.append(&MenuItem::with_id(app, "open", t("افتح Flix Desk", "Open Flix Desk"), true, None::<&str>)?)?;
+    menu.append(&MenuItem::with_id(app, "arrange", t("رتّب سطح المكتب", "Arrange the desktop"), true, None::<&str>)?)?;
     if let Some(new) = app.state::<App>().updates.found() {
         menu.append(&MenuItem::with_id(app, "update", format!("{} {}", t("يوجد تحديث جديد:", "Update available:"), new.version), true, None::<&str>)?)?;
     }
@@ -589,6 +671,7 @@ fn on_menu(app: &AppHandle, id: &str) {
     let mut s = app.state::<App>().settings();
     let on = match id {
         "open" | "update" => return show(app, ""),
+        "arrange" => return arrange(app, true),
         "restart" => return app.state::<App>().engine.restart_explorer(),
         "quit" => return quit(app),
         "taskbar" => &mut s.taskbar.on,
@@ -634,7 +717,11 @@ fn alone() {
         match event {
             dock::Event::Items(items) => settings.dock.items = items,
             dock::Event::Lock(locked) => settings.dock.locked = locked,
-            dock::Event::Place(screen, to) => drop(settings.dock.places.insert(screen, to)),
+            dock::Event::Place(screen, side, to) => {
+                settings.dock.sides.insert(screen.clone(), side);
+                settings.dock.places.insert(screen, to);
+            }
+            dock::Event::Size(size) => settings.dock.size = size,
             dock::Event::Placed => dock.place(false),
             dock::Event::Hide => return,
             _ => {}
@@ -671,7 +758,7 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             load, status, save, wide, set_autostart, restart_explorer, retry, refresh_batteries, export, import, look_save, look_open, stop, uninstall,
             check_update, install_update, project_page,
-            get_icue, icue_page, desk_load, desk_keep, desk_region, desk_through, desk_arrange, desk_move, desk_notify, recite, copy_text, open_verse, open_settings,
+            get_icue, icue_page, desk_load, desk_keep, desk_region, desk_through, desk_arrange, desk_edit, desk_undo, desk_reset, desk_before, desk_pick, desk_more, desk_notify, recite, copy_text, open_verse, open_settings,
             dock_picture, dock_choose, dock_item, dock_icon, dock_reset,
             control_load, control_lay, control_set, control_open, pc_do,
             notch_load, notch_shape, notch_set, notch_drag, notch_open, choose_sound, notch_typing, notch_file, notes_list, notes_remove
@@ -732,12 +819,26 @@ fn main() {
                     dock::Event::Edit(n) => return show(&on, &format!("dock:{n}")),
                     dock::Event::Items(items) => s.dock.items = items,
                     dock::Event::Lock(locked) => s.dock.locked = locked,
-                    dock::Event::Place(screen, to) => drop(s.dock.places.insert(screen, to)),
-                    dock::Event::Placed => {
-                        let state = on.state::<App>();
-                        state.desk.arrange(false);
-                        return state.dock.place(false);
+                    dock::Event::Near(screen, side) => {
+                        let _ = on.emit("desk-near", json!({ "screen": screen, "side": side }));
+                        return;
                     }
+                    dock::Event::Pick(screen) => {
+                        let _ = on.emit("desk-pick", screen);
+                        return;
+                    }
+                    dock::Event::Place(screen, side, to) => {
+                        let _ = on.emit("desk-near", json!({ "screen": screen, "side": "" }));
+                        s.dock.sides.insert(screen.clone(), side);
+                        s.dock.places.insert(screen, to);
+                        return drop(step(&on, "dock.place", s));
+                    }
+                    dock::Event::Size(size) => {
+                        s.dock.size = size;
+                        return drop(step(&on, "dock.size", s));
+                    }
+                    dock::Event::Arrange => return arrange(&on, true),
+                    dock::Event::Placed => return arrange(&on, false),
                     dock::Event::Hide => s.dock.on = false,
                 }
                 let dock = s.dock.clone();
@@ -757,7 +858,7 @@ fn main() {
             let pc = Pc::start(&handle);
             let control = Control::start(&handle, &pc, &settings);
             let notch = Notch::start(&handle, &pc, &settings);
-            app.manage(App { engine, battery, desk, dock, pc, control, notch, updates, settings: Mutex::new(settings) });
+            app.manage(App { engine, battery, desk, dock, pc, control, notch, updates, settings: Mutex::new(settings), edit: Mutex::default() });
             TrayIconBuilder::with_id("main")
                 .icon(tauri::image::Image::from_bytes(include_bytes!("../icons/icon.ico"))?)
                 .tooltip("Flix Desk")

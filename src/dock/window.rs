@@ -60,8 +60,14 @@ struct Bar {
     canvas: Canvas,
     /// The canvas's corner on the screen.
     at: (i32, i32),
-    /// It hangs from the top: names and jumps go down.
+    /// It hangs from the top, or from the left: names and jumps go away from
+    /// there.
     top: bool,
+    /// It stands at the left or the right edge. Everything is laid out along
+    /// the row and across it; only `turn` knows which of them is x.
+    tall: bool,
+    /// From its edge, in the screen's pixels.
+    offset: i32,
     slots: Vec<Slot>,
     leaving: Vec<Slot>,
     /// The pointer on the canvas.
@@ -115,8 +121,6 @@ struct Ui {
     send: Sender<Event>,
     look: Look,
     arabic: bool,
-    /// Says itself how the moving ends.
-    alone: bool,
     on: bool,
     bars: Vec<Bar>,
     pictures: HashMap<String, Picture>,
@@ -124,10 +128,14 @@ struct Ui {
     sized: HashMap<(String, i32), Rc<Sheet>>,
     drag: Option<Drag>,
     ghost: Ghost,
-    /// The whole row can be dragged, and is: where the pointer and the row's
-    /// middle were when that began.
+    /// The whole row can be dragged, and is: where the pointer was when that
+    /// began, and how far the row's middle was from it, along and across.
     placing: bool,
     carry: Option<(HWND, POINT, (f32, f32))>,
+    carried: bool,
+    /// Its settings are open while things are arranged.
+    picked: bool,
+    accent: u32,
     /// The last thing that was taken off, and where it was.
     undo: Option<(usize, DockItem)>,
     menu: bool,
@@ -201,6 +209,12 @@ impl Canvas {
         unsafe { GdipDrawImageRect(self.g.0, sheet.bitmap.0.cast(), x - size / 2.0, y - size / 2.0, size, size) };
     }
 
+    fn width_of(&self, text: &str, font: &Font) -> f32 {
+        let mut format = std::ptr::null_mut();
+        unsafe { GdipStringFormatGetGenericTypographic(&mut format) };
+        self.g.text_width(text, font, format)
+    }
+
     /// A word with a dark line around it, around `x`.
     fn word(&self, text: &str, font: &Font, color: u32, x: f32, y: f32, alpha: f32) {
         let mut format = std::ptr::null_mut();
@@ -259,12 +273,19 @@ fn swell(rest: &[f32], focus: f32, near: f32, pitch: f32, spread: u32, extra: f3
 }
 
 /// A line between two icons, around this point.
-fn divider(g: &Graphics, look: &Look, x: f32, y: f32, k: f32, length: f32) {
+fn divider(g: &Graphics, look: &Look, x: f32, y: f32, k: f32, length: f32, tall: bool) {
     let strength = (look.line_fill.min(100) * 255 / 100) as f32;
     let color = color(&look.line_color).unwrap_or(0xFFFF_FFFF);
     let w = (look.line_width as f32 * k).round().max(1.0);
     let (left, top, h) = ((x - w / 2.0).round(), (y - length / 2.0).round(), length.round().max(1.0));
+    // On a dock that stands it lies.
+    let turn = |x: f32, y: f32, w: f32, h: f32| if tall { (y, x, h, w) } else { (x, y, w, h) };
+    let rect = |color: u32, x: f32, y: f32, w: f32, h: f32| {
+        let (x, y, w, h) = turn(x, y, w, h);
+        g.rect(color, x, y, w, h);
+    };
     let round = |x: f32, y: f32, w: f32, h: f32| {
+        let (x, y, w, h) = turn(x, y, w, h);
         let (path, brush) = (Path::round_rect(x, y, w, h, w.min(h) / 2.0), Brush::new(fade(color, strength as u32)));
         unsafe { GdipFillPath(g.0, brush.0.cast(), path.0) };
     };
@@ -273,7 +294,7 @@ fn divider(g: &Graphics, look: &Look, x: f32, y: f32, k: f32, length: f32) {
         // Gone at both ends.
         "fade" => (0..h as i32).for_each(|n| {
             let part = ((n as f32 + 0.5) / h * std::f32::consts::PI).sin();
-            g.rect(fade(color, (strength * part) as u32), left, top + n as f32, w, 1.0);
+            rect(fade(color, (strength * part) as u32), left, top + n as f32, w, 1.0);
         }),
         "dots" => {
             let d = w + 2.0 * k;
@@ -287,8 +308,8 @@ fn divider(g: &Graphics, look: &Look, x: f32, y: f32, k: f32, length: f32) {
         // Nexus's own: a light line and a dark one.
         _ => {
             let left = x.round() - w;
-            g.rect(fade(color, strength as u32), left, top, w, h);
-            g.rect(fade(0xFF80_8080, (strength * 0.61) as u32), left + w, top, w, h);
+            rect(fade(color, strength as u32), left, top, w, h);
+            rect(fade(0xFF80_8080, (strength * 0.61) as u32), left + w, top, w, h);
         }
     }
 }
@@ -304,6 +325,28 @@ fn hop(since: Instant) -> Option<f32> {
 }
 
 impl Bar {
+    /// A point along and across the row, on the canvas; and back.
+    fn turn(&self, (along, across): (f32, f32)) -> (f32, f32) {
+        if self.tall { (across, along) } else { (along, across) }
+    }
+
+    /// The canvas along the row, and across it.
+    fn long(&self) -> f32 {
+        if self.tall { self.canvas.height as f32 } else { self.canvas.width as f32 }
+    }
+
+    fn deep(&self) -> f32 {
+        if self.tall { self.canvas.width as f32 } else { self.canvas.height as f32 }
+    }
+
+    /// The box behind the icons on the screen: left, top, right and bottom.
+    fn area(&self, look: &Look) -> [f32; 4] {
+        let (left, half, middle) = (self.left(look, self.slots.len()), self.thick(look) / 2.0, self.middle(look));
+        let (a, b) = (self.turn((left, middle - half)), self.turn((self.long() - left, middle + half)));
+        let (x, y) = (self.at.0 as f32, self.at.1 as f32);
+        [x + a.0, y + a.1, x + b.0, y + b.1]
+    }
+
     fn size(&self, look: &Look) -> f32 {
         look.size as f32 * self.k
     }
@@ -317,32 +360,35 @@ impl Bar {
         self.size(look) + self.pitch(look) * 0.45 + 2.0 * look.pad as f32 * self.k
     }
 
-    /// The middle of the icons, from the top of the canvas.
+    /// The middle of the icons, across the canvas.
     fn middle(&self, look: &Look) -> f32 {
         let half = self.thick(look) / 2.0;
-        if self.top { half + 1.0 } else { self.canvas.height as f32 - half - 1.0 }
+        if self.top { half + 1.0 } else { self.deep() - half - 1.0 }
     }
 
     /// Puts the canvas where the row belongs on its screen.
-    fn seat(&mut self, look: &Look, offset: i32) {
-        let (r, work, place) = (self.screen.rect, self.screen.work, look.places.get(&self.screen.name));
-        self.top = place.map_or(look.edge == "top", |p| p[1] < 0.5);
-        self.at = match place {
-            Some(p) => {
-                // All of it stays on the screen.
-                let inside = |middle: f32, half: f32, all: f32| if half * 2.0 >= all { all / 2.0 } else { middle.clamp(half, all - half) };
-                let (w, h) = ((work.right - work.left) as f32, (work.bottom - work.top) as f32);
-                let wide = look.items.len() as f32 * self.pitch(look) / 2.0 + self.pitch(look) * 0.17 + look.pad as f32 * self.k;
-                let (x, y) = (inside(p[0] as f32 * w, wide, w), inside(p[1] as f32 * h, self.thick(look) / 2.0, h));
-                (work.left + (x - self.canvas.width as f32 / 2.0) as i32, work.top + (y - self.middle(look)) as i32)
-            }
-            None => (r.left + (self.screen.width - self.canvas.width) / 2, if self.top { work.top + offset } else { work.bottom - offset - self.canvas.height }),
+    fn seat(&mut self, look: &Look) {
+        let (work, place, side) = (self.screen.work, look.places.get(&self.screen.name), look.side(&self.screen.name));
+        self.top = side.map_or(place.is_some_and(|p| p[1] < 0.5), |s| s == "top" || s == "left");
+        // All of it stays on the screen.
+        let inside = |middle: f32, half: f32, all: f32| if half * 2.0 >= all { all / 2.0 } else { middle.clamp(half, all - half) };
+        let (from, until) = (self.turn((work.left as f32, work.top as f32)), self.turn((work.right as f32, work.bottom as f32)));
+        let place = place.map_or((0.5, 0.5), |p| self.turn((p[0] as f32, p[1] as f32)));
+        let (long, deep) = (until.0 - from.0, until.1 - from.1);
+        let half = look.items.len() as f32 * self.pitch(look) / 2.0 + self.pitch(look) * 0.17 + look.pad as f32 * self.k;
+        let along = from.0 + inside(place.0 * long, half, long) - self.long() / 2.0;
+        let across = match side {
+            None => from.1 + inside(place.1 * deep, self.thick(look) / 2.0, deep) - self.middle(look),
+            Some(_) if self.top => from.1 + self.offset as f32,
+            Some(_) => until.1 - self.offset as f32 - self.deep(),
         };
+        let at = self.turn((along, across));
+        self.at = (at.0 as i32, at.1 as i32);
     }
 
     /// The left end of a row with this many places.
     fn left(&self, look: &Look, places: usize) -> f32 {
-        (self.canvas.width as f32 - places as f32 * self.pitch(look)) / 2.0
+        (self.long() - places as f32 * self.pitch(look)) / 2.0
     }
 
     /// The place under the pointer, by where the items rest.
@@ -354,13 +400,13 @@ impl Bar {
     }
 
     fn contains(&self, look: &Look, p: POINT, more: f32) -> bool {
-        let (x, y) = ((p.x - self.at.0) as f32, (p.y - self.at.1) as f32);
+        let (x, y) = self.turn(((p.x - self.at.0) as f32, (p.y - self.at.1) as f32));
         let left = self.left(look, self.slots.len()) - more;
-        (y - self.middle(look)).abs() <= self.thick(look) / 2.0 + more && x >= left && x <= self.canvas.width as f32 - left
+        (y - self.middle(look)).abs() <= self.thick(look) / 2.0 + more && x >= left && x <= self.long() - left
     }
 
     fn mouse_at(&mut self, p: POINT) {
-        self.mouse = Some(((p.x - self.at.0) as f32, (p.y - self.at.1) as f32));
+        self.mouse = Some(self.turn(((p.x - self.at.0) as f32, (p.y - self.at.1) as f32)));
     }
 }
 
@@ -390,9 +436,9 @@ impl Ui {
 
     /// Takes what is new from the other threads.
     fn update(&mut self) {
-        let (mut look, arabic, on, pictures, placing, alone) = {
+        let (mut look, arabic, on, pictures, placing, picked, accent) = {
             let mut s = self.shared.state.lock().unwrap();
-            (s.look.clone(), s.arabic, s.look.on && s.ready && !s.rival, std::mem::take(&mut s.pictures), s.placing, s.alone)
+            (s.look.clone(), s.arabic, s.look.on && s.ready && !s.rival, std::mem::take(&mut s.pictures), s.placing, s.picked, s.accent)
         };
         for (key, picture) in pictures {
             self.sized.retain(|(k, _), _| *k != key);
@@ -403,20 +449,25 @@ impl Ui {
         if self.shared.pending.load(Ordering::Acquire) > 0 {
             look.items = std::mem::take(&mut self.look.items);
             look.places = std::mem::take(&mut self.look.places);
+            look.sides = std::mem::take(&mut self.look.sides);
+            look.size = self.look.size;
         }
         if (look.size, look.grow) != (self.look.size, self.look.grow) {
             self.sized.clear();
         }
-        if placing != self.placing {
-            (self.placing, self.carry) = (placing, None);
+        if (placing, picked, accent) != (self.placing, self.picked, self.accent) {
+            if placing != self.placing {
+                self.carry = None;
+            }
+            (self.placing, self.picked, self.accent) = (placing, picked, accent);
             self.bars.iter_mut().for_each(|b| (b.drawn, b.front) = (false, None));
         }
-        let shape = |l: &Look| ((l.monitor.clone(), l.edge.clone(), l.places.clone()), l.offset, l.size, l.gap, l.grow, l.spread, l.font_size, l.pad);
+        let shape = |l: &Look| ((l.monitor.clone(), l.edge.clone(), l.places.clone(), l.sides.clone()), l.offset, l.size, l.gap, l.grow, l.spread, l.font_size, l.pad);
         let again = shape(&look) != shape(&self.look)
             || on != self.on
             || look.items.len() != count;
         self.look = look;
-        (self.arabic, self.alone) = (arabic, alone);
+        self.arabic = arabic;
         self.on = on;
         self.arrange(again);
         self.fill();
@@ -447,28 +498,33 @@ impl Ui {
             let (mut dpi, mut dpi_y) = (96, 96);
             unsafe { GetDpiForMonitor(monitor, MDT_EFFECTIVE_DPI, &mut dpi, &mut dpi_y) };
             let full = (look.size + look.gap) as f32 * (look.items.len() + 1) as f32;
+            let tall = matches!(look.side(&screen.name), Some("left" | "right"));
+            let room = if tall { screen.work.bottom - screen.work.top } else { screen.width };
             // A long row gets smaller, so that all of it fits.
-            let k = (dpi as f32 / 96.0).min((screen.width - 24) as f32 / full);
+            let k = (dpi as f32 / 96.0).min((room - 24) as f32 / full);
             let (size, pitch) = (look.size as f32 * k, (look.size + look.gap) as f32 * k);
             let grown = size * (look.grow as f32 / 100.0 - 1.0);
             // Long names at the ends, a place more on both sides, and what
             // the neighbours need when they grow along.
             let margin = (100.0 * k).max(pitch * 1.5) + (grown * look.spread as f32) + look.pad as f32 * k;
-            let width = (pitch * look.items.len() as f32 + margin * 2.0).ceil() as i32;
+            let long = (pitch * look.items.len() as f32 + margin * 2.0).ceil() as i32;
             let above = (size + 15.0 * k + look.font_size as f32 * k * 1.5).max(size * look.grow as f32 / 200.0 + size) - size / 2.0;
-            let height = (size + pitch * 0.45 + look.pad as f32 * k * 2.0 + above).ceil() as i32 + 2;
+            // Beside a dock that stands, a name needs its whole length.
+            let above = if tall { above.max(260.0 * k) } else { above };
+            let deep = (size + pitch * 0.45 + look.pad as f32 * k * 2.0 + above).ceil() as i32 + 2;
             let mut offset = look.offset as f32 * dpi as f32 / 96.0;
             if crate::setup::trial() {
                 // Next to the real Nexus, to be compared with it.
                 offset += 90.0;
             }
-            let canvas = Canvas::new(width, height);
+            let offset = offset as i32;
+            let canvas = if tall { Canvas::new(deep, long) } else { Canvas::new(long, deep) };
             let mut bar = match before {
                 Some(mut bar) => {
-                    let shift = (width - bar.canvas.width) as f32 / 2.0;
+                    let shift = (long as f32 - bar.long()) / 2.0;
                     bar.slots.iter_mut().chain(&mut bar.leaving).for_each(|s| (s.x, s.rest) = (s.x + shift, s.rest + shift));
                     bar.focus += shift;
-                    (bar.canvas, bar.screen, bar.k) = (canvas, screen, k);
+                    (bar.canvas, bar.screen, bar.k, bar.tall, bar.offset) = (canvas, screen, k, tall, offset);
                     bar
                 }
                 None => {
@@ -481,6 +537,8 @@ impl Ui {
                         canvas,
                         at: (0, 0),
                         top: false,
+                        tall,
+                        offset,
                         slots: Vec::new(),
                         leaving: Vec::new(),
                         mouse: None,
@@ -502,7 +560,7 @@ impl Ui {
                     }
                 }
             };
-            bar.seat(look, offset as i32);
+            bar.seat(look);
             bar.drawn = false;
             self.bars.push(bar);
         }
@@ -676,56 +734,64 @@ impl Ui {
         let canvas = &bar.canvas;
         canvas.clear();
         let count = bar.slots.len() - carried.is_some() as usize + bar.gap.is_some() as usize;
-        let ends = all.iter().fold((bar.left(&look, count), bar.canvas.width as f32 - bar.left(&look, count)), |(l, r), s| (l.min(s.1 - pitch / 2.0), r.max(s.1 + pitch / 2.0)));
+        let ends = all.iter().fold((bar.left(&look, count), bar.long() - bar.left(&look, count)), |(l, r), s| (l.min(s.1 - pitch / 2.0), r.max(s.1 + pitch / 2.0)));
         let (thick, side) = (bar.thick(&look), pitch * 0.17 + look.pad as f32 * k);
         // Next to invisible is enough to keep the space between two icons
         // part of the dock.
         let back = fade(color(&look.back).unwrap_or(0), (look.fill * 255 / 100).max(1));
         let radius = (look.radius as f32 * k).clamp(0.5, thick / 2.0);
         let area = [ends.0 - side, middle - thick / 2.0, ends.1 + side, middle + thick / 2.0];
-        let path = Path::round_rect(area[0], area[1], area[2] - area[0], thick, radius);
+        let area = { let (a, b) = (bar.turn((area[0], area[1])), bar.turn((area[2], area[3]))); [a.0, a.1, b.0, b.1] };
+        let path = Path::round_rect(area[0], area[1], area[2] - area[0], area[3] - area[1], radius);
         let brush = Brush::new(back);
         unsafe { GdipFillPath(canvas.g.0, brush.0.cast(), path.0) };
         if look.border > 0 {
             let w = k.round().max(1.0);
-            let path = Path::round_rect(area[0] + w / 2.0, area[1] + w / 2.0, area[2] - area[0] - w, thick - w, (radius - w / 2.0).max(0.5));
+            let path = Path::round_rect(area[0] + w / 2.0, area[1] + w / 2.0, area[2] - area[0] - w, area[3] - area[1] - w, (radius - w / 2.0).max(0.5));
             canvas.g.line(fade(color(&look.border_color).unwrap_or(0xFFFF_FFFF), look.border.min(100) * 255 / 100), w, &path, false);
         }
         for ((_, x, y, now, line, on), sheet) in all.iter().zip(&sheets) {
             if *line {
-                divider(&canvas.g, &look, *x, middle, k, *now * look.line_length as f32 / 100.0);
+                divider(&canvas.g, &look, *x, middle, k, *now * look.line_length as f32 / 100.0, bar.tall);
                 continue;
             }
+            let at = bar.turn((*x, *y));
             match sheet {
-                Some(sheet) if *now == size || *now == full as f32 => canvas.put(sheet, *x, *y),
-                Some(sheet) => canvas.put_sized(sheet, *x, *y, *now),
+                Some(sheet) if *now == size || *now == full as f32 => canvas.put(sheet, at.0, at.1),
+                Some(sheet) => canvas.put_sized(sheet, at.0, at.1, *now),
                 None => {}
             }
             if let (true, Some(light)) = (*on, &light) {
-                canvas.put(light, *x, middle + size * 0.45);
+                // Below the icon, or on the side of the screen's edge.
+                let at = bar.turn((*x, middle + if bar.tall && bar.top { -0.45 } else { 0.45 } * size));
+                canvas.put(light, at.0, at.1);
             }
         }
         if self.placing {
             // Around the box, and what to do beside it.
             let w = (1.5 * k).round().max(1.0);
-            let path = Path::round_rect(area[0] + w / 2.0, area[1] + w / 2.0, area[2] - area[0] - w, thick - w, (radius - w / 2.0).max(0.5));
-            canvas.g.line(0xFFFF_FFFF, w, &path, true);
-            if self.alone {
-                let height = 13.0 * k;
-                let y = (middle + up * (size + 15.0 * k) - height * 0.58).clamp(1.0, (bar.canvas.height as f32 - height * 1.3).max(1.0));
-                let text = if self.arabic { "اسحب الشريط إلى مكانه، ثم انقر بالزر الأيمن عند الانتهاء" } else { "Drag the dock to its place, right-click when done" };
-                canvas.word(text, &Font::new("Segoe UI", height), 0xFFFF_FFFF, bar.canvas.width as f32 / 2.0, y, 1.0);
-            }
+            let path = Path::round_rect(area[0] + w / 2.0, area[1] + w / 2.0, area[2] - area[0] - w, area[3] - area[1] - w, (radius - w / 2.0).max(0.5));
+            // Whole while its settings are open or it is in the hand.
+            let held = self.picked || self.carry.is_some();
+            canvas.g.line(if held { self.accent } else { 0xE6FF_FFFF }, if held { (2.0 * k).round() } else { w }, &path, !held);
         } else if look.labels && bar.label > 0.0 {
             if let Some(slot) = bar.slots.get(bar.named) {
                 let height = look.font_size as f32 * k;
                 let font = Font::new(&look.font, height);
-                let y = middle + up * (size + 15.0 * k) - height * 0.58;
-                let y = y.clamp(1.0, (bar.canvas.height as f32 - height * 1.3).max(1.0));
-                canvas.word(&slot.item.name, &font, color(&look.label_color).unwrap_or(0xFFFF_FFFF), slot.x, y, bar.label);
+                let ink = color(&look.label_color).unwrap_or(0xFFFF_FFFF);
+                if bar.tall {
+                    let half = canvas.width_of(&slot.item.name, &font) / 2.0;
+                    let x = middle + up * ((size * look.grow as f32 / 200.0).max(bar.thick(&look) / 2.0) + 12.0 * k + half);
+                    canvas.word(&slot.item.name, &font, ink, x, slot.x - height * 0.62, bar.label);
+                } else {
+                    let y = middle + up * (size + 15.0 * k) - height * 0.58;
+                    let y = y.clamp(1.0, (bar.canvas.height as f32 - height * 1.3).max(1.0));
+                    canvas.word(&slot.item.name, &font, ink, slot.x, y, bar.label);
+                }
             }
         }
-        let away = (1.0 - bar.shown) * 16.0 * k * -up;
+        let away = bar.turn((0.0, (1.0 - bar.shown) * 16.0 * k * -up));
+        let at = (bar.at.0 + away.0 as i32, bar.at.1 + away.1 as i32);
         if look.blur == 0 {
             if let Some(glass) = bar.glass.take() {
                 glass.end();
@@ -735,13 +801,13 @@ impl Ui {
                 bar.glass = Glass::new(bar.window);
             }
             if let Some(glass) = &mut bar.glass {
-                glass.show([bar.at.0, bar.at.1 + away as i32, canvas.width, canvas.height], area, radius, look.blur as f32 * k, bar.shown);
+                glass.show([at.0, at.1, canvas.width, canvas.height], area, radius, look.blur as f32 * k, bar.shown);
             }
         } else if let Some(glass) = &mut bar.glass {
             glass.hide();
         }
         if bar.shown > 0.0 {
-            canvas.show(bar.window, (bar.at.0, bar.at.1 + away as i32), bar.shown);
+            canvas.show(bar.window, at, bar.shown);
         }
         if bar.visible != (bar.shown > 0.0) {
             bar.visible = bar.shown > 0.0;
@@ -776,10 +842,8 @@ impl Ui {
             bar.hidden = match look.hide.as_str() {
                 "max" => filled.contains(&(unsafe { MonitorFromPoint(POINT { x: r.left + 1, y: r.top + 1 }, MONITOR_DEFAULTTONEAREST) } as isize)),
                 "cover" => front.is_some_and(|f| {
-                    let half = bar.thick(look) / 2.0;
-                    let (left, y) = (bar.at.0 as f32 + bar.left(look, bar.slots.len()), bar.at.1 as f32 + bar.middle(look));
-                    let right = bar.at.0 as f32 + bar.canvas.width as f32 - bar.left(look, bar.slots.len());
-                    (f.left as f32) < right && (f.right as f32) > left && (f.top as f32) < y + half && (f.bottom as f32) > y - half
+                    let [left, top, right, bottom] = bar.area(look);
+                    (f.left as f32) < right && (f.right as f32) > left && (f.top as f32) < bottom && (f.bottom as f32) > top
                 }),
                 "always" | "behind" => true,
                 _ => false,
@@ -829,11 +893,16 @@ impl Ui {
             let was = bar.peek;
             let (r, top) = (bar.screen.rect, bar.top);
             if bar.hidden && !busy {
-                let left = bar.at.0 as f32 + bar.left(look, bar.slots.len());
-                let along = p.x as f32 >= left && (p.x as f32) < 2.0 * bar.at.0 as f32 + bar.canvas.width as f32 - left;
-                let edge = p.x >= r.left && p.x < r.right && if top { p.y == r.top } else { p.y == r.bottom - 1 };
+                // Along the row, and across it.
+                let (here, from, until) = (bar.turn((p.x as f32, p.y as f32)), bar.turn((r.left as f32, r.top as f32)), bar.turn((r.right as f32, r.bottom as f32)));
+                let (area, at) = (bar.area(look), bar.turn((bar.at.0 as f32, bar.at.1 as f32)));
+                let (left, right) = (bar.turn((area[0], area[1])), bar.turn((area[2], area[3])));
+                let along = here.0 >= left.0 && here.0 < right.0;
+                let edge = here.0 >= from.0 && here.0 < until.0 && if top { here.1 == from.1 } else { here.1 == until.1 - 1.0 };
                 // Between the edge and the dock, the pointer is on its way.
-                let near = along && if top { p.y >= r.top && p.y < bar.at.1 + bar.canvas.height } else { p.y < r.bottom && p.y > bar.at.1 };
+                // The room for the names of a dock that stands is no part of it.
+                let (low, high) = if bar.tall { (left.1 - 12.0 * bar.k, right.1 + 12.0 * bar.k) } else { (at.1, at.1 + bar.deep()) };
+                let near = along && if top { here.1 >= from.1 && here.1 < high } else { here.1 < until.1 && here.1 > low };
                 let turn = if bar.peek { !near } else { edge && along };
                 let wait = if bar.peek { LEAVE } else { COME };
                 match (turn, bar.since) {
@@ -858,33 +927,74 @@ impl Ui {
         }
     }
 
-    /// The whole row follows the hand.
+    /// The whole row follows the hand, and goes to the edge that it comes near.
     fn carry_to(&mut self, p: POINT) {
-        let Some((window, start, (x, y))) = self.carry else { return };
+        let Some((window, start, grab)) = self.carry else { return };
         let Some(bar) = self.bars.iter_mut().find(|b| b.window == window) else { return };
-        let work = bar.screen.work;
-        let (w, h) = ((work.right - work.left) as f64, (work.bottom - work.top) as f64);
-        let mut to = [(x as f64 + (p.x - start.x) as f64 - work.left as f64) / w, (y as f64 + (p.y - start.y) as f64 - work.top as f64) / h];
-        // The middle of the screen holds it a little.
-        if ((to[0] - 0.5) * w).abs() < 14.0 * bar.k as f64 {
-            to[0] = 0.5;
+        if (p.x - start.x).abs().max((p.y - start.y).abs()) < 4 && !self.carried {
+            return;
         }
-        self.look.places.insert(bar.screen.name.clone(), to.map(|v| (v.clamp(0.0, 1.0) * 10_000.0).round() / 10_000.0));
-        bar.seat(&self.look, 0);
-        bar.drawn = false;
+        let begins = !std::mem::replace(&mut self.carried, true);
+        let (work, k, name) = (bar.screen.work, bar.k, bar.screen.name.clone());
+        let was = self.look.side(&name).map(str::to_owned);
+        let away = [("bottom", work.bottom - p.y), ("top", p.y - work.top), ("left", p.x - work.left), ("right", work.right - p.x)];
+        let hold = bar.offset as f32 + bar.thick(&self.look) + 30.0 * k;
+        // It leaves its edge a little later than it comes to another one.
+        let near = away.iter().min_by_key(|a| a.1).filter(|a| (a.1 as f32) < 56.0 * k).map(|a| a.0);
+        let side = near.or_else(|| away.iter().find(|a| Some(a.0) == was.as_deref() && (a.1 as f32) < hold).map(|a| a.0));
+        let tall = matches!(side, Some("left" | "right"));
+        let (w, h) = ((work.right - work.left) as f64, (work.bottom - work.top) as f64);
+        let (dx, dy) = if tall { (grab.1, grab.0) } else { grab };
+        let mut to = [(p.x as f64 + dx as f64 - work.left as f64) / w, (p.y as f64 + dy as f64 - work.top as f64) / h];
+        // The middle of the screen holds it a little.
+        let (n, all) = if tall { (1, h) } else { (0, w) };
+        if ((to[n] - 0.5) * all).abs() < 14.0 * k as f64 {
+            to[n] = 0.5;
+        }
+        self.look.places.insert(name.clone(), to.map(|v| (v.clamp(0.0, 1.0) * 10_000.0).round() / 10_000.0));
+        self.look.sides.insert(name.clone(), side.unwrap_or_default().to_owned());
+        let tell = (begins || side != was.as_deref()).then(|| Event::Near(name, side.unwrap_or_default().to_owned()));
+        if side != was.as_deref() {
+            self.arrange(true);
+        } else if begins {
+            bar.seat(&self.look);
+        } else {
+            bar.seat(&self.look);
+            bar.drawn = false;
+        }
+        if let Some(event) = tell {
+            self.say(event);
+        }
         self.wake();
     }
 
     /// Lets go of the row; true when it was held.
     fn put_down(&mut self) -> bool {
-        let Some((window, start, _)) = self.carry.take() else { return false };
-        let (p, name) = (pointer(), self.bar(window).map(|b| b.screen.name.clone()));
-        if let (true, Some(name)) = ((p.x, p.y) != (start.x, start.y), name) {
-            if let Some(to) = self.look.places.get(&name).copied() {
-                self.say(Event::Place(name, to));
-            }
+        let Some((window, ..)) = self.carry.take() else { return false };
+        let moved = std::mem::take(&mut self.carried);
+        let Some(bar) = self.bar(window) else { return true };
+        bar.drawn = false;
+        let name = bar.screen.name.clone();
+        if !moved {
+            self.say(Event::Pick(name));
+        } else if let Some(to) = self.look.places.get(&name).copied() {
+            let side = self.look.sides.get(&name).cloned().unwrap_or_default();
+            self.say(Event::Place(name, side, to));
         }
+        self.wake();
         true
+    }
+
+    /// The wheel over the row: larger or smaller icons.
+    fn resize(&mut self, up: bool) {
+        let size = (self.look.size as i32 + if up { 2 } else { -2 }).clamp(16, 96) as u32;
+        if size != self.look.size {
+            self.look.size = size;
+            self.sized.clear();
+            self.arrange(true);
+            self.say(Event::Size(size));
+            self.wake();
+        }
     }
 
     fn jump(&mut self, window: HWND, n: usize) {
@@ -1010,7 +1120,7 @@ impl Ui {
         let gap = self.bar(drag.window).and_then(|b| b.gap.take());
         let p = pointer();
         if let Some(slot) = self.bar(drag.window).and_then(|b| {
-            let x = (p.x - b.at.0) as f32;
+            let x = b.turn(((p.x - b.at.0) as f32, (p.y - b.at.1) as f32)).0;
             b.slots.get_mut(drag.from).map(|s| (s, x))
         }) {
             // It slides from the hand into its place.
@@ -1142,11 +1252,13 @@ fn choose(window: HWND, n: Option<usize>, arabic: bool, lines: Vec<Line>) -> usi
         let bar = ui.bar(window)?;
         let (k, half, below) = (bar.k, bar.size(&look) * look.grow as f32 / 200.0 + 10.0 * bar.k, bar.top);
         let slot = n.and_then(|n| bar.slots.get(n));
-        let y = bar.at.1 as f32 + bar.middle(&look);
-        let x = slot.map_or(pointer().x as f32, |s| bar.at.0 as f32 + s.x);
+        let here = bar.turn((pointer().x as f32, pointer().y as f32)).0 - bar.turn((bar.at.0 as f32, bar.at.1 as f32)).0;
+        let (x, y) = bar.turn((slot.map_or(here, |s| s.x), bar.middle(&look)));
+        let (x, y) = (bar.at.0 as f32 + x, bar.at.1 as f32 + y);
+        let beside = bar.tall.then_some((x - half, x + half, below));
         let head = slot.filter(|s| s.item.path != LINE).map(|s| (s.key.clone(), s.item.name.clone()));
         let head = head.map(|(key, name)| (ui.sheet(&key, (28.0 * k).round() as i32), name));
-        Some((head, Place { x, top: y - half, bottom: y + half, below, k }))
+        Some((head, Place { x, top: y - half, bottom: y + half, below, beside, k }))
     }) else {
         return 0;
     };
@@ -1227,6 +1339,7 @@ fn menu(window: HWND, n: Option<usize>) {
         lines.push(Line::new(9, '\u{E7A7}', format!("{} «{}»", t("تراجع", "Put back"), short(name))));
     }
     lines.push(Line { tick: locked, ..Line::new(10, '\u{E72E}', t("قفل الترتيب", "Lock the icons")) });
+    lines.push(Line::new(13, '\u{E7C2}', t("رتّب سطح المكتب", "Arrange the desktop")));
     lines.push(Line::new(11, '\u{E713}', t("إعدادات الشريط", "Dock settings")));
     lines.push(Line::new(12, '\u{ED1A}', t("إخفاء الشريط", "Hide the dock")));
     let choice = choose(window, n, ar, lines);
@@ -1247,6 +1360,7 @@ fn menu(window: HWND, n: Option<usize>) {
         })),
         (10, _) => drop(with(|ui| ui.say(Event::Lock(!locked)))),
         (11, _) => drop(with(|ui| ui.say(Event::Open))),
+        (13, _) => drop(with(|ui| ui.say(Event::Arrange))),
         (12, _) => drop(with(|ui| ui.say(Event::Hide))),
         (id, _) if id >= 100 => windows[id - 100].front(),
         _ => {}
@@ -1302,7 +1416,12 @@ unsafe extern "system" fn procedure(window: HWND, message: u32, w: WPARAM, l: LP
         WM_LBUTTONDOWN if with(|ui| ui.placing) == Some(true) => {
             with(|ui| {
                 let (p, look) = (pointer(), ui.look.clone());
-                ui.carry = ui.bar(window).map(|b| (window, p, (b.at.0 as f32 + b.canvas.width as f32 / 2.0, b.at.1 as f32 + b.middle(&look))));
+                ui.carry = ui.bar(window).map(|b| {
+                    let (at, p2) = (b.turn((b.at.0 as f32, b.at.1 as f32)), b.turn((p.x as f32, p.y as f32)));
+                    b.drawn = false;
+                    (window, p, (at.0 + b.long() / 2.0 - p2.0, at.1 + b.middle(&look) - p2.1))
+                });
+                ui.wake();
             });
             SetCapture(window);
         }
@@ -1331,6 +1450,7 @@ unsafe extern "system" fn procedure(window: HWND, message: u32, w: WPARAM, l: LP
                 ui.let_go(false);
             }
         })),
+        WM_MOUSEWHEEL if with(|ui| ui.placing) == Some(true) => drop(with(|ui| ui.resize((w >> 16) as i16 > 0))),
         WM_RBUTTONUP | WM_MBUTTONUP if with(|ui| ui.placing) == Some(true) => drop(with(|ui| ui.say(Event::Placed))),
         WM_MBUTTONUP => {
             if let Some(n) = hit(window) {
@@ -1402,7 +1522,6 @@ pub fn run(shared: Arc<Shared>, send: Sender<Event>) {
             send,
             look,
             arabic: true,
-            alone: false,
             on: false,
             bars: Vec::new(),
             pictures: HashMap::new(),
@@ -1412,6 +1531,9 @@ pub fn run(shared: Arc<Shared>, send: Sender<Event>) {
             undo: None,
             placing: false,
             carry: None,
+            carried: false,
+            picked: false,
+            accent: 0xFFFF_7A00,
             menu: false,
             last: Instant::now(),
         };
@@ -1455,5 +1577,110 @@ mod tests {
             println!("spread {spread}: the ends move by {:.2} and {:.2}", l.1 - l.0, r.1 - r.0);
             assert!(l.1 - l.0 < 2.0 && r.1 - r.0 < 2.0);
         }
+    }
+
+    /// The dock at each edge, with the pointer on it and in the hand; nothing
+    /// comes on the screen. Pictures of it are written to the folder GB_OUT.
+    /// cargo test stands_at_every_edge -- --ignored
+    #[test]
+    #[ignore]
+    fn it_stands_at_every_edge() {
+        let mut look = crate::settings::Settings::defaults().dock;
+        (look.monitor, look.fill, look.blur, look.radius, look.pad, look.border) = ("primary".into(), 60, 0, 18, 5, 16);
+        let (send, news) = std::sync::mpsc::channel();
+        let state = super::super::State { look: look.clone(), arabic: true, placing: false, picked: false, accent: 0xFFFF_7A00, rival: false, ready: true, pictures: Vec::new(), runs: Default::default(), bin_full: false };
+        let shared = Arc::new(Shared { state: std::sync::Mutex::new(state), wake: Default::default(), window: Default::default(), pending: Default::default() });
+        unsafe {
+            SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
+            OleInitialize(std::ptr::null());
+            paint::start();
+            let name = wide("GlassBarDock");
+            RegisterClassW(&WNDCLASSW { lpfnWndProc: Some(DefWindowProcW), hInstance: GetModuleHandleW(std::ptr::null()), lpszClassName: name.as_ptr(), ..std::mem::zeroed() });
+        }
+        let ghost = Ghost { window: unsafe { create(true) }, canvas: None, alpha: 0.0, fading: false, away: false };
+        let mut ui = Ui { shared: shared.clone(), send, look: Look { items: Vec::new(), on: false, ..look.clone() }, arabic: true, on: false, bars: Vec::new(), pictures: HashMap::new(), sized: HashMap::new(), drag: None, ghost, undo: None, placing: false, carry: None, carried: false, picked: false, accent: 0, menu: false, last: Instant::now() };
+        for item in &look.items {
+            if let Some(picture) = super::super::icons::load(item, false) {
+                ui.pictures.insert(key(item, false), picture);
+            }
+            shared.state.lock().unwrap().runs.insert(item.path.clone());
+        }
+        let inside = |ui: &Ui, what: &str| {
+            let (bar, work) = (&ui.bars[0], ui.bars[0].screen.work);
+            let [l, t, r, b] = bar.area(&ui.look);
+            assert!(l >= work.left as f32 - 1.0 && t >= work.top as f32 - 1.0 && r <= work.right as f32 + 1.0 && b <= work.bottom as f32 + 1.0, "{what}: {:?}", [l, t, r, b]);
+            [l, t, r, b]
+        };
+        let still = |ui: &mut Ui| {
+            for _ in 0..400 {
+                if !ui.step(0, 0.016, None) {
+                    break;
+                }
+            }
+            ui.draw(0, None);
+        };
+        let save = |ui: &Ui, name: &str| {
+            let Some(folder) = std::env::var_os("GB_OUT") else { return };
+            let bar = &ui.bars[0];
+            let sheet = Bitmap::new(bar.canvas.width, bar.canvas.height);
+            Graphics::on(&sheet).rect(0xFF3A_5468, 0.0, 0.0, bar.canvas.width as f32, bar.canvas.height as f32);
+            unsafe { GdipDrawImageRectI(Graphics::on(&sheet).0, bar.canvas._image.0.cast(), 0, 0, bar.canvas.width, bar.canvas.height) };
+            let png = windows_sys::core::GUID::from_u128(0x557cf406_1a04_11d3_9a73_0000f81ef32e);
+            let file = std::path::Path::new(&folder).join(format!("dock-{name}.png"));
+            unsafe { GdipSaveImageToFile(sheet.0.cast(), wide(&file.to_string_lossy()).as_ptr(), &png, std::ptr::null()) };
+        };
+        for edge in crate::settings::EDGES {
+            shared.state.lock().unwrap().look.edge = edge.into();
+            ui.update();
+            let bar = &ui.bars[0];
+            assert_eq!(bar.tall, matches!(edge, "left" | "right"));
+            let (work, offset) = (bar.screen.work, bar.offset as f32);
+            let area = inside(&ui, edge);
+            let gap = match edge {
+                "bottom" => work.bottom as f32 - area[3],
+                "top" => area[1] - work.top as f32,
+                "left" => area[0] - work.left as f32,
+                _ => work.right as f32 - area[2],
+            };
+            assert!((gap - offset).abs() <= 2.0, "{edge}: {gap} and {offset}");
+            // The pointer is over the fourth icon.
+            let bar = &mut ui.bars[0];
+            bar.want = true;
+            let along = bar.slots[3].rest;
+            let p = bar.turn((if along > 0.0 { along } else { bar.left(&look, bar.slots.len()) + 3.5 * bar.pitch(&look) }, bar.middle(&look)));
+            let p = POINT { x: bar.at.0 + p.0 as i32, y: bar.at.1 + p.1 as i32 };
+            assert!(bar.contains(&look, p, 0.0));
+            bar.mouse_at(p);
+            still(&mut ui);
+            save(&ui, edge);
+            assert_eq!(ui.bars[0].named, 3, "{edge}");
+            ui.bars[0].mouse = None;
+        }
+        // In the hand, from the right edge to all others and into the open.
+        shared.state.lock().unwrap().placing = true;
+        ui.update();
+        let work = ui.bars[0].screen.work;
+        let (w, h) = (work.right - work.left, work.bottom - work.top);
+        let at = |x: f64, y: f64| POINT { x: work.left + (w as f64 * x) as i32, y: work.top + (h as f64 * y) as i32 };
+        let start = at(0.995, 0.5);
+        let bar = &ui.bars[0];
+        let (corner, here) = (bar.turn((bar.at.0 as f32, bar.at.1 as f32)), bar.turn((start.x as f32, start.y as f32)));
+        ui.carry = Some((bar.window, start, (corner.0 + bar.long() / 2.0 - here.0, corner.1 + bar.middle(&look) - here.1)));
+        shared.pending.store(1, Ordering::Release);
+        let name = bar.screen.name.clone();
+        for (to, side) in [(at(0.99, 0.6), "right"), (at(0.6, 0.5), ""), (at(0.5, 0.01), "top"), (at(0.3, 0.02), "top"), (at(0.005, 0.4), "left"), (at(0.4, 0.99), "bottom"), (at(0.0, 0.9), "left"), (at(0.4, 0.4), "")] {
+            ui.carry_to(to);
+            assert_eq!(ui.look.sides[&name], side);
+            assert_eq!(ui.bars[0].tall, matches!(side, "left" | "right"));
+            inside(&ui, side);
+        }
+        still(&mut ui);
+        save(&ui, "hand");
+        assert!(ui.put_down());
+        let events: Vec<Event> = news.try_iter().collect();
+        assert_eq!(events.iter().filter(|e| matches!(e, Event::Near(..))).count(), 7);
+        assert!(matches!(events.last(), Some(Event::Place(_, side, [x, y])) if side.is_empty() && (x - 0.4).abs() < 0.02 && (y - 0.4).abs() < 0.05));
+        ui.resize(true);
+        assert!(matches!(news.try_iter().next(), Some(Event::Size(size)) if size == look.size + 2));
     }
 }

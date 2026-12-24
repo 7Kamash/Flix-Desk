@@ -293,6 +293,8 @@ pub struct Desk {
     pub monitor: String,
     pub color: String,
     pub accent: String,
+    /// Of the boxes; "" is dark, as it was made.
+    pub tint: String,
     pub clock: Item,
     pub date: Item,
     pub prayers: Item,
@@ -334,13 +336,16 @@ pub struct Dock {
     pub on: bool,
     /// "primary", "all", or the name of one screen
     pub monitor: String,
-    /// bottom or top
+    /// bottom, top, left or right
     pub edge: String,
     /// From the edge, or from the taskbar at that edge.
     pub offset: i32,
     /// Where it was dragged to on each screen: its middle, as parts of the
     /// width and the height. Then edge and offset say nothing.
     pub places: HashMap<String, [f64; 2]>,
+    /// The edge it was dragged to on each screen. Its place says only how far
+    /// along then; "" is somewhere in the open.
+    pub sides: HashMap<String, String>,
     pub size: u32,
     /// Between two icons.
     pub gap: u32,
@@ -402,10 +407,21 @@ pub struct DockItem {
     pub icon: String,
 }
 
+pub const EDGES: [&str; 4] = ["bottom", "top", "left", "right"];
+
 impl Dock {
-    /// What it takes of the bottom of a screen, in pixels at 100 %.
+    /// The edge it is at on this screen, or None in the open.
+    pub fn side(&self, screen: &str) -> Option<&str> {
+        match self.sides.get(screen) {
+            Some(side) => EDGES.into_iter().find(|e| e == side),
+            None if self.places.contains_key(screen) => None,
+            None => Some(&self.edge),
+        }
+    }
+
+    /// What it takes of its edge of a screen, in pixels at 100 %.
     pub fn height(&self) -> u32 {
-        if !self.on || self.edge != "bottom" || self.hide == "always" {
+        if !self.on || self.hide == "always" {
             return 0;
         }
         self.offset.max(0) as u32 + self.thick()
@@ -555,6 +571,7 @@ impl Settings {
         }
         let c = &mut s.control;
         color(&mut c.color, "#223044");
+        color(&mut s.desk.tint, "");
         (c.fill, c.blur, c.cover, c.scale) = (c.fill.min(100), c.blur.min(100), c.cover.min(100), c.scale.clamp(60, 180));
         s.explorer.effect = s.explorer.effect.min(4);
         let b = &mut s.battery;
@@ -578,6 +595,9 @@ impl Settings {
         d.verse_every = d.verse_every.clamp(1, 1440);
         d.prayer_tune.values_mut().for_each(|m| *m = (*m).clamp(-60, 60));
         let k = &mut s.dock;
+        if !EDGES.contains(&k.edge.as_str()) {
+            k.edge = "bottom".into();
+        }
         k.offset = k.offset.clamp(0, 600);
         (k.size, k.gap, k.grow) = (k.size.clamp(16, 128), k.gap.min(80), k.grow.clamp(100, 300));
         (k.spread, k.font_size, k.fill, k.radius) = (k.spread.min(5), k.font_size.clamp(8, 40), k.fill.min(100), k.radius.min(80));

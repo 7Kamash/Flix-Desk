@@ -118,6 +118,7 @@ impl Desk {
             "text": s.3,
             "kept": *self.0.kept.lock().unwrap(),
             "screen": shown.get(label),
+            "here": of_desk(&s.0).contains_key(label),
             "lead": first,
             "wall": wall_json(&self.0, label, shown.get(label)),
             "arranging": self.0.arranging.load(Ordering::Relaxed),
@@ -157,11 +158,21 @@ impl Desk {
         if self.0.arranging.swap(on, Ordering::Relaxed) == on {
             return;
         }
+        self.wake();
         let _ = self.0.app.emit("desk-arrange", on);
+        let own = self.0.clone();
         std::thread::spawn(move || unsafe {
             let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
             if let Ok(shell) = CoCreateInstance::<_, IShellDispatch4>(&Shell, None, CLSCTX_ALL) {
                 let _ = if on { shell.MinimizeAll() } else { shell.UndoMinimizeALL() };
+            }
+            if on {
+                // The page has the keyboard for Ctrl+Z and Escape until something else is clicked.
+                std::thread::sleep(std::time::Duration::from_millis(700));
+                let first = own.shown.lock().unwrap().keys().min().cloned();
+                if let Some(window) = first.filter(|_| own.arranging.load(Ordering::Relaxed)).and_then(|l| own.app.get_webview_window(&l)) {
+                    let _ = window.set_focus();
+                }
             }
         });
     }
@@ -208,8 +219,20 @@ fn let_through(shared: &Arc<Shared>, window: &WebviewWindow, buttons: Vec<Piece>
     });
 }
 
+/// How the dock looks and where it is, without what is in it.
+fn dock(all: &settings::Settings) -> Value {
+    let mut dock = serde_json::to_value(&all.dock).unwrap_or_default();
+    if let Some(d) = dock.as_object_mut() {
+        d.remove("items");
+        d.insert("height".into(), all.dock.height().into());
+        d.insert("thick".into(), all.dock.thick().into());
+        d.insert("tone".into(), format!("#{:06x}", crate::dock::accent(all) & 0xFF_FFFF).into());
+    }
+    dock
+}
+
 fn part(all: &settings::Settings) -> (settings::Desk, String, Value, settings::Text) {
-    (all.desk.clone(), all.lang.clone(), json!({ "monitor": all.dock.monitor, "height": all.dock.height(), "thick": all.dock.thick(), "places": all.dock.places }), all.text.clone())
+    (all.desk.clone(), all.lang.clone(), dock(all), all.text.clone())
 }
 
 fn wall_json(shared: &Shared, label: &str, screen: Option<&Screen>) -> Value {
@@ -373,11 +396,24 @@ fn order(windows: &[HWND]) {
     }
 }
 
-/// The screens that should have a window, by the window's name.
-fn wanted(desk: &settings::Desk) -> HashMap<String, Screen> {
-    if !desk.on {
-        return HashMap::new();
+/// The screens that should have a window, by the window's name. While things
+/// are arranged these are the screens of the dock too.
+fn wanted(desk: &settings::Desk, dock: Option<&Value>) -> HashMap<String, Screen> {
+    let mut all = if desk.on { of_desk(desk) } else { HashMap::new() };
+    if let Some(dock) = dock {
+        if dock["on"] == true {
+            let monitor = dock["monitor"].as_str().unwrap_or_default().to_owned();
+            all.extend(of_desk(&settings::Desk { monitor, ..desk.clone() }));
+        }
+        if all.is_empty() {
+            all = of_desk(desk);
+        }
     }
+    all
+}
+
+/// The screens that the things on the desktop are on, if they are.
+fn of_desk(desk: &settings::Desk) -> HashMap<String, Screen> {
     let all = screens();
     let mut list: Vec<Screen> = all.iter().filter(|s| desk.monitor == "all" || desk.monitor == s.name || desk.monitor == "primary" && s.primary).cloned().collect();
     // The chosen screen is unplugged.
@@ -448,8 +484,8 @@ struct Keeper {
 
 impl Keeper {
     fn update(&mut self) {
-        let desk = self.shared.settings.lock().unwrap().0.clone();
-        let wanted = wanted(&desk);
+        let (desk, _, dock, _) = self.shared.settings.lock().unwrap().clone();
+        let wanted = wanted(&desk, self.shared.arranging.load(Ordering::Relaxed).then_some(&dock));
         let was = std::mem::replace(&mut *self.shared.shown.lock().unwrap(), wanted.clone());
         let app = self.shared.app.clone();
         self.windows.retain(|label, hwnd| {

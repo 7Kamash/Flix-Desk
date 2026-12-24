@@ -572,6 +572,7 @@
     "monitor": "all",
     "color": "#FFFFFF",
     "accent": "#FF8A66",
+    "tint": "",
     "clock": {
       "on": true,
       "scale": 100,
@@ -666,6 +667,7 @@
     "bounce": true,
     "hide": "behind",
     "places": {},
+    "sides": {},
     "off": "remove",
     "locked": false,
     "items": [

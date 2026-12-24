@@ -634,6 +634,8 @@ window.__TAURI__.event.listen('desk', e => { if (S) S.desk.places = e.payload.de
 window.__TAURI__.event.listen('control', e => { if (!S || JSON.stringify(S.control) === JSON.stringify(e.payload.control)) return; S.control = e.payload.control; $('#control').replaceChildren(...build.control().filter(Boolean)); live(); });
 // The same for Notchi.
 window.__TAURI__.event.listen('notch-set', e => { if (!S || JSON.stringify(S.notch) === JSON.stringify(e.payload)) return; S.notch = e.payload; notchBody(); });
+// Arranged on the desktop, with everything about it.
+window.__TAURI__.event.listen('edited', e => { if (S && JSON.stringify([S.desk, S.dock]) !== JSON.stringify([e.payload.desk, e.payload.dock])) { Object.assign(S, e.payload); render(); } });
 window.__TAURI__.event.listen('dock', e => S && dockChanged(e.payload));
 // Files that are dragged over this window.
 window.__TAURI__.webview.getCurrentWebview().onDragDropEvent(({ payload: p }) => {

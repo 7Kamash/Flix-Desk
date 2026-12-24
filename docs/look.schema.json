@@ -143,6 +143,7 @@
         "on": { "type": "boolean", "description": "Whether this part is on" },
         "color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "description": "Of the words" },
         "accent": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "description": "The second color: details of the clock, the number of the verse" },
+        "tint": { "type": "string", "pattern": "^(#[0-9a-fA-F]{6})?$", "description": "The color of the boxes; empty is dark" },
         "clock": { "$ref": "#/$defs/item" },
         "date": { "$ref": "#/$defs/item" },
         "prayers": { "$ref": "#/$defs/item" },
@@ -162,7 +163,7 @@
       "description": "The row of icons",
       "properties": {
         "on": { "type": "boolean", "description": "Whether this part is on" },
-        "edge": { "enum": ["bottom", "top"], "description": "Where it is" },
+        "edge": { "enum": ["bottom", "top", "left", "right"], "description": "Where it is" },
         "offset": { "type": "integer", "minimum": 0, "maximum": 600, "description": "From the edge, in pixels" },
         "size": { "type": "integer", "minimum": 16, "maximum": 128, "description": "Of an icon, in pixels" },
         "gap": { "type": "integer", "minimum": 0, "maximum": 80, "description": "Between two icons" },

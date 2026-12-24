@@ -19,7 +19,8 @@ button { font: inherit; color: inherit; }
 .item { --op: 1; --box: 0; --z: 1; --edge: .14; position: relative; }
 .body { zoom: var(--z); position: relative; }
 .fade { opacity: var(--op); }
-.glass { background: rgba(0,0,0,var(--box)); border: 1px solid rgba(255,255,255,var(--edge)); text-shadow: 0 1px 8px rgba(0,0,0,.3); }
+.glass { background: rgb(var(--tint, 0 0 0) / var(--box)); border: 1px solid rgba(255,255,255,var(--edge)); text-shadow: 0 1px 8px rgba(0,0,0,.3); }
+.tinted .item .glass, .tinted .item #card { background: rgb(var(--tint) / var(--box)); }
 .item.bare { --edge: 0; } .item.bare .glass { box-shadow: none; }
 .body.glass { padding: 14px 30px; border-radius: 30px; }
 
@@ -100,7 +101,7 @@ body[data-font=scheherazade] { --vfont: "Scheherazade New"; --fs: 1.12; --lh: 2.
 
 /* ---- the panel: the tafsir, the whole surah, the adhkar */
 #sheet { --box: .62; --edge: .14; position: absolute; z-index: 5; left: 50%; top: 50%; translate: -50% -50%; width: min(820px, 94vw); max-height: 84vh; display: flex; flex-direction: column; border-radius: 26px; overflow: hidden; background: rgba(14,14,16,var(--box)); }
-#sheet.free { translate: none; right: auto; } #sheet.held, #sheet.held .sheet-head, #hint.held { cursor: grabbing; }
+#sheet.free { translate: none; right: auto; } #sheet.held, #sheet.held .sheet-head { cursor: grabbing; }
 .sheet-head { flex: none; display: flex; align-items: center; gap: 6px; padding: 14px 20px 12px 14px; border-bottom: 1px solid rgba(255,255,255,.1); cursor: grab; touch-action: none; } [dir=ltr] .sheet-head { padding: 14px 14px 12px 20px; } .sheet-head b { font-size: 16px; font-weight: 700; }
 #sheetTools { display: flex; gap: 4px; }
 .stool { display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 12px; border: 1px solid rgba(255,255,255,.14); border-radius: 99px; background: rgba(255,255,255,.06); cursor: pointer; font-size: 12px; font-weight: 600; }
@@ -120,11 +121,3 @@ body[data-font=scheherazade] { --vfont: "Scheherazade New"; --fs: 1.12; --lh: 2.
 .dcount { flex: none; min-width: 52px; height: 52px; padding: 0 8px; border-radius: 50%; border: 1px solid color-mix(in srgb, var(--soft) 50%, transparent); background: color-mix(in srgb, var(--soft) 14%, transparent); color: var(--soft); cursor: pointer; font-size: 17px; font-weight: 700; transition: transform .15s; } .dcount:active { transform: scale(.9); } .dhikr.done .dcount { background: none; }
 
 #toast { --box: .6; --edge: .14; position: absolute; z-index: 6; left: 50%; bottom: 40px; translate: -50% 0; padding: 10px 20px; border-radius: 99px; }
-
-/* ---- while things are being dragged */
-#arrange { position: absolute; inset: 0; z-index: 8; background: rgba(0,0,0,.28); }
-.arranging .item { z-index: 9; cursor: grab; outline: 1.500px dashed color-mix(in srgb, var(--soft) 80%, transparent); outline-offset: 8px; border-radius: 14px; } .arranging .item.held { cursor: grabbing; outline-style: solid; }
-.arranging .item * { pointer-events: none; } .arranging #flow { z-index: 9; }
-#middle { position: absolute; left: calc(50% - .5px); top: 0; bottom: 0; width: 1px; background: var(--soft); opacity: 0; } #middle.on { opacity: .8; }
-#hint { --box: .8; --edge: .16; position: absolute; z-index: 10; left: 50%; bottom: 136px; translate: -50% 0; display: flex; align-items: center; gap: 12px; padding: 12px 14px 12px 20px; border-radius: 20px; font-size: 15px; white-space: nowrap; cursor: grab; touch-action: none; } [dir=rtl] #hint { padding: 12px 20px 12px 14px; }
-#hint button { height: 38px; padding: 0 18px; border-radius: 12px; border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.08); font-weight: 600; cursor: pointer; } #hint button[data-do=done] { background: linear-gradient(180deg, #ff9a3d, #ff7a00); border-color: transparent; }

@@ -1,0 +1,54 @@
+/* While things are arranged on the desktop (edit.js). */
+#arrange { position: absolute; inset: 0; z-index: 8; background: rgba(0,0,0,.3); }
+.arranging #flow { z-index: 9; }
+.arranging .item { z-index: 9; cursor: move; touch-action: none; border-radius: 14px; outline: 1.500px dashed rgba(255,255,255,.55); outline-offset: 8px; }
+.arranging .item .body, .arranging .item .body * { pointer-events: none; }
+.arranging .item:is(:hover, .chosen, .held) { outline: 2px solid #fff; }
+.arranging .item:is(.chosen, .held) { z-index: 10; outline-color: var(--tone); }
+.before .item { outline-color: transparent !important; cursor: default; }
+/* Its name, over the frame; below it at the top of the screen. */
+.arranging .item::after { content: attr(data-name); position: absolute; left: 50%; bottom: calc(100% + 16px); translate: -50% 0; padding: 4px 11px; border-radius: 9px; background: rgba(18,18,22,.94); color: #fff; font-size: 13px; font-weight: 600; line-height: 1.500; white-space: nowrap; pointer-events: none; opacity: 0; }
+.arranging .item:is(:hover, .chosen, .held)::after { opacity: 1; }
+.before .item::after, .before .ed-grip { display: none; }
+
+/* The corners: larger and smaller. */
+.ed-grip { position: absolute; bottom: -17px; width: 18px; height: 18px; display: none; touch-action: none; }
+.ed-grip::before { content: ""; position: absolute; inset: 3px; border-radius: 50%; background: #fff; border: 2px solid var(--tone); }
+.ed-grip.start { left: -17px; cursor: nesw-resize; } .ed-grip.end { right: -17px; cursor: nwse-resize; }
+
+.arranging .item:is(:hover, .chosen, .held) > .ed-grip { display: block; }
+
+/* What it is held by: the middle of the screen, or another piece. */
+#gx, #gy { position: absolute; background: var(--tone); opacity: 0; } #gx { top: 0; bottom: 0; width: 1px; } #gy { left: 0; right: 0; height: 1px; } #gx.on, #gy.on { opacity: .9; }
+/* The edge that the dock would stay at. */
+#near { position: absolute; background: var(--tone); box-shadow: 0 0 26px 5px var(--tone); border-radius: 99px; opacity: 0; } #near:is(.bottom, .top, .left, .right) { opacity: 1; }
+#near.bottom, #near.top { left: 12%; right: 12%; height: 4px; } #near.left, #near.right { top: 12%; bottom: 12%; width: 4px; }
+#near.bottom { bottom: 0; } #near.top { top: 0; } #near.left { left: 0; } #near.right { right: 0; }
+
+/* The tools and the card: one dark material, in every language and font. */
+#tools, #card-of { position: absolute; z-index: 20; color: #f4f4f6; background: #141418; border: 1px solid rgba(255,255,255,.13); box-shadow: 0 24px 60px -18px rgba(0,0,0,.75), inset 0 1px 0 rgba(255,255,255,.06); font-size: 14px; }
+#tools { display: flex; align-items: center; gap: 4px; padding: 7px; border-radius: 18px; white-space: nowrap; cursor: grab; touch-action: none; } #tools.held { cursor: grabbing; }
+#tools button { display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 11px; border: 0; border-radius: 12px; background: none; font-weight: 600; cursor: pointer; }
+#tools button:hover { background: rgba(255,255,255,.09); } #tools button.on { background: rgba(255,255,255,.17); } #tools button:disabled { opacity: .32; pointer-events: none; }
+#tools button[data-do=done] { padding: 0 18px 0 16px; background: var(--tone); color: var(--on-tone); } #tools button[data-do=done]:hover { filter: brightness(1.1); }
+.ed-sign { display: grid; } .ed-sign svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.900; stroke-linecap: round; stroke-linejoin: round; }
+.ed-gap { width: 1px; height: 22px; margin: 0 4px; background: rgba(255,255,255,.14); }
+.ed-grab { display: grid; place-items: center; width: 22px; height: 38px; opacity: .45; } .ed-grab .ed-sign svg { stroke-width: 2.600; }
+#card-of { width: 336px; max-height: calc(100vh - 16px); overflow-y: auto; scrollbar-width: none; padding: 14px 16px 16px; border-radius: 20px; display: flex; flex-direction: column; gap: 14px; }
+#card-of > * { flex: none; } #card-of header { display: flex; align-items: center; justify-content: space-between; margin-bottom: -10px; } #card-of header b { font-size: 16px; font-weight: 700; }
+#card-of p { margin: 0; font-size: 12.500px; line-height: 1.600; opacity: .7; }
+.ed-x { width: 30px; height: 30px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 10px; background: none; cursor: pointer; } .ed-x:hover { background: rgba(255,255,255,.1); } .ed-x svg { width: 15px; height: 15px; }
+.ed-line { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-weight: 600; font-size: 13.500px; } .ed-line.tall { flex-direction: column; align-items: stretch; gap: 8px; }
+.ed-seg { display: flex; padding: 3px; gap: 2px; border-radius: 12px; background: rgba(255,255,255,.08); } .ed-seg button { flex: 1; height: 32px; padding: 0 6px; border: 0; border-radius: 9px; background: none; font-size: 13px; font-weight: 600; cursor: pointer; }
+.ed-seg button:hover { background: rgba(255,255,255,.08); } .ed-seg button.on { background: var(--tone); color: var(--on-tone); }
+.ed-flip { position: relative; width: 42px; height: 24px; padding: 0; border: 0; border-radius: 99px; background: rgba(255,255,255,.2); cursor: pointer; transition: background .15s; } .ed-flip i { position: absolute; top: 3px; inset-inline-start: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: inset-inline-start .15s var(--ease); }
+.ed-flip.on { background: var(--tone); } .ed-flip.on i { inset-inline-start: 21px; }
+.ed-slide label { display: flex; justify-content: space-between; margin-bottom: 7px; font-size: 13.500px; font-weight: 600; } .ed-slide output { opacity: .75; font-variant-numeric: tabular-nums; direction: ltr; }
+#card-of input[type=range] { appearance: none; display: block; width: 100%; height: 20px; margin: 0; background: none; cursor: pointer; --side: to right; } [dir=rtl] #card-of input[type=range] { --side: to left; }
+#card-of input[type=range]::-webkit-slider-runnable-track { height: 6px; border-radius: 99px; background: linear-gradient(var(--side), var(--tone) calc(var(--at, 0) * 100%), rgba(255,255,255,.18) 0); }
+#card-of input[type=range]::-webkit-slider-thumb { appearance: none; width: 18px; height: 18px; margin-top: -6px; border-radius: 50%; background: #fff; box-shadow: 0 1px 5px rgba(0,0,0,.5); }
+#card-of .ed-hue { margin-top: -4px !important; } #card-of .ed-hue::-webkit-slider-runnable-track { background: linear-gradient(var(--side), hsl(0 55% 45%), hsl(60 55% 45%), hsl(120 55% 45%), hsl(180 55% 45%), hsl(240 55% 45%), hsl(300 55% 45%), hsl(360 55% 45%)) !important; }
+.ed-colors { display: flex; justify-content: space-between; } .ed-colors button { width: 25px; height: 25px; padding: 0; border: 1px solid rgba(255,255,255,.3); border-radius: 50%; font-size: 12px; font-weight: 700; cursor: pointer; background: rgba(255,255,255,.12); }
+.ed-colors button.on { outline: 2px solid var(--tone); outline-offset: 2px; }
+.ed-two { display: flex; gap: 8px; } .ed-two button, .ed-more { flex: 1; height: 36px; border: 0; border-radius: 11px; background: rgba(255,255,255,.09); font-size: 13px; font-weight: 600; cursor: pointer; } .ed-two button:hover, .ed-more:hover { background: rgba(255,255,255,.16); }
+#tools button:focus-visible, #card-of :focus-visible { outline: 2px solid #fff; outline-offset: 2px; }

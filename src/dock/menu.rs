@@ -58,6 +58,9 @@ pub struct Place {
     pub top: f32,
     pub bottom: f32,
     pub below: bool,
+    /// On a dock that stands: the menu goes beside the icon, whose left and
+    /// right ends these are, on its left or its right.
+    pub beside: Option<(f32, f32, bool)>,
     pub k: f32,
 }
 
@@ -281,6 +284,14 @@ pub fn choose(lines: Vec<Line>, head: Option<(Option<Rc<Sheet>>, String)>, arabi
     let (width, height) = ((width * k).round() as i32, (height * k).round() as i32);
     let x = (place.x as i32 - width / 2).clamp(area.left + 4, (area.right - width - 4).max(area.left + 4));
     let y = if place.below { place.bottom as i32 } else { place.top as i32 - height }.clamp(area.top + 4, (area.bottom - height - 4).max(area.top + 4));
+    let (x, y) = match place.beside {
+        None => (x, y),
+        Some((left, right, after)) => {
+            let middle = ((place.top + place.bottom) / 2.0) as i32 - height / 2;
+            let x = if after { right as i32 } else { left as i32 - width };
+            (x.clamp(area.left + 4, (area.right - width - 4).max(area.left + 4)), middle.clamp(area.top + 4, (area.bottom - height - 4).max(area.top + 4)))
+        }
+    };
     MENU.set(Some(Menu { lines, head, arabic, k, canvas: Canvas::new(width, height), writer, hot: None, open: true, choice: 0 }));
     unsafe {
         let (name, module) = (wide("GlassBarMenu"), GetModuleHandleW(std::ptr::null()));

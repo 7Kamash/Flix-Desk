@@ -54,9 +54,13 @@ Move the mouse near the morning or evening adhkar and they open up: play, pause 
 <p align="center"><img src="docs/readme/en/adhkar.webp" alt="The adhkar with their play button and volume" width="860"></p>
 <p align="center"><img src="docs/readme/en/desk.webp" alt="The desktop page of Flix Desk" width="860"></p>
 
+**Arrange it all on the desktop itself.** *Arrange the desktop* puts a frame around every piece. Drag it to its place, size it with the wheel or at its corner, and click it for its options. *Look* gives all pieces and the dock one shape and color: glass, solid, clear or tinted. There is undo and redo, and a button that shows how it was before.
+
 ### Dock
 
-Drag a program, file, folder or link onto it to add it, and off it to remove it, or to leave a shortcut where you drop it. Icons grow under the mouse while the row keeps still. Background, blur, corners and the separator are up to you, and *Move with the mouse* lets you drag the whole dock to any place on the screen.
+The dock stands at any of the four edges. At the left and the right its icons are above each other.
+
+Drag a program, file, folder or link onto it to add it, and off it to remove it, or to leave a shortcut where you drop it. Icons grow under the mouse while the row keeps still. Background, blur, corners and the separator are up to you, and *Arrange the desktop* lets you drag the whole dock to any place on the screen.
 
 <p align="center"><img src="docs/readme/en/dock.webp" alt="The dock page of Flix Desk" width="860"></p>
 

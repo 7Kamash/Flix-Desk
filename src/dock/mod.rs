@@ -25,8 +25,18 @@ pub enum Event {
     /// Added, moved or removed something.
     Items(Vec<DockItem>),
     Lock(bool),
-    /// The row was dragged to this place on this screen.
-    Place(String, [f64; 2]),
+    /// The row was dragged to this edge of this screen, or to none, and to
+    /// this place.
+    Place(String, String, [f64; 2]),
+    /// It is in the hand, and would stay at this edge of this screen; "" is
+    /// somewhere in the open.
+    Near(String, String),
+    /// The wheel over it, while things are arranged.
+    Size(u32),
+    /// Pressed on this screen, while things are arranged.
+    Pick(String),
+    /// Wants to arrange the desktop.
+    Arrange,
     /// Every row is where it should be.
     Placed,
     Hide,
@@ -40,8 +50,9 @@ struct State {
     arabic: bool,
     /// The whole row can be dragged now.
     placing: bool,
-    /// Nobody else says how to end that: the desktop's part is off.
-    alone: bool,
+    /// Its settings are open then.
+    picked: bool,
+    accent: u32,
     /// Nexus itself is running.
     rival: bool,
     /// The worker looked at everything once.
@@ -70,6 +81,20 @@ impl Shared {
     }
 }
 
+/// The program's color, as in ui/app.js.
+pub fn accent(settings: &Settings) -> u32 {
+    crate::paint::color(match settings.accent.as_str() {
+        "orange" => "#ff7a00",
+        "blue" => "#2f7df6",
+        "yellow" => "#f5b800",
+        "green" => "#20b254",
+        "purple" => "#8b5cf6",
+        "red" => "#ee3344",
+        own => own,
+    })
+    .unwrap_or(0xFFFF_7A00)
+}
+
 /// Two items with the same key have the same picture.
 fn key(item: &DockItem, bin_full: bool) -> String {
     let full = item.path == icons::BIN && item.icon.is_empty() && bin_full;
@@ -85,7 +110,8 @@ impl Dock {
             look: settings.dock.clone(),
             arabic: settings.lang == "ar",
             placing: false,
-            alone: !settings.desk.on,
+            picked: false,
+            accent: accent(settings),
             rival: false,
             ready: false,
             pictures: Vec::new(),
@@ -113,7 +139,7 @@ impl Dock {
             let mut s = self.0.state.lock().unwrap();
             s.look = settings.dock.clone();
             s.arabic = settings.lang == "ar";
-            s.alone = !settings.desk.on;
+            s.accent = accent(settings);
         }
         self.0.wake.notify_all();
         self.0.poke();
@@ -121,7 +147,15 @@ impl Dock {
 
     /// Lets the row be dragged to another place, or ends that.
     pub fn place(&self, on: bool) {
-        self.0.state.lock().unwrap().placing = on;
+        let mut s = self.0.state.lock().unwrap();
+        (s.placing, s.picked) = (on, false);
+        drop(s);
+        self.0.poke();
+    }
+
+    /// Its settings are open while things are arranged.
+    pub fn pick(&self, on: bool) {
+        self.0.state.lock().unwrap().picked = on;
         self.0.poke();
     }
 

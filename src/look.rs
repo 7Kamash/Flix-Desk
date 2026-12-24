@@ -20,7 +20,7 @@ const PARTS: &[(&str, &[&str])] = &[
     ("settingsApp", &[]),
     ("explorer", &[]),
     ("battery", &["on", "icons", "percent", "look", "bar", "glow", "scale", "spacing", "font", "color", "laptopColor", "mouseColor", "keyboardColor", "headsetColor", "controllerColor", "otherColor", "lowColor", "textColor"]),
-    ("desk", &["on", "color", "accent", "clock", "date", "prayers", "reminders", "verse", "clockStyle", "dateStyle", "dateKind", "prayerView", "verseFont", "verseInfo", "verseButtons"]),
+    ("desk", &["on", "color", "accent", "tint", "clock", "date", "prayers", "reminders", "verse", "clockStyle", "dateStyle", "dateKind", "prayerView", "verseFont", "verseInfo", "verseButtons"]),
     ("dock", &["on", "edge", "offset", "size", "gap", "grow", "spread", "labels", "font", "fontSize", "labelColor", "back", "fill", "blur", "radius", "pad", "border", "borderColor", "lineStyle", "lineColor", "lineFill", "lineLength", "lineWidth", "dots", "dotColor", "bounce", "hide"]),
     ("control", &["on", "color", "fill", "blur", "panel", "cover", "scale"]),
     ("notch", &["on", "scale", "eyes", "look", "border", "small"]),
@@ -76,7 +76,7 @@ mod tests {
             "lang": "en",
             "battery": {"seats": {"A": {"anchor": "tray", "offsetX": 4, "offsetY": 0}}},
             "desk": {"place": {"en": "Secret City"}, "places": {"A": {"clock": [0.5, 0.1]}}},
-            "dock": {"items": [{"name": "Mine", "path": "C:\\Users\\Secret\\a.exe"}], "places": {"A": [0.5, 0.9]}},
+            "dock": {"items": [{"name": "Mine", "path": "C:\\Users\\Secret\\a.exe"}], "places": {"A": [0.5, 0.9]}, "sides": {"A": "left"}},
             "notch": {"prayer": {"file": "C:\\Users\\Secret\\adhan.mp3"}}
         }))
         .unwrap()
@@ -86,7 +86,7 @@ mod tests {
     fn a_look_says_nothing_about_the_person() {
         let look = save(&mine(), "Mine").unwrap();
         assert!(is_look(&look) && !look.to_string().contains("Secret"));
-        for private in ["/lang", "/desk/place", "/desk/places", "/dock/items", "/dock/places", "/battery/seats", "/notch/prayer", "/notch/keys"] {
+        for private in ["/lang", "/desk/place", "/desk/places", "/dock/items", "/dock/places", "/dock/sides", "/battery/seats", "/notch/prayer", "/notch/keys"] {
             assert!(look.pointer(private).is_none(), "{private}");
         }
     }

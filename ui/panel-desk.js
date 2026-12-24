@@ -4,7 +4,7 @@ const DESK_TEXT = {
   ar: {
     'w.morning': 'صباح الخير', 'w.afternoon': 'طاب يومك', 'w.evening': 'مساء الخير', 'w.am': 'صباحًا', 'w.pm': 'مساءً',
     desk: 'سطح المكتب', 'desk.lead': 'الساعة والتاريخ والصلاة والأذكار والآية فوق خلفيتك وتحت نوافذك. النقر المزدوج على أي قطعة يفتح هذه الصفحة.',
-    'k.on': 'على أي شاشة', 'k.all': 'الكل', 'k.arrange': 'المكان', 'k.arrange.note': 'يظهر سطح المكتب، وتسحب كل قطعة إلى مكانها', 'k.arrange.do': 'رتّبها بالماوس', 'k.arrange.reset': 'أعدها إلى الوسط',
+    'k.on': 'على أي شاشة', 'k.all': 'الكل', 'k.arrange': 'الترتيب', 'k.arrange.note': 'يظهر سطح المكتب: اسحب كل قطعة، وكبّرها بالعجلة، وغيّر شكلها ولونها من مكانها', 'k.arrange.do': 'رتّب سطح المكتب', 'k.tint': 'لون الخلفيات', 'k.tint.note': 'خلف كل القطع معًا', 'k.tint.auto': 'تلقائي', 'k.arrange.reset': 'أعدها إلى الوسط',
     'k.color': 'لون النص', 'k.accent': 'اللون الثاني', 'k.accent.note': 'اسم السورة ورقم الآية وتفاصيل الساعة',
     'i.clock': 'الساعة', 'i.date': 'التاريخ', 'i.prayers': 'مواقيت الصلاة', 'i.reminders': 'الأذكار والمناسبات', 'i.verse': 'الآية',
     'k.size': 'الحجم والشفافية والضبابية', 'k.style': 'الشكل', 'k.scale': 'الحجم', 'k.scale.note': 'نسبة مئوية من الحجم العادي', 'k.opacity': 'شفافية النص', 'k.opacity.note': 'صفر واضح تمامًا', 'k.box': 'شفافية الصندوق', 'k.box.note': '100 يعني بدون لون خلف النص', 'k.blur': 'قوة الضبابية', 'k.blur.note': 'تضبيب الخلفية وراء الصندوق. صفر يعني بدون',
@@ -21,7 +21,7 @@ const DESK_TEXT = {
   en: {
     'w.morning': 'Good morning', 'w.afternoon': 'Good afternoon', 'w.evening': 'Good evening', 'w.am': 'AM', 'w.pm': 'PM',
     desk: 'Desktop', 'desk.lead': 'The clock, date, prayer times, adhkar and verse, above your wallpaper and below your windows. Double-click any of them to open this page.',
-    'k.on': 'On which screen', 'k.all': 'All', 'k.arrange': 'Place', 'k.arrange.note': 'Shows the desktop, so you can drag each one to its place', 'k.arrange.do': 'Arrange with the mouse', 'k.arrange.reset': 'Back to the middle',
+    'k.on': 'On which screen', 'k.all': 'All', 'k.arrange': 'Arrange', 'k.arrange.note': 'Shows the desktop: drag each piece, size it with the wheel, and change its shape and color right there', 'k.arrange.do': 'Arrange the desktop', 'k.tint': 'Color of the boxes', 'k.tint.note': 'Behind all pieces together', 'k.tint.auto': 'Automatic', 'k.arrange.reset': 'Back to the middle',
     'k.color': 'Text color', 'k.accent': 'Second color', 'k.accent.note': 'The surah name, the verse number and details of the clock',
     'i.clock': 'Clock', 'i.date': 'Date', 'i.prayers': 'Prayer times', 'i.reminders': 'Adhkar, days', 'i.verse': 'Verse',
     'k.size': 'Size, transparency and blur', 'k.style': 'Look', 'k.scale': 'Size', 'k.scale.note': 'Percent of the normal size', 'k.opacity': 'Text transparency', 'k.opacity.note': 'Zero is fully solid', 'k.box': 'Box transparency', 'k.box.note': '100 means no color behind the text', 'k.blur': 'Blur strength', 'k.blur.note': 'Blurs the wallpaper behind the box. Zero means none',
@@ -116,6 +116,7 @@ function deskPage() {
       row(t('k.arrange'), t('k.arrange.note'), h('button', { className: 'ghost', textContent: t('k.arrange.reset'), onclick: () => { d.places = {}; changed(true); } }), h('button', { className: 'ghost', textContent: t('k.arrange.do'), onclick: () => invoke('desk_arrange', { on: true }) })),
       row(t('k.color'), '', color(() => d.color, v => d.color = v, t('k.color'))),
       row(t('k.accent'), t('k.accent.note'), color(() => d.accent, v => d.accent = v, t('k.accent'))),
+      row(t('k.tint'), t('k.tint.note'), h('button', { className: 'ghost', textContent: t('k.tint.auto'), onclick: () => { d.tint = ''; changed(true); } }), color(() => d.tint || '#000000', v => d.tint = v, t('k.tint'))),
       cards),
     body,
   ];
