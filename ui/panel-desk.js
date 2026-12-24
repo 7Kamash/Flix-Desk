@@ -9,7 +9,7 @@ const DESK_TEXT = {
     'i.clock': 'الساعة', 'i.date': 'التاريخ', 'i.prayers': 'مواقيت الصلاة', 'i.reminders': 'الأذكار والمناسبات', 'i.verse': 'الآية', 'i.hadith': 'الحديث', 'hm.random': 'عشوائي', 'hm.daily': 'حديث اليوم', 'k.hmode': 'أي حديث', 'k.hevery': 'حديث جديد كل', 'k.hbuttons': 'الأزرار', 'k.hbuttons.note': 'للآية والحديث معًا', 'k.htranslation': 'الترجمة الإنجليزية', 'k.htranslation.note': 'للآية والحديث معًا', 'k.hsource': '362 حديثًا من صحيحي البخاري ومسلم مع شرحها، من HadeethEnc.com',
     'k.vmorning': 'قرّاء أذكار الصباح', 'k.vevening': 'قرّاء أذكار المساء', 'k.voices.note': 'اختر قارئًا أو أكثر. إذا اخترت أكثر من واحد يتناوبون يومًا بعد يوم',
     'k.size': 'الحجم والشفافية والضبابية', 'k.style': 'الشكل', 'k.scale': 'الحجم', 'k.scale.note': 'نسبة مئوية من الحجم العادي', 'k.opacity': 'شفافية النص', 'k.opacity.note': 'صفر واضح تمامًا', 'k.box': 'شفافية الصندوق', 'k.box.note': '100 يعني بدون لون خلف النص', 'k.blur': 'قوة الضبابية', 'k.blur.note': 'تضبيب الخلفية وراء الصندوق. صفر يعني بدون',
-    'c.wave': 'زجاج متعرّج', 'c.minimal': 'بسيط', 'c.glow': 'مع تحية', 'c.ring': 'حلقة اليوم', 'c.card': 'بطاقة', 'c.line': 'سطر صغير', 'c.analog': 'عقارب', 'c.flip': 'لوحتان', 'c.stack': 'فوق بعضهما', 'c.glass': 'زجاج مع الخلفية', 'c.neon': 'نيون', 'c.dots': 'نقاط', 'c.arabic': 'أرقام عربية',
+    'c.wave': 'زجاج متعرّج', 'c.land': 'خلف الجبال', 'c.horizon': 'نيون الأفق', 'c.fog': 'ضباب', 'c.stars': 'نجوم', 'c.beams': 'أشعة', 'c.water': 'قطرة ماء', 'c.carved': 'محفورة', 'c.mirror': 'انعكاس', 'c.drip': 'سائل', 'c.paper': 'ورق مقصوص', 'c.minimal': 'بسيط', 'c.glow': 'مع تحية', 'c.ring': 'حلقة اليوم', 'c.card': 'بطاقة', 'c.line': 'سطر صغير', 'c.analog': 'عقارب', 'c.flip': 'لوحتان', 'c.stack': 'فوق بعضهما', 'c.glass': 'زجاج مع الخلفية', 'c.neon': 'نيون', 'c.dots': 'نقاط', 'c.arabic': 'أرقام عربية',
     'c.plain': 'سطر', 'c.pill': 'كبسولة', 'c.stack2': 'سطران', 'c.hero': 'هجري كبير', 'c.tile': 'تقويم',
     'k.hours': 'نظام الساعة', 'h.12': '12 ساعة', 'h.24': '24 ساعة', 'k.kind': 'التقويم', 'kind.both': 'كلاهما', 'kind.hijri': 'هجري', 'kind.greg': 'ميلادي',
     'k.view': 'العرض', 'v.all': 'كل الصلوات', 'v.tall': 'قائمة', 'v.next': 'الصلاة التالية', 'k.city': 'المدينة', 'k.city.guess': 'تخمين من توقيت جهازك. اكتب مدينتك واخترها', 'k.city.note': 'اكتب اسمها واخترها من القائمة', 'k.city.type': 'اكتب اسم المدينة', 'k.city.wait': 'جارٍ البحث…', 'k.city.none': 'لم توجد مدينة بهذا الاسم', 'k.city.offline': 'لا يوجد إنترنت، هذه المدن المحفوظة فقط',
@@ -27,7 +27,7 @@ const DESK_TEXT = {
     'i.clock': 'Clock', 'i.date': 'Date', 'i.prayers': 'Prayer times', 'i.reminders': 'Adhkar, days', 'i.verse': 'Verse', 'i.hadith': 'Hadith', 'hm.random': 'Random', 'hm.daily': 'Hadith of the day', 'k.hmode': 'Which hadith', 'k.hevery': 'A new one every', 'k.hbuttons': 'Buttons', 'k.hbuttons.note': 'Of the verse and the hadith', 'k.htranslation': 'English translation', 'k.htranslation.note': 'Of the verse and the hadith', 'k.hsource': '362 hadiths of Bukhari and Muslim and what they mean, from HadeethEnc.com',
     'k.vmorning': 'Reciters of the morning adhkar', 'k.vevening': 'Reciters of the evening adhkar', 'k.voices.note': 'Choose one or more. More than one take turns, day by day',
     'k.size': 'Size, transparency and blur', 'k.style': 'Look', 'k.scale': 'Size', 'k.scale.note': 'Percent of the normal size', 'k.opacity': 'Text transparency', 'k.opacity.note': 'Zero is fully solid', 'k.box': 'Box transparency', 'k.box.note': '100 means no color behind the text', 'k.blur': 'Blur strength', 'k.blur.note': 'Blurs the wallpaper behind the box. Zero means none',
-    'c.wave': 'Wavy glass', 'c.minimal': 'Minimal', 'c.glow': 'With a greeting', 'c.ring': 'Ring of the day', 'c.card': 'Card', 'c.line': 'Small line', 'c.analog': 'Hands', 'c.flip': 'Two panels', 'c.stack': 'Stacked', 'c.glass': 'Glass in the wallpaper', 'c.neon': 'Neon', 'c.dots': 'Dots', 'c.arabic': 'Arabic digits',
+    'c.wave': 'Wavy glass', 'c.land': 'Behind the hills', 'c.horizon': 'Neon horizon', 'c.fog': 'Fog', 'c.stars': 'Stars', 'c.beams': 'Rays of light', 'c.water': 'Water', 'c.carved': 'Carved', 'c.mirror': 'Reflection', 'c.drip': 'Dripping', 'c.paper': 'Paper layers', 'c.minimal': 'Minimal', 'c.glow': 'With a greeting', 'c.ring': 'Ring of the day', 'c.card': 'Card', 'c.line': 'Small line', 'c.analog': 'Hands', 'c.flip': 'Two panels', 'c.stack': 'Stacked', 'c.glass': 'Glass in the wallpaper', 'c.neon': 'Neon', 'c.dots': 'Dots', 'c.arabic': 'Arabic digits',
     'c.plain': 'Line', 'c.pill': 'Pill', 'c.stack2': 'Two lines', 'c.hero': 'Large Hijri', 'c.tile': 'Calendar',
     'k.hours': 'Hours', 'h.12': '12-hour', 'h.24': '24-hour', 'k.kind': 'Calendar', 'kind.both': 'Both', 'kind.hijri': 'Hijri', 'kind.greg': 'Gregorian',
     'k.view': 'Show', 'v.all': 'All prayers', 'v.tall': 'List', 'v.next': 'Next prayer', 'k.city': 'City', 'k.city.guess': "A guess from your computer's time zone. Type your city and choose it", 'k.city.note': 'Type its name and choose it from the list', 'k.city.type': 'Type a city', 'k.city.wait': 'Searching…', 'k.city.none': 'No city with this name', 'k.city.offline': 'No internet: only the built-in cities',
@@ -49,21 +49,43 @@ const DESK_ICON = {
 };
 const DESK_ITEMS = ['clock', 'date', 'prayers', 'reminders', 'verse', 'hadith'];
 /// How small each look is drawn in the gallery.
-const FIT = { minimal: .47, glow: .36, ring: .43, card: .62, line: .95, analog: .43, flip: .42, stack: .42, glass: 1, wave: 1, neon: .4, dots: .5, arabic: .5, plain: .56, pill: .5, hero: .4, tile: .62 };
+const FIT = { minimal: .47, glow: .36, ring: .43, card: .62, line: .95, analog: .43, flip: .42, stack: .42, glass: 1, wave: 1, land: 1, horizon: 1, fog: 1, stars: 1, beams: 1, water: 1, carved: 1, mirror: 1, drip: 1, paper: 1, neon: .4, dots: .5, arabic: .5, plain: .56, pill: .5, hero: .4, tile: .62 };
 const PRAYER = MonQuranPrayer;
 let deskItem = 'clock', kept = {};
+
+/// The clocks that the program draws on the wallpaper, all at once: the
+/// addresses of their pictures. Asked again when the page is opened again.
+let clockArts = { of: '', all: null, urls: [] };
+function artsOf(d) {
+  const of = d.color + d.accent;
+  const arts = text => {
+    if (clockArts.of === text + of) return clockArts.all;
+    clockArts.urls.forEach(u => URL.revokeObjectURL(u));
+    const mine = clockArts = { of: text + of, urls: [] };
+    return mine.all = invoke('clock_samples', { ink: d.color, other: d.accent, text }).then(all => {
+      const bytes = new Uint8Array(all), view = new DataView(bytes.buffer);
+      for (let at = 0; at < bytes.length;) { const long = view.getUint32(at, true); at += 4; mine.urls.push(long ? URL.createObjectURL(new Blob([bytes.subarray(at, at += long)], { type: 'image/png' })) : ''); }
+      return mine.urls;
+    }).catch(() => null);
+  };
+  return Object.assign(arts, { of });
+}
 
 function deskPage() {
   const d = S.desk, en = S.lang === 'en';
   const on = (text, key, note) => row(t('k.' + text), note ? t(`k.${text}.note`) : '', toggle(() => d[key], v => d[key] = v, t('k.' + text)));
   const choice = (text, key, prefix, options, note) => row(t('k.' + text), note ? t(`k.${text}.note`) : '', seg(options.map(o => [o, t(prefix + o)]), () => d[key], v => d[key] = v));
 
+  clockArts.of = '';
+  let recolor;
+  /// Those that the program draws, in a new color.
+  const drawArts = () => { clearTimeout(recolor); recolor = setTimeout(() => document.querySelectorAll('.look .ck-glass[data-art]').forEach(el => DeskLooks.paint(el.parentElement, new Date(), { en, hour24: d.hour24, t: w => t('w.' + w), arts: artsOf(d) })), 300); };
   /// Every look as it really is, with the time and the colors of now.
   const gallery = (list, key) => h('div', { className: 'gallery' + (key === 'dateStyle' ? ' five' : '') }, ...Object.entries(list).map(([k, html]) => {
     const drawn = h('div', { className: 'looks', dir: en ? 'ltr' : 'rtl', html });
     drawn.style.zoom = key === 'dateStyle' && k === 'stack' ? .62 : FIT[k];
     drawn.style.setProperty('--ink', d.color); drawn.style.setProperty('--soft', d.accent);
-    DeskLooks.paint(drawn, new Date(), { en, hour24: d.hour24, t: w => t('w.' + w) });
+    DeskLooks.paint(drawn, new Date(), { en, hour24: d.hour24, t: w => t('w.' + w), arts: artsOf(d) });
     const b = h('button', { className: 'look' + (d[key] === k ? ' on' : ''), ariaPressed: d[key] === k, onclick: () => {
       d[key] = k; changed(true);
       b.parentElement.querySelectorAll('.look').forEach(x => { x.classList.toggle('on', x === b); x.ariaPressed = x === b; });
@@ -147,8 +169,8 @@ function deskPage() {
     rows('desk',
       row(t('k.on'), screens.map(s => `${named(s)}: ${size(s)}`).join('، '), seg(where, is, v => d.monitor = v)),
       row(t('k.arrange'), t('k.arrange.note'), h('button', { className: 'ghost', textContent: t('k.arrange.reset'), onclick: () => { d.places = {}; changed(true); } }), h('button', { className: 'ghost', textContent: t('k.arrange.do'), onclick: () => invoke('desk_arrange', { on: true }) })),
-      row(t('k.color'), '', color(() => d.color, v => d.color = v, t('k.color'))),
-      row(t('k.accent'), t('k.accent.note'), color(() => d.accent, v => d.accent = v, t('k.accent'))),
+      row(t('k.color'), '', color(() => d.color, v => { d.color = v; drawArts(); }, t('k.color'))),
+      row(t('k.accent'), t('k.accent.note'), color(() => d.accent, v => { d.accent = v; drawArts(); }, t('k.accent'))),
       row(t('k.tint'), t('k.tint.note'), h('button', { className: 'ghost', textContent: t('k.tint.auto'), onclick: () => { d.tint = ''; changed(true); } }), color(() => d.tint || '#000000', v => d.tint = v, t('k.tint'))),
       cards),
     times, body,

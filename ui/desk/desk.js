@@ -180,7 +180,7 @@ function region() {
   if (now !== sent) { sent = now; invoke('desk_region', { pieces }); }
 }
 // ================= the glass clock =================
-let wallImage = null, wallReady = false, land = null, landOf = '', drawnOf = '';
+let wallImage = null, wallReady = false, land = null, landOf = '', drawnOf = '', artOf = {}, artAsk = 0;
 const glassOf = () => { const el = bodyOf('clock').querySelector('.ck-glass'); return el?.dataset.time && visible(el) ? el : null; };
 const zoomOf = el => +getComputedStyle(el.closest('.body')).zoom || 1;
 function glassWidth(el, unit) { el.dataset.unit = unit; el.style.width = DeskGlass.row(el.dataset.time).width * unit / zoomOf(el) + 'px'; }
@@ -222,15 +222,36 @@ function glassClock(el) {
   const zoom = zoomOf(el), text = el.dataset.time, dpr = devicePixelRatio, place = wallpaper(), k = 1 / dpr, mid = Math.round(r.left + r.width / 2), top = Math.round(r.top), left = mid - DeskGlass.row(text).width * unit / 2;
   const wall = { image: place && wallImage, color: WALL?.color, ...place, x: (place?.x ?? 0) - SCREEN.offset[0] * k, y: (place?.y ?? 0) - SCREEN.offset[1] * k };
   const of = [WALL?.url, WALL?.position, unit, mid, top, innerWidth, innerHeight].join(); if (of !== landOf && !held) { landOf = of; land = DeskGlass.land({ wall, unit, mid, top, height: innerHeight }); }
-  const size = DeskGlass[el.dataset.wavy ? 'drape' : 'fit'](text, unit, left, room, land), pad = Math.ceil(unit * .2), now = [of, text, size.each?.map(Math.round) ?? Math.round(size.h), C.color, dpr].join();
+  const size = DeskGlass[el.dataset.wavy ? 'drape' : 'fit'](text, unit, left, room, land), pad = Math.ceil(unit * .2), art = el.dataset.art, now = [of, text, art, art && [C.accent, Math.round(room)], size.each?.map(Math.round) ?? Math.round(size.h), C.color, dpr].join();
+  // How tall one is that the program draws is known when it has been drawn.
+  if (art === artOf.art && art) size.h = artOf.h;
   el.style.height = size.h / zoom + 'px';
   let next = r.top + size.h + GAP;
   for (const [k, top, height] of below.sort((a, b) => a[1] - b[1])) { const at = Math.max(top, next); itemOf(k).style.top = Math.round(at) + 'px'; next = at + height + GAP; }
   if (now === drawnOf && el.firstChild || held) return;
   drawnOf = now;
+  if (art) return drawArt(el, { style: art, text, unit: unit * dpr, mid: Math.round(mid * dpr), top: Math.round(top * dpr), room: room * dpr, height: innerHeight * dpr, ink: C.color, other: C.accent, scale: dpr }, r, zoom);
   const sheet = el.firstChild ?? el.appendChild(document.createElement('canvas')), ink = [1, 3, 5].map(i => parseInt(C.color.slice(i, i + 2), 16));
   DeskGlass.draw(sheet, { wall, text, unit, left, top, dpr, ink }, size, pad);
   Object.assign(sheet.style, { left: (left - r.left - pad) / zoom + 'px', top: (top - r.top - pad) / zoom + 'px', width: sheet.width * k / zoom + 'px', height: sheet.height * k / zoom + 'px' });
+}
+/// The program draws it, as it does for the real desktop. Only the last answer counts.
+async function drawArt(el, ask, r, zoom) {
+  const mine = ++artAsk, img = new Image(), k = 1 / devicePixelRatio;
+  let at;
+  try {
+    const bytes = new Uint8Array(await invoke('clock_art', { asked: ask }));
+    if (mine !== artAsk || bytes.length < 17) return;
+    const view = new DataView(bytes.buffer); at = [0, 4, 8, 12].map(i => view.getFloat32(i, true) * k);
+    const url = URL.createObjectURL(new Blob([bytes.subarray(16)], { type: 'image/png' }));
+    img.src = url;
+    try { await img.decode(); } finally { URL.revokeObjectURL(url); }
+  } catch { return; }
+  if (mine !== artAsk || !el.isConnected) return;
+  img.alt = ''; img.draggable = false;
+  Object.assign(img.style, { left: (at[0] - r.left) / zoom + 'px', top: (at[1] - r.top) / zoom + 'px', width: at[2] / zoom + 'px' });
+  el.replaceChildren(img); artOf = { art: ask.style, h: at[3] };
+  settle();
 }
 
 /// To its own place, if it has one.

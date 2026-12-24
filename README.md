@@ -7,7 +7,7 @@
 
 <div align="center">
 
-| 12 parts | 1 Mishmish | 12 clocks | 51 ready-made themes | 1 file to install |
+| 12 parts | 1 Mishmish | 22 clocks | 51 ready-made themes | 1 file to install |
 |:---:|:---:|:---:|:---:|:---:|
 | each has its own switch | 11 looks, 40 outfits, a room of its own | on the desktop, with dates, prayers and verses | by the Windhawk community | about 13 MB, no administrator needed |
 
@@ -74,11 +74,12 @@ Acrylic, Mica or a clear blur behind folder windows, with a color for the dark a
 
 ### The desktop
 
-A clock in 12 looks, the Hijri and Gregorian date, prayer times for your city, the adhkar and a verse from the Quran, right on your wallpaper and under your windows. Every piece has its own size, transparency and blur, sits where you drag it, and shows on the screens you choose.
+A clock in 22 looks, the Hijri and Gregorian date, prayer times for your city, the adhkar and a verse from the Quran, right on your wallpaper and under your windows. Every piece has its own size, transparency and blur, sits where you drag it, and shows on the screens you choose.
 
-The first look is glass: tall numbers that reach down to the hills and trees of your own wallpaper and stand behind them. Flix Desk finds the skyline by itself, and does it again when you change the picture.
+The first look is glass: tall numbers that reach down to the hills and trees of your own wallpaper and stand behind them. Flix Desk finds the skyline by itself, and does it again when you change the picture. Ten more looks live with the picture too: behind the hills, a neon horizon, fog, stars, rays of light, water, carved, mirrored, dripping and cut from paper.
 
 <p align="center"><img src="docs/readme/en/desktop.webp" alt="Clock, date, prayer times, adhkar and a verse on the desktop" width="860"></p>
+<p align="center"><img src="docs/readme/clocks.webp" alt="The ten clocks that live with the wallpaper: behind the hills, neon, fog, stars, rays, water, carved, mirrored, dripping and paper" width="860"></p>
 
 Icons on your desktop stay yours: one that lies below a piece shows through its glass, and you can open it and drag it as always.
 

@@ -13,6 +13,8 @@
   const CLOCKS = {
     glass: `<div class="ck-glass fade" data-k="glass"></div>`,
     wave: `<div class="ck-glass fade" data-k="glass" data-wavy="1"></div>`,
+    // In the order of src/art/mod.rs, which draws them: all of them need the wallpaper.
+    ...Object.fromEntries(['land', 'horizon', 'fog', 'stars', 'beams', 'water', 'carved', 'mirror', 'drip', 'paper'].map(k => [k, `<div class="ck-glass fade" data-k="glass" data-art="${k}"></div>`])),
     minimal: `<div class="ck-minimal fade">${HM}</div>`,
     glow: `<div class="ck-glow fade"><div class="greet" data-k="greet"></div><div class="big" dir="ltr">${HM}${PERIOD}</div></div>`,
     ring: `<div class="ck-ring"><div class="disc glass"></div><svg class="fade" viewBox="0 0 236 236">${many(24, k => spoke(118, k, 24, k % 6 ? 108 : 106, 112, 'tick'))}
@@ -41,6 +43,15 @@
   const glyph = (rows, w) => `<svg viewBox="0 0 ${w * 10} 70" style="width:${w * 10}px">` + rows.map((r, y) => many(w, x => `<circle class="${r >> (w - 1 - x) & 1 ? 'lit' : ''}" cx="${x * 10 + 5}" cy="${y * 10 + 5}" r="3.700"/>`)).join('') + '</svg>';
   const dots = text => [...text].map(c => c === ':' ? glyph([0, 0, 1, 0, 1, 0, 0], 1) : glyph([...DOTS[+c]].map(d => parseInt(d, 32)), 5)).join('');
 
+  /// The picture of a clock that the program draws. o.arts(time) gives the addresses of all.
+  async function sample(el, time, o) {
+    const mine = el.dataset.of = time + o.arts.of, all = await o.arts(time);
+    if (el.dataset.of !== mine) return;
+    const url = all?.[Object.keys(CLOCKS).filter(k => CLOCKS[k].includes('data-art')).indexOf(el.dataset.art)];
+    if (!url) return DeskGlass.sample(el, time, [255, 255, 255]);
+    const img = new Image(); img.alt = ''; img.src = url; el.replaceChildren(img);
+  }
+
   /// Fills a clock or a date in with a moment. o: { en, hour24, t }
   function paint(root, now, o) {
     const each = (k, f) => root.querySelectorAll(`[data-k="${k}"]`).forEach(f), put = (k, v) => each(k, el => el.textContent !== v && (el.textContent = v));
@@ -50,7 +61,7 @@
     put('period', o.hour24 ? '' : o.t(h < 12 ? 'am' : 'pm'));
     put('greet', o.t(h >= 4 && h < 12 ? 'morning' : h >= 12 && h < 17 && o.en ? 'afternoon' : 'evening'));
     // On the desktop the glass is cut from the wallpaper (glassClock() in desk.js).
-    each('glass', el => o.wall ? el.dataset.time = hh + ':' + two(m) : DeskGlass.sample(el, hh + ':' + two(m), o.ink ?? [255, 255, 255], el.dataset.wavy));
+    each('glass', el => o.wall ? el.dataset.time = hh + ':' + two(m) : el.dataset.art && o.arts ? sample(el, hh + ':' + two(m), o) : DeskGlass.sample(el, hh + ':' + two(m), o.ink ?? [255, 255, 255], el.dataset.wavy));
     each('dots', el => el.dataset.of !== hh + m && (el.innerHTML = dots(hh + ':' + two(m)), el.dataset.of = hh + m));
     const turn = (k, deg, c) => each(k, el => el.setAttribute('transform', `rotate(${deg} ${c} ${c})`));
     turn('hour', (h % 12) * 30 + m / 2, 120); turn('minute', m * 6, 120);

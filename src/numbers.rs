@@ -3,6 +3,7 @@
 //! reach down to the mountains, the trees or the roofs, and stand behind them.
 //! In the wavy look each number has a height of its own and ends above the
 //! land. All lengths are in pixels of the screen.
+use crate::art;
 use crate::plate::Plate;
 use crate::wall::{View, Wall};
 use std::f32::consts::PI;
@@ -15,7 +16,7 @@ fn smooth(a: f32, b: f32, v: f32) -> f32 {
 // ================= the numbers =================
 /// For a number one wide: how thick a line is, the room between two numbers
 /// and beside the dot, the least height, and what always can be read.
-const S: f32 = 0.31;
+pub const S: f32 = 0.31;
 const GAP: f32 = 0.2;
 const DOT_GAP: f32 = 0.34;
 pub const LEAST: f32 = 1.7;
@@ -88,6 +89,34 @@ fn far(line: Line, x: f32, y: f32) -> f32 {
             (x - a - r * from.cos()).hypot(y - b - r * from.sin()).min((x - a - r * to.cos()).hypot(y - b - r * to.sin()))
         }
     }
+}
+
+/// Places along the lines of the numbers, about so far from each other, from
+/// their left upper corner; and which number each belongs to.
+pub fn points(text: &str, unit: f32, each: &[f32], every: f32) -> Vec<(f32, f32, usize)> {
+    let mut all = Vec::new();
+    for (n, (c, x, _)) in row(text).0.into_iter().enumerate() {
+        let tall = each[n] / unit;
+        let y = (tall * 0.5).min(1.45);
+        let parts = if c == ':' { vec![vec![I(S / 2.0, y, S / 2.0, y)]] } else { strokes(c, tall) };
+        for line in parts.into_iter().flatten() {
+            let long = match line { I(a, b, c, d) => (c - a).hypot(d - b), O(_, _, r, from, to) => r * (to - from) } * unit;
+            let count = (long / every).round().max(1.0) as usize;
+            for i in 0..=count {
+                let t = i as f32 / count as f32;
+                let (u, v) = match line {
+                    I(a, b, c, d) => (a + (c - a) * t, b + (d - b) * t),
+                    O(a, b, r, from, to) => { let (s, c) = (from + (to - from) * t).sin_cos(); (a + r * c, b + r * s) }
+                };
+                let p = ((x + u) * unit, v * unit, n);
+                // Where two lines meet there is one place.
+                if !all.iter().any(|q: &(f32, f32, usize)| q.2 == n && (q.0 - p.0).hypot(q.1 - p.1) < every * 0.45) {
+                    all.push(p);
+                }
+            }
+        }
+    }
+    all
 }
 
 /// How far each pixel is from the edge of the numbers: less than nothing is
@@ -570,6 +599,27 @@ pub fn fit(text: &str, unit: f32, left: f32, room: f32, ground: Option<&Land>) -
     of(room.min(unit * 5.4).min((unit * LEAST).max(most + unit * 0.3)), true)
 }
 
+/// All as tall as each other, and above the land: they stand on it, or on
+/// water. Without one they are as others are.
+pub fn stand(text: &str, unit: f32, left: f32, room: f32, ground: Option<&Land>) -> Size {
+    let list = row(text).0;
+    let end = ground.map_or(unit * 2.2, |g| list.iter().filter(|n| n.0 != ':').map(|(_, x, w)| {
+        let part = g.below(left + x * unit, left + (x + w) * unit);
+        part.get((part.len() as f32 * 0.08) as usize).copied().unwrap_or(0.0) / g.k
+    }).fold(f32::MAX, f32::min));
+    let h = end.min(unit * 3.6).max(unit * LEAST).min(room.max(unit));
+    Size { h, each: vec![h; list.len()], behind: false }
+}
+
+/// How tall the numbers of a style are.
+pub fn size(style: &str, text: &str, unit: f32, left: f32, room: f32, ground: Option<&Land>) -> Size {
+    match style {
+        "wave" => drape(text, unit, left, room, ground),
+        "mirror" | "drip" => stand(text, unit, left, room, ground),
+        _ => fit(text, unit, left, room, ground),
+    }
+}
+
 /// The same for numbers that end above the land, each where the land begins
 /// below it. Where that is too high a number is over it, and all there.
 pub fn drape(text: &str, unit: f32, left: f32, room: f32, ground: Option<&Land>) -> Size {
@@ -608,16 +658,17 @@ pub struct Back {
     pixels: Vec<[u8; 3]>,
 }
 
-/// How much larger the picture is than the numbers, on each side.
-pub fn pad(unit: f32) -> i32 {
-    (unit * 0.2).ceil() as i32
+/// How much larger the picture is than the numbers: on each side, and below.
+pub fn pad(style: &str, unit: f32) -> (i32, i32) {
+    if art::ALL.contains(&style) { art::room(style, unit) } else { ((unit * 0.2).ceil() as i32, (unit * 0.2).ceil() as i32) }
 }
 
 impl Back {
-    pub fn new(wall: &Wall, unit: f32, mid: f32, top: f32, tall: f32) -> Self {
-        let p = pad(unit) + 1;
+    pub fn new(wall: &Wall, style: &str, unit: f32, mid: f32, top: f32, tall: f32) -> Self {
+        let (p, below) = pad(style, unit);
+        let (p, below) = (p + 1, below + 1);
         let w = (unit * 5.6) as i32 + 2 * p;
-        let (x, y, h) = ((mid - w as f32 / 2.0).floor() as i32, top as i32 - p, tall.ceil() as i32 + 2 * p);
+        let (x, y, h) = ((mid - w as f32 / 2.0).floor() as i32, top as i32 - p, tall.ceil() as i32 + p + below);
         let sharp = wall.view([x as f32, y as f32, w as f32, h as f32], w as usize, h as usize);
         Self { x, y, w: w as usize, h: h as usize, pixels: sharp.pixels.iter().map(|p| p.map(|v| (v + 0.5) as u8)).collect() }
     }
@@ -628,6 +679,7 @@ impl Back {
 }
 
 pub struct Clock<'a> {
+    pub style: &'a str,
     pub text: &'a str,
     pub unit: f32,
     pub left: f32,
@@ -636,15 +688,17 @@ pub struct Clock<'a> {
     pub scale: f32,
     /// Blue, green, red.
     pub ink: [f32; 3],
+    /// The second color of the desktop, for a wallpaper without colors.
+    pub other: [f32; 3],
     pub alpha: f32,
 }
 
 /// The numbers, and where the picture begins on the screen.
 pub fn draw(clock: &Clock, size: &Size, back: &Back, land: Option<&Land>) -> Option<(Plate, i32, i32)> {
-    let Clock { text, unit, left, top, scale, ink, alpha } = *clock;
-    let p = pad(unit);
+    let Clock { style, text, unit, left, top, scale, ink, other, alpha } = *clock;
+    let (p, below) = pad(style, unit);
     let (x, y) = (left.floor() as i32 - p, top as i32 - p);
-    let (w, h) = ((row(text).1 * unit + p as f32 * 2.0).ceil() as usize, (size.h + p as f32 * 2.0).ceil() as usize);
+    let (w, h) = ((row(text).1 * unit + p as f32 * 2.0).ceil() as usize, (size.h + (p + below) as f32).ceil() as usize);
     let (cx, cy) = ((x - back.x).max(0) as usize, (y - back.y).max(0) as usize);
     let (w, h) = (w.min(back.w.saturating_sub(cx)), h.min(back.h.saturating_sub(cy)));
     if w == 0 || h == 0 {
@@ -662,6 +716,26 @@ pub fn draw(clock: &Clock, size: &Size, back: &Back, land: Option<&Land>) -> Opt
             m[q * w..][..w].iter_mut().for_each(|v| *v = v.max(keep));
         }
         see = Some(m);
+    }
+    if art::ALL.contains(&style) {
+        // Numbers that are before the land have none, but what runs down may reach it.
+        let land = land.filter(|_| size.behind || style == "drip");
+        let line = land.map_or_else(|| vec![p as f32 + size.h; w], |l| l.columns(x as f32, w, p as f32));
+        let far = sharp.blurred(unit * 0.45);
+        let numbers: Vec<_> = (p as usize..(p as usize + size.h as usize).min(h)).step_by(4).flat_map(|y| far.pixels[y * w..][..w].iter().step_by(4)).collect();
+        let light = numbers.iter().map(|c| art::lightness(**c)).sum::<f32>() / numbers.len().max(1) as f32;
+        let scene = art::Scene {
+            w, h, text, unit, scale, half: art::half(unit), x: left - x as f32, y: p as f32, each: &size.each, tall: size.h,
+            d: field(text, unit, &size.each, p as f32, w, h),
+            sky: see.unwrap_or_else(|| vec![1.0; w * h]),
+            line, land: land.is_some(), vivid: art::vivid(&soft, other), light, sharp, soft, far, ink,
+        };
+        let mut plate = Plate::new(w as i32, h as i32)?;
+        for (out, (c, a)) in plate.pixels().iter_mut().zip(art::paint(style, &scene)) {
+            let a = (a * alpha).clamp(0.0, 1.0);
+            *out = [c[0] * a, c[1] * a, c[2] * a, a * 255.0].map(|v| (v.clamp(0.0, a * 255.0) + 0.5) as u8);
+        }
+        return Some((plate, x, y));
     }
     let mut plate = Plate::new(w as i32, h as i32)?;
     let d = field(text, unit, &size.each, p as f32, w, h);
@@ -748,34 +822,64 @@ mod tests {
         assert_eq!(row("11").1, 2.0 * (0.62 + S / 2.0) + GAP);
     }
 
-    /// GB_WALL is a picture, GB_OUT where the clock on it goes.
+    /// Every one of them at every size, in the corner of the screen and on a
+    /// wallpaper without a picture: it is there, and doesn't end with a hard edge.
+    #[test]
+    fn every_look_everywhere() {
+        for color in [0, 0x20_30_40, 0xff_ff_ff] {
+            let wall = Wall::open(&Lies { path: "".into(), position: 4, color, screen: (800, 600), offset: (0, 0) });
+            for (unit, text) in [(18.0, "11:11"), (61.5, "20:48"), (120.0, "09:35")] {
+                let (mid, top) = (row(text).1 * unit / 2.0, 0.0);
+                let lands = [None, Some(Land { line: (0..320).map(|i| 150.0 + (i % 40) as f32).collect(), k: 1.0, x: -20.0 }), Some(Land { line: vec![4.0; 320], k: 1.0, x: -20.0 })];
+                for land in &lands {
+                    for style in art::ALL {
+                        let size = size(style, text, unit, 0.0, 500.0, land.as_ref());
+                        let back = Back::new(&wall, style, unit, mid, top, 500.0);
+                        let clock = Clock { style, text, unit, left: 0.0, top, scale: 1.0, ink: [255.0; 3], other: [60.0, 160.0, 255.0], alpha: 1.0 };
+                        let (mut plate, ..) = draw(&clock, &size, &back, land.as_ref()).unwrap();
+                        let (w, h) = (plate.width as usize, plate.height as usize);
+                        let dots = plate.pixels();
+                        assert!(dots.iter().filter(|p| p[3] > 60).count() as f32 > unit * unit * 0.12, "{style} {unit} {color:x}");
+                        assert!(dots.iter().all(|p| p[..3].iter().all(|c| *c <= p[3])), "{style}");
+                        let edge = (0..h).flat_map(|y| [y * w, y * w + w - 1]).chain(0..w).chain((h - 1) * w..h * w).map(|i| dots[i][3]).max().unwrap();
+                        assert!(edge < 60, "{style} {unit} ends hard: {edge}");
+                    }
+                }
+            }
+        }
+    }
+
+    /// GB_WALLS are pictures with ; between them, GB_OUT is where every clock
+    /// on each of them goes, GB_STYLES are the styles.
     #[test]
     #[ignore]
-    fn the_clock_on_a_picture() {
-        unsafe { windows::Win32::System::Com::CoInitializeEx(None, windows::Win32::System::Com::COINIT_APARTMENTTHREADED).unwrap() };
-        let lies = Lies { path: std::env::var("GB_WALL").unwrap(), position: 4, color: 0, screen: (1920, 1080), offset: (0, 0) };
-        let begun = std::time::Instant::now();
-        let wall = Wall::open(&lies);
-        let (unit, mid, top) = (84.0, 960.0, 140.0);
-        println!("open {:?}", begun.elapsed());
-        let land = land(&wall, unit, mid, top, 1040.0);
-        println!("land {:?} {}", begun.elapsed(), land.is_some());
-        for (name, size) in [("fit", fit("10:24", unit, mid - row("10:24").1 * unit / 2.0, 600.0, land.as_ref())), ("drape", drape("10:24", unit, mid - row("10:24").1 * unit / 2.0, 600.0, land.as_ref()))] {
-            let back = Back::new(&wall, unit, mid, top, size.h);
-            let left = mid - row("10:24").1 * unit / 2.0;
-            let (mut plate, x, y) = draw(&Clock { text: "10:24", unit, left, top, scale: 1.0, ink: [255.0; 3], alpha: 1.0 }, &size, &back, land.as_ref()).unwrap();
-            println!("{name} {:?} h {}", begun.elapsed(), size.h);
-            let view = wall.view([x as f32 - 60.0, y as f32 - 40.0, plate.width as f32 + 120.0, plate.height as f32 + 80.0], plate.width as usize + 120, plate.height as usize + 80);
-            let (pw, ph) = (plate.width as usize, plate.height as usize);
-            let from = plate.pixels();
-            let all: Vec<u8> = view.pixels.iter().enumerate().flat_map(|(i, c)| {
-                let (x, y) = (i % view.w, i / view.w);
-                let p = if (60..60 + pw).contains(&x) && (40..40 + ph).contains(&y) { from[(y - 40) * pw + x - 60] } else { [0; 4] };
-                let rest = 1.0 - p[3] as f32 / 255.0;
-                [p[0] + (c[0] * rest) as u8, p[1] + (c[1] * rest) as u8, p[2] + (c[2] * rest) as u8, 255]
-            }).collect();
-            std::fs::write(format!("{}/clock-{name}.bin", std::env::var("GB_OUT").unwrap()), all).unwrap();
-            println!("size {name} {} {}", view.w, view.h);
+    fn clocks_on_pictures() {
+        unsafe { let _ = windows::Win32::System::Com::CoInitializeEx(None, windows::Win32::System::Com::COINIT_APARTMENTTHREADED); };
+        let styles = std::env::var("GB_STYLES").unwrap_or_else(|_| art::ALL.join(","));
+        for (n, path) in std::env::var("GB_WALLS").unwrap().split(';').enumerate() {
+            let wall = Wall::open(&Lies { path: path.into(), position: 4, color: 0, screen: (1920, 1080), offset: (0, 0) });
+            let (unit, mid, top, text) = (110.0, 960.0, 140.0, std::env::var("GB_TIME").unwrap_or("10:26".into()));
+            let land = land(&wall, unit, mid, top, 1080.0);
+            for style in styles.split(',') {
+                let left = mid - row(&text).1 * unit / 2.0;
+                let size = size(style, &text, unit, left, 640.0, land.as_ref());
+                let back = Back::new(&wall, style, unit, mid, top, 640.0);
+                let begun = std::time::Instant::now();
+                let (mut plate, x, y) = draw(&Clock { style, text: &text, unit, left, top, scale: 1.0, ink: [255.0; 3], other: [60.0, 160.0, 255.0], alpha: 1.0 }, &size, &back, land.as_ref()).unwrap();
+                println!("{n} {style} {:?} tall {} land {}", begun.elapsed(), size.h, land.is_some());
+                // A part of the screen, 800 by 880.
+                let mut view = wall.view([560.0, 40.0, 800.0, 880.0], 800, 880);
+                let (pw, ph) = (plate.width, plate.height);
+                for (i, p) in plate.pixels().iter().enumerate() {
+                    let (px, py) = (x + i as i32 % pw - 560, y + i as i32 / pw - 40);
+                    if (0..800).contains(&px) && (0..880).contains(&py) && ph > 0 {
+                        let to = &mut view.pixels[(py * 800 + px) as usize];
+                        *to = std::array::from_fn(|c| p[c] as f32 + to[c] * (1.0 - p[3] as f32 / 255.0));
+                    }
+                }
+                let all: Vec<u8> = view.pixels.iter().flat_map(|c| [c[0] as u8, c[1] as u8, c[2] as u8, 255]).collect();
+                std::fs::write(format!("{}/art-{n}-{style}.bin", std::env::var("GB_OUT").unwrap()), all).unwrap();
+            }
         }
     }
 }

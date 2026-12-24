@@ -78,6 +78,11 @@ impl Wall {
         Self { image, color, at, again: lies.position == 1 }
     }
 
+    /// From blue, green and red of each pixel, on a screen as large as it is.
+    pub fn made(w: usize, h: usize, pixels: Vec<u8>) -> Self {
+        Self { image: Some(Image { w, h, pixels }), color: [0.0; 3], at: [0.0, 0.0, w as f32, h as f32], again: false }
+    }
+
     pub fn has_picture(&self) -> bool {
         self.image.is_some()
     }

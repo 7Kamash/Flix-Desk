@@ -1,4 +1,14 @@
 {
+  "2.9.0": {
+    "ar": [
+      ["desk","عشر ساعات تعيش مع خلفيتك","ساعة خلف الجبال، وأخرى من النجوم أو الضباب أو قطرات الماء، ومحفورة، ومنعكسة تحتها، وغيرها. تأخذ كل واحدة ألوانها وضوءها من صورتك، وتتغير حين تغيّرها. تجدها في صفحة سطح المكتب."],
+      ["notch","نوتشي ينعس بشكل أجمل","ليلًا تنزل جفون عيونه بدل أن تبدو مقصوصة من الأعلى، ومع الموسيقى يبتسم بعينيه كاملتين."]
+    ],
+    "en": [
+      ["desk","Ten clocks that live with your wallpaper","One behind the hills, others made of stars, fog or water, one carved, one mirrored below itself, and more. Each takes its colors and its light from your picture, and changes when you change it. They are on the desktop page."],
+      ["notch","Notchi gets sleepy more nicely","At night its eyes have heavy lids and no longer look cut off at the top, and with music it smiles with whole eyes."]
+    ]
+  },
   "2.8.0": {
     "ar": [
       ["mishmish","مشمش يعيش على شاشتك","كائن صغير من فرو له طبعه وعمره: يمشي على شريط المهام، ويجلس فوق نوافذك، ويرقص مع أغانيك، ويدق الشاشة حين يصل إشعار، وينام حين يتعب. أطعمه وألبسه واختر شكله من صفحته. هو مطفأ حتى تشغّله."],

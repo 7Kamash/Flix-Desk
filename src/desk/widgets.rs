@@ -572,15 +572,14 @@ impl Widgets {
         let lies = Lies { path: side.wall.path.clone(), position: side.wall.position, color: side.wall.color, screen: (side.screen.width, side.screen.height), offset: (side.screen.offset[0], side.screen.offset[1]) };
         let (mid, top, unit_k) = (((x + w / 2.0) * k).round(), (y * k).round(), unit * k);
         let most = (room * k).min(unit_k * 5.4).max(unit_k);
-        let of = format!("{unit_k} {mid} {top} {}", most.round());
+        let of = format!("{} {unit_k} {mid} {top} {}", self.desk.clock_style, most.round());
         if side.ground.as_ref().is_none_or(|g| g.of != of) {
             let paper = Paper::open(&lies);
-            side.ground = Some(Ground { of, land: numbers::land(&paper, unit_k, mid, top, tall * k), back: numbers::Back::new(&paper, unit_k, mid, top, most) });
+            side.ground = Some(Ground { of, land: numbers::land(&paper, unit_k, mid, top, tall * k), back: numbers::Back::new(&paper, &self.desk.clock_style, unit_k, mid, top, most) });
         }
         let land = side.ground.as_ref().unwrap().land.as_ref();
         let left = mid - long * unit_k / 2.0;
-        let how = if self.desk.clock_style == "wave" { numbers::drape } else { numbers::fit };
-        let size = how(&text, unit_k, left, room * k, land);
+        let size = numbers::size(&self.desk.clock_style, &text, unit_k, left, room * k, land);
         (puts[c].w, puts[c].h) = (w, size.h / k);
         if !free {
             flow(puts, tall, true);
@@ -618,8 +617,8 @@ impl Widgets {
             (&settings, self.english, &self.taste.font, self.taste.weight, (p.z * k).to_bits(), side.wall.version).hash(&mut hash);
             let hand = &hands[ITEMS.iter().position(|n| *n == p.name).unwrap()];
             if let (Some((size, unit, text)), "clock") = (&numbers, p.name) {
-                let color = Color::read(&self.desk.color).0;
-                let clock = numbers::Clock { text, unit: *unit, left: p.x * k, top: (p.y * k).round(), scale: k, ink: [color & 255, color >> 8 & 255, color >> 16 & 255].map(|v| v as f32), alpha: self.desk.clock.opacity as f32 / 100.0 };
+                let of = |c: &str| { let c = Color::read(c).0; [c & 255, c >> 8 & 255, c >> 16 & 255].map(|v| v as f32) };
+                let clock = numbers::Clock { style: &self.desk.clock_style, text, unit: *unit, left: p.x * k, top: (p.y * k).round(), scale: k, ink: of(&self.desk.color), other: of(&self.desk.accent), alpha: self.desk.clock.opacity as f32 / 100.0 };
                 (text, clock.left.to_bits(), clock.top.to_bits(), size.h.to_bits(), unit.to_bits()).hash(&mut hash);
                 size.each.iter().for_each(|v| v.to_bits().hash(&mut hash));
                 there.push("clock");

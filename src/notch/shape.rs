@@ -271,7 +271,8 @@ fn frame(kind: &str, e: &Eyes) -> (f32, f32, f32) {
         _ => (0.8, 1.3, 0.55),
     };
     if e.tired {
-        return match kind { "cat" => (w, h, gap), "dots" => (w, 0.25, gap), "smile" | "pill" => (w, 0.5, gap), "round" | "shiny" | "robot" | "one" => (w, 0.75, gap), _ => (w, 0.5, gap) };
+        // Round ones keep their shape and get lids, the others are narrow.
+        return match kind { "cat" | "round" | "shiny" | "one" => (w, h, gap), "dots" => (w, 0.3, gap), "robot" => (w, 0.5, gap), "smile" => (w, 0.5, gap), _ => (w, 0.45, gap) };
     }
     if e.glad && matches!(kind, "pill" | "dots" | "robot") {
         return (if kind == "robot" { 1.15 } else { 1.0 }, 0.8, gap);
@@ -287,6 +288,26 @@ pub fn width(kind: &str) -> f32 {
     let calm = Eyes { gaze: (0.0, 0.0), lid: 1.0, hop: [0.0; 2], glad: false, tired: false, wide: false };
     let (w, _, gap) = frame(kind, &calm);
     if kind == "one" { w } else { 2.0 * w + gap }
+}
+
+/// A lid on an eye that is as round as can be, and the line of its edge. `up`
+/// is -1 for the upper one and 1 for the lower one, `from` how far from the
+/// middle its corners are and `hang` how much its edge is bent towards that
+/// side of the eye that is open, or away from it below: parts of half its height.
+fn lid_of([l, t, r, b]: [f32; 4], (up, from, hang): (f32, f32, f32)) -> (String, String) {
+    let (x, y, half) = ((l + r) / 2.0, (t + b) / 2.0, ((b - t) / 2.0).max(0.1));
+    let round = half.min((r - l) / 2.0);
+    // Where its corners are on the edge of the eye.
+    let out = (from * half - (half - round)).clamp(0.0, round);
+    let side = round - (round * round - out * out).max(0.0).sqrt();
+    let (l, r, edge) = (l + side, r - side, y + up * from * half);
+    // The curve only goes half as far as what bends it.
+    let bend = edge - up * 2.0 * hang * half;
+    let (cap, end, sweep) = (y + up * (half - round), y + up * half, if up < 0.0 { 1 } else { 0 });
+    let (al, ar) = (l - side + round, r + side - round);
+    let down = if out > 0.0 { String::new() } else { format!("V{cap}") };
+    let back = if out > 0.0 { edge } else { cap };
+    (format!("M{l} {edge}{down}A{round} {round} 0 0 {sweep} {al} {end}H{ar}A{round} {round} 0 0 {sweep} {r} {back}V{edge}Q{x} {bend} {l} {edge}z"), format!("M{l} {edge}Q{x} {bend} {r} {edge}"))
 }
 
 /// Draws them around this middle; `em` is 10 for the usual size. `own` is the
@@ -318,12 +339,10 @@ pub fn eyes(to: &mut Layer, kind: &'static str, (cx, cy): (f32, f32), em: f32, e
             to.sign(&path, 1.0, one, Some((color, wide)), None);
             continue;
         }
-        // Tired it is only the lower part of an eye.
-        let clip = e.tired && kind != "cat" || e.glad && !matches!(kind, "cat");
-        if clip {
-            to.clip([at[0] - 1.0, at[1] - 1.0, at[2] + 1.0, at[3] - if e.glad && !e.tired { h * em * 0.3 } else { 0.0 }]);
-        }
-        let body = if e.tired && kind != "cat" { [at[0], at[1] - (at[3] - at[1]), at[2], at[3]] } else { at };
+        // Tired it has a heavy upper lid and looks a little down, glad the lower
+        // one is up.
+        let round = matches!(kind, "round" | "shiny" | "one");
+        let see_y = if !round { see_y } else if e.tired { see_y + 0.16 * em * e.lid } else if e.glad { see_y - 0.10 * em * e.lid } else { see_y };
         match kind {
             "robot" => {
                 to.area([at[0] - 0.25 * em, at[1] - 0.25 * em, at[2] + 0.25 * em, at[3] + 0.25 * em], 0.5 * em, tint.fade(0.22));
@@ -339,10 +358,10 @@ pub fn eyes(to: &mut Layer, kind: &'static str, (cx, cy): (f32, f32), em: f32, e
                 to.area([x - 0.15 * em + see_x, y - 0.5 * em * e.lid + see_y, x + 0.15 * em + see_x, y + 0.5 * em * e.lid + see_y], 0.15 * em, Color(0, faint));
             }
             "round" | "one" | "shiny" => {
-                to.area(body, 99.0, eye);
+                to.area(at, 99.0, eye);
                 let l = e.lid;
                 let ball = |to: &mut Layer, rx: f32, ry: f32, c: Ink| {
-                    let (px, py) = (x + see_x, (body[1] + body[3]) / 2.0 + see_y);
+                    let (px, py) = (x + see_x, y + see_y);
                     to.area([px - rx * em, py - ry * em * l, px + rx * em, py + ry * em * l], 99.0, c);
                 };
                 match kind {
@@ -353,15 +372,18 @@ pub fn eyes(to: &mut Layer, kind: &'static str, (cx, cy): (f32, f32), em: f32, e
                     }
                     _ => {
                         ball(to, 0.525, 0.625, Ink::Down(vec![(0.35, pupil), (1.0, tint2)]));
-                        let (px, py) = (x + see_x + 0.18 * em, (body[1] + body[3]) / 2.0 + see_y - 0.28 * em * l);
+                        let (px, py) = (x + see_x + 0.18 * em, y + see_y - 0.28 * em * l);
                         to.area([px - 0.21 * em, py - 0.21 * em * l, px + 0.21 * em, py + 0.21 * em * l], 99.0, eye);
                     }
                 }
+                if e.tired || e.glad {
+                    let lid = if kind == "round" { eye } else { tint2 }.mix(0.42, pupil);
+                    let (whole, edge) = lid_of(at, if e.tired { (-1.0, 0.04, 0.22) } else { (1.0, 0.52, 0.30) });
+                    to.sign(&whole, 1.0, one, None, Some(lid));
+                    to.sign(&edge, 1.0, one, Some((pupil, 0.16 * em)), None);
+                }
             }
-            _ => to.area(body, 0.5 * em, eye),
-        }
-        if clip {
-            to.unclip();
+            _ => to.area(at, 0.5 * em, eye),
         }
     }
 }
@@ -395,5 +417,47 @@ mod tests {
         // Clockwise: above, right, below, left.
         let at = [(100.0, -4.0), (190.0, 14.0), (100.0, 34.0), (0.0, 14.0)].map(|(x, y)| s.around(x, y).0);
         assert!(at.windows(2).all(|p| p[0] < p[1]) && at[3] < all, "{at:?} {all}");
+    }
+
+    const KINDS: [&str; 8] = ["pill", "dots", "round", "shiny", "robot", "cat", "one", "smile"];
+
+    fn drawn(k: f32, list: &[(&'static str, (f32, f32), Eyes)], (w, h): (f32, f32)) -> Plate {
+        let plate = Plate::new((w * k) as i32, (h * k) as i32).unwrap();
+        let to = windows_numerics::Matrix3x2 { M11: k, M12: 0.0, M21: 0.0, M22: k, M31: 0.0, M32: 0.0 };
+        let mut layer = Layer::new(&[]);
+        let own = Some((Color(0xffd60a, 1.0), Color(0xffe680, 1.0)));
+        for (kind, at, e) in list {
+            eyes(&mut layer, kind, *at, 10.0, e, &shape(1.0, 1.0).look, own, 1.0);
+        }
+        plate.draw(|d| { unsafe { d.SetTransform(&to) }; layer.run(d, &to) }).unwrap();
+        plate
+    }
+
+    fn state(tired: bool, glad: bool, lid: f32) -> Eyes {
+        Eyes { gaze: (0.0, 0.0), lid, hop: [0.0; 2], glad, tired, wide: false }
+    }
+
+    #[test]
+    fn no_eye_is_cut_off() {
+        let all = KINDS.into_iter().filter(|k| *k != "smile").map(|k| (k, true)).chain(["round", "shiny", "one"].map(|k| (k, false)));
+        for (kind, tired) in all {
+            let plate = drawn(8.0, &[(kind, (30.0, 15.0), state(tired, !tired, 1.0))], (60.0, 30.0));
+            let (bytes, wide) = (plate.bytes(), plate.width as usize);
+            let rows: Vec<usize> = bytes.chunks_exact(wide * 4).map(|r| r.chunks_exact(4).filter(|p| p[3] > 200).count()).filter(|n| *n > 0).collect();
+            // It begins and ends round, as wide above as below.
+            assert!(rows[1] * 10 < rows.iter().max().unwrap() * 9 && rows[1].abs_diff(rows[rows.len() - 2]) <= 24, "{kind} {rows:?}");
+        }
+    }
+
+    /// All of them, to look at.
+    #[test]
+    #[ignore]
+    fn all_eyes() {
+        let states = [state(false, false, 1.0), state(true, false, 1.0), state(true, false, 0.4), state(false, true, 1.0)];
+        let list: Vec<_> = KINDS.iter().enumerate().flat_map(|(i, kind)| states.iter().enumerate().map(move |(j, e)| (*kind, (30.0 + 56.0 * i as f32, 18.0 + 30.0 * j as f32), Eyes { ..*e }))).collect();
+        for k in [1.0, 4.0] {
+            let plate = drawn(k, &list, (450.0, 126.0));
+            std::fs::write(format!("{}/eyes{k}.bin", std::env::var("GB_OUT").unwrap()), plate.bytes()).unwrap();
+        }
     }
 }

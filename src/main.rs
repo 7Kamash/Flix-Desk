@@ -3,8 +3,10 @@
 //! `native`, and has a window and a tray icon to steer them. GPL-3.0-or-later.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod art;
 mod battery;
 mod calendar;
+mod clocks;
 mod control;
 mod desk;
 mod edit;
@@ -175,6 +177,19 @@ fn friend_do(app: tauri::State<App>, event: mishmish::Event) {
 #[tauri::command]
 async fn friend_pictures(looks: Vec<mishmish::Look>, width: u32, height: u32, falling: bool) -> tauri::ipc::Response {
     tauri::ipc::Response::new(friend::pictures(&looks, width, height, falling))
+}
+
+/// The clocks that belong to the wallpaper, as small pictures of them.
+#[tauri::command]
+async fn clock_samples(ink: String, other: String, text: String) -> tauri::ipc::Response {
+    tauri::ipc::Response::new(clocks::samples(&ink, &other, &text))
+}
+
+/// One of them on the screen of a page.
+#[tauri::command]
+async fn clock_art(app: AppHandle, window: WebviewWindow, asked: clocks::Asked) -> tauri::ipc::Response {
+    let lies = app.state::<App>().desk.lies(window.label());
+    tauri::ipc::Response::new(lies.map(|l| clocks::one(&l, &asked)).unwrap_or_default())
 }
 
 /// All it can wear.
@@ -827,7 +842,7 @@ fn main() {
             dock_picture, dock_choose, dock_item, dock_icon, dock_reset,
             control_open, pc_do,
             notch_open, choose_sound, notes_list,
-            friend_state, friend_do, friend_pictures, friend_wardrobe
+            friend_state, friend_do, friend_pictures, clock_samples, clock_art, friend_wardrobe
         ])
         // The cover of the music that plays.
         .register_uri_scheme_protocol("pc", |context, _| {

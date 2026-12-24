@@ -146,6 +146,13 @@ impl Desk {
         })
     }
 
+    /// The wallpaper below one of the pages.
+    pub fn lies(&self, label: &str) -> Option<crate::wall::Lies> {
+        let screen = self.0.shown.lock().unwrap().get(label)?.clone();
+        let wall = self.0.walls.lock().unwrap().get(label).cloned().unwrap_or_default();
+        Some(crate::wall::Lies { path: wall.path, position: wall.position, color: wall.color, screen: (screen.width, screen.height), offset: (screen.offset[0], screen.offset[1]) })
+    }
+
     pub fn wall_file(&self, label: &str) -> Option<Vec<u8>> {
         let path = self.0.walls.lock().unwrap().get(label)?.path.clone();
         std::fs::read(path).ok()
