@@ -4,7 +4,7 @@ globalThis.chrome = { storage: { local: { get: async k => ({ [k]: K[k] }), set: 
 Element.prototype.also = function (f) { f(this); return this; };
 
 const el = $('#notch'), body = document.body, nav = $('#dots');
-let page = 'home', open = false, said = null, hidden = false, filled = false, icons = false, inside = false, closedAt = 0;
+let page = 'home', open = false, said = null, hidden = false, gaming = false, filled = false, icons = false, inside = false, closedAt = 0;
 
 // ================= its size =================
 /// In steps of 10 pixels. While it floats it is a little below the edge.
@@ -15,7 +15,7 @@ const size = { open: () => [52, icons ? 23.8 : 21], tell: () => [38, Math.max(4.
 /// What of the window is there: it grows before the shape does, and shrinks
 /// after it.
 function lay(force) {
-  const to = open ? 'open' : said ? 'tell' : filled && C.place.thin && !inside ? 'thin' : singing() ? 'line' : 'small', now = size[to]();
+  const to = open ? 'open' : said ? 'tell' : filled && !inside ? 'thin' : singing() ? 'line' : 'small', now = size[to]();
   if (to === mode && now + '' === was + '' && !force) return;
   const tell = ([w, h]) => {
     const rem = parseFloat(getComputedStyle(root).fontSize), more = to === 'open' ? 1 : 0, down = float() ? GAP : 0;
@@ -34,7 +34,21 @@ function lay(force) {
 }
 
 // ================= small =================
-const eyes = () => h('span', { className: 'eyes', html: '<i></i><i></i>' });
+const eyes = () => { const e = h('span', { className: 'eyes', html: '<i></i><i></i>' }); look(e); return e; };
+/// The eyes go after the pointer in steps of their own. As a transition of the
+/// page each of them would be drawn with every picture of the screen, for as
+/// long as the mouse moves.
+/// What moves takes its steps at the same moments, so that one picture does for
+/// all of it.
+const beatIn = ms => ms - performance.now() % ms;
+let gaze = [0, 0], goal = gaze, looking;
+function look(e) { e.style.setProperty('--gx', gaze[0].toFixed(3)); e.style.setProperty('--gy', gaze[1].toFixed(3)); }
+function follow() {
+  const way = gaze.map((v, i) => goal[i] - v), there = Math.hypot(...way) < .06;
+  gaze = there ? goal : gaze.map((v, i) => v + way[i] * .6);
+  document.querySelectorAll('.eyes').forEach(look);
+  looking = there ? undefined : setTimeout(follow, beatIn(60));
+}
 const rim = $('.rim', el), aura = $('.aura', el);
 const waves = () => h('span', { className: 'waves', html: '<i></i><i></i><i></i><i></i>' });
 /// What can stand in one of the three places: its text, a drawing or a ring
@@ -63,11 +77,13 @@ function slot(what) {
   const x = typeof what === 'string' ? SLOTS[what]?.() : what;
   return x && h('span', { className: 'slot ' + (x.cls ?? ''), 'data-slot': typeof what === 'string' ? what : '' }, x.ring !== undefined && h('i', { className: 'dial', style: `--p:${x.ring};--c:${x.color ?? 'var(--a)'}` }), x.pic && icon(x.pic), x.word && h('small', { textContent: x.word }), h('b', { dir: 'auto', textContent: x.text }));
 }
-/// In the last minutes before a prayer.
+/// In the last minutes before a prayer, and in the first after it.
 function countdown() {
   const p = C.prayer.count && place();
   if (!p) return null;
-  const r = day(p), left = Math.ceil((r.at - Date.now()) / MIN);
+  const at = Date.now(), r = day(p, at), now_ = PR.PRAYERS.findLast(k => r.times[k] <= at && at < r.times[k] + 10 * MIN);
+  if (now_) return { pic: 'prayer', cls: 'run', text: t('time', { p: prayer(now_, p, r.times[now_]) }) };
+  const left = Math.ceil((r.at - Date.now()) / MIN);
   return left <= C.prayer.count ? { pic: 'prayer', cls: 'run', text: `${prayer(r.next, p, r.at)} ${left} ${t('m')}` } : null;
 }
 let drawn = '', least = [];
@@ -78,7 +94,7 @@ function tip() {
   if (said) {
     key = ['said', said.icon, said.title, said.text, said.logo, said.key];
     make = () => [said.art ? art('') : said.logo ? h('span', { className: 'logo', style: `background-image:url(${said.logo});background-color:transparent` }) : icon(said.icon),
-      said.level === undefined ? [h('b', { dir: 'auto', textContent: said.title }), said.text && h('small', { dir: 'auto', textContent: said.text })] : h('span', { className: 'gauge' }),
+      said.level === undefined ? [h('b', { className: said.dhikr && said.title.length > 40 ? 'two' : '', dir: 'auto', textContent: said.title }), said.text && h('small', { dir: 'auto', textContent: said.text })] : h('span', { className: 'gauge' }),
       said.level === undefined ? said.art ? waves() : eyes() : h('b', { className: 'run', dir: 'ltr' })];
   } else if (line) {
     key = ['line', m.cover, line];
@@ -125,7 +141,7 @@ const ROUND = [0, 9000, 5600, 3200];
 let lit, litAt = 0, songAt = 0, tryUntil = 0;
 function glow() {
   const b = C.border, at = Date.now(), song = now('media')?.playing && (b.music === 'play' || b.music === 'start' && at - songAt < 8000);
-  const on = b.on && !hidden && mode !== 'thin' && (at < tryUntil || song || b.notice && !!said && said.level === undefined && !said.key);
+  const on = b.on && !hidden && !gaming && mode !== 'thin' && (at < tryUntil || song || b.notice && !!said && said.level === undefined && !said.key);
   if (on === !!lit) return;
   body.classList.toggle('lit', on);
   if (on) { litAt = performance.now(); shine(); } else { lit = clearTimeout(lit); calm(); }
@@ -140,7 +156,7 @@ function shine() {
     rim.style.transition = aura.style.transition = 'none';
     rim.style.opacity = wave.toFixed(3); aura.style.opacity = (wave * .75).toFixed(3);
   } else [...rim.children].forEach((el, i) => el.style.offsetDistance = ((u * 100 + i * 50) % 100).toFixed(2) + '%');
-  lit = setTimeout(() => { shine(); glow(); }, open ? 24 : 56);
+  lit = setTimeout(() => { shine(); glow(); }, open ? 24 : beatIn(60));
 }
 
 /// The waves and the glad eyes, for as long as music plays: in steps, like the
@@ -150,20 +166,23 @@ const BEATS = [.9, .62, .78, .55];
 let beat;
 const eyesOf = () => C.eyes ? $(open ? '.inside header .eyes' : '.tip .eyes') : null;
 function dance() {
-  const on = !hidden && mode !== 'thin' && now('media')?.playing && (!open && $('.tip .waves') || eyesOf());
+  const on = !hidden && !gaming && mode !== 'thin' && now('media')?.playing && (!open && $('.tip .waves') || eyesOf());
   if (!on === !beat) return;
-  if (!on) { beat = clearInterval(beat); for (const i of el.querySelectorAll('.eyes i')) i.style.transform = ''; return; }
-  beat = setInterval(() => {
+  if (!on) { beat = clearTimeout(beat); for (const i of el.querySelectorAll('.eyes i')) i.style.transform = ''; return; }
+  const step = () => {
+    beat = setTimeout(step, beatIn(120));
     const at = performance.now() / 1000, swing = (every, late = 0) => (1 - Math.cos((at - late) / every * Math.PI)) / 2;
     if (!open) for (const w of el.querySelectorAll('.tip .waves')) [...w.children].forEach((i, n) => { i.style.transform = `scaleY(${(.25 + .75 * swing(BEATS[n])).toFixed(3)})`; });
     [...eyesOf()?.children ?? []].forEach((i, n) => { i.style.transform = `translateY(${(-.15 * swing(.5, n * .08)).toFixed(3)}rem)`; });
-  }, 100);
+  };
+  step();
 }
 let blinked = 0;
 function blink() {
-  if (hidden || beat || mode === 'thin' || Date.now() - blinked < (body.classList.contains('tired') ? 7500 : 4500)) return;
+  if (hidden || gaming || beat || mode === 'thin' || Date.now() - blinked < (body.classList.contains('tired') ? 7500 : 4500)) return;
   blinked = Date.now();
-  for (const i of eyesOf()?.children ?? []) i.animate({ transform: ['scaleY(1)', 'scaleY(.08)', 'scaleY(1)'] }, 360);
+  const all = [...eyesOf()?.children ?? []];
+  [.5, .08, .5, 1].forEach((v, n) => setTimeout(() => { for (const i of all) i.style.transform = v < 1 ? `scaleY(${v})` : ''; }, n * 60));
 }
 /// As wide as what is in it, and the middle stays in the middle.
 function measure(parts) {
@@ -355,13 +374,24 @@ function announce() {
   const now_ = PR.PRAYERS.find(k => crossed(k, 0)), soon = C.prayer.before && PR.PRAYERS.find(k => crossed(k, C.prayer.before));
   told = at;
   const said = k => ({ icon: 'prayer', text: `${clock(r.times[k], p.tz)} · ${en() ? p.en : p.ar}`, page: 'prayers', own: true });
-  if (soon) tell({ ...said(soon), title: t('soon', { p: prayer(soon, p, r.times[soon]), n: C.prayer.before }) });
+  if (soon) tell({ ...said(soon), title: t('soon', { p: prayer(soon, p, r.times[soon]), n: C.prayer.before }), ms: 20e3 });
   if (!now_) return;
   if (C.prayer.pause && now('media')?.playing) send('pause');
-  if (!C.notice.calm) prayerSound();
-  // Windows' own notice comes from the desktop, if it is on.
-  if (C.tell || A.notify) tell({ ...said(now_), title: t('time', { p: prayer(now_, p, r.times[now_]) }), quiet: true, ms: 30e3 });
+  prayed({ ...said(now_), title: t('time', { p: prayer(now_, p, r.times[now_]) }) });
 }
+/// Said and heard. Windows' own notice comes from the desktop, if it is on.
+function prayed(what) {
+  if (!C.notice.calm) prayerSound();
+  if (C.tell || A.notify) tell({ ...what, quiet: true, ms: 60e3 });
+}
+listen('notch-prayer', () => {
+  const p = C && place();
+  if (!p) return;
+  const r = day(p), title = t('time', { p: prayer(r.next, p, r.at) }), text = clock(r.at, p.tz) + ' · ' + (en() ? p.en : p.ar);
+  waiting = []; said = null;
+  prayed({ icon: 'prayer', title, text, page: 'prayers', own: true });
+  invoke('desk_notify', { title, text, stay: true });
+});
 let glanced = Date.now(), glance = 0;
 /// Now and then one of the things that aren't on the small shape.
 function peek() {
@@ -379,10 +409,33 @@ function peek() {
   weather();
   tell(all[glance++ % all.length]);
 }
+/// A few words of remembrance now and then, for as long as was chosen. They
+/// wait for what is being said, and never come over a game or an open Notchi.
+const DHIKR = {
+  forgive: ['أستغفر الله', 'أستغفر الله وأتوب إليه', 'رب اغفر لي وتب عليّ إنك أنت التواب الرحيم', 'أستغفر الله الذي لا إله إلا هو الحي القيوم وأتوب إليه'],
+  praise: ['سبحان الله وبحمده', 'سبحان الله العظيم', 'سبحان الله وبحمده، سبحان الله العظيم', 'الحمد لله', 'لا إله إلا الله', 'الله أكبر', 'سبحان الله والحمد لله ولا إله إلا الله والله أكبر', 'لا حول ولا قوة إلا بالله', 'حسبنا الله ونعم الوكيل'],
+  salat: ['اللهم صلّ وسلّم على نبينا محمد', 'اللهم صلّ على محمد وعلى آل محمد'],
+};
+/// When the next one comes: the first soon after it was switched on or its
+/// time was changed, so that one sees how it is.
+let dhikrAt = 0, dhikrGap = 0, lastDhikr = '';
+function dhikr() {
+  const d = C.dhikr;
+  if (!d?.on) { dhikrGap = 0; return; }
+  if (d.gap !== dhikrGap) { dhikrGap = d.gap; dhikrAt = Date.now() + 5000; }
+  if (Date.now() < dhikrAt || said || open || hidden) return;
+  // The time between two counts from when the last one has gone.
+  dhikrAt = Date.now() + (d.seconds + d.gap) * 1000;
+  const all = [...Object.keys(DHIKR).flatMap(k => d[k] ? DHIKR[k] : []), ...d.own.split('\n').map(x => x.trim()).filter(Boolean)], other = all.filter(x => x !== lastDhikr);
+  const title = other[Math.floor(Math.random() * other.length)] ?? all[0];
+  if (!title) return;
+  lastDhikr = title;
+  tell({ icon: 'moon', title, dhikr: true, own: true, quiet: true, ms: d.seconds * 1000 });
+}
 let newsAt = 0;
 function second() {
   if (!C) return;
-  timers(); reminders(); times(); announce(); peek(); tip(); blink();
+  timers(); reminders(); times(); announce(); peek(); dhikr(); tip(); blink();
   if (C.notice.news && Date.now() - newsAt > 5000) { newsAt = Date.now(); news(); }
   if (open) { $('#hour').textContent = clock(Date.now()); if (!pressed) live?.(); }
 }
@@ -444,7 +497,8 @@ listen('pc', e => {
 });
 let switched = 0;
 listen('notch', e => apply(e.payload));
-listen('notch-gaze', e => { body.style.setProperty('--gx', e.payload[0]); body.style.setProperty('--gy', e.payload[1]); });
+listen('notch-gaze', e => { goal = e.payload; looking ??= setTimeout(follow, beatIn(60)); });
+listen('notch-rest', e => { gaming = e.payload; if (C) { dance(); glow(); } });
 listen('notch-hidden', e => { hidden = e.payload; if (hidden) close(true); if (C) { dance(); glow(); } });
 listen('notch-filled', e => { filled = e.payload; if (C) tip(); });
 listen('notch-caps', e => C && tell({ key: 'caps', icon: 'caps', title: 'Caps Lock', text: t(e.payload ? 'on' : 'off'), ms: 1600 }));

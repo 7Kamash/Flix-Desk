@@ -39,6 +39,8 @@ pub enum Event {
     Arrange,
     /// Every row is where it should be.
     Placed,
+    /// All of the arranging is given up.
+    Cancel,
     Hide,
     Open,
     /// Wants to change this one.

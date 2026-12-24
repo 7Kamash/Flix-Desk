@@ -7,6 +7,8 @@ const RINGS = {
   soft: ['sine', 1.4, [[440, 0], [554, .05], [659, .1]]],
   alarm: ['triangle', .18, [[880, 0], [880, .22], [1175, .44], [880, .9], [880, 1.12], [1175, 1.34]]],
 };
+/// The ones for a prayer that are a recording, from sound.localhost.
+const RECORDED = ['falah'];
 function ring(name, volume = 70) {
   const [type, long, notes] = RINGS[name] ?? [];
   if (!notes || !volume) return;

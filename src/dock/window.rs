@@ -68,6 +68,9 @@ struct Bar {
     tall: bool,
     /// From its edge, in the screen's pixels.
     offset: i32,
+    /// How far it is from its seat, across: it follows the hand, and glides
+    /// to its edge when it is let go.
+    slide: f32,
     slots: Vec<Slot>,
     leaving: Vec<Slot>,
     /// The pointer on the canvas.
@@ -341,7 +344,7 @@ impl Bar {
 
     /// The box behind the icons on the screen: left, top, right and bottom.
     fn area(&self, look: &Look) -> [f32; 4] {
-        let (left, half, middle) = (self.left(look, self.slots.len()), self.thick(look) / 2.0, self.middle(look));
+        let (left, half, middle) = (self.left(look, self.slots.len()) - self.pitch(look) * 0.17 - look.pad as f32 * self.k, self.thick(look) / 2.0, self.middle(look));
         let (a, b) = (self.turn((left, middle - half)), self.turn((self.long() - left, middle + half)));
         let (x, y) = (self.at.0 as f32, self.at.1 as f32);
         [x + a.0, y + a.1, x + b.0, y + b.1]
@@ -446,7 +449,8 @@ impl Ui {
         }
         let count = self.look.items.len();
         // What the person just did here is still on its way to the settings.
-        if self.shared.pending.load(Ordering::Acquire) > 0 {
+        // While it is in the hand only the hand says where it is.
+        if self.shared.pending.load(Ordering::Acquire) > 0 || self.carry.is_some() {
             look.items = std::mem::take(&mut self.look.items);
             look.places = std::mem::take(&mut self.look.places);
             look.sides = std::mem::take(&mut self.look.sides);
@@ -462,7 +466,7 @@ impl Ui {
             (self.placing, self.picked, self.accent) = (placing, picked, accent);
             self.bars.iter_mut().for_each(|b| (b.drawn, b.front) = (false, None));
         }
-        let shape = |l: &Look| ((l.monitor.clone(), l.edge.clone(), l.places.clone(), l.sides.clone()), l.offset, l.size, l.gap, l.grow, l.spread, l.font_size, l.pad);
+        let shape = |l: &Look| ((l.monitor.clone(), l.edge.clone(), l.places.clone(), l.sides.clone()), (l.offset, l.side_offset), l.size, l.gap, l.grow, l.spread, l.font_size, l.pad);
         let again = shape(&look) != shape(&self.look)
             || on != self.on
             || look.items.len() != count;
@@ -497,7 +501,9 @@ impl Ui {
             let monitor = unsafe { MonitorFromPoint(POINT { x: screen.rect.left + 1, y: screen.rect.top + 1 }, MONITOR_DEFAULTTONEAREST) };
             let (mut dpi, mut dpi_y) = (96, 96);
             unsafe { GetDpiForMonitor(monitor, MDT_EFFECTIVE_DPI, &mut dpi, &mut dpi_y) };
-            let full = (look.size + look.gap) as f32 * (look.items.len() + 1) as f32;
+            // The room the neighbours take when they grow along counts too.
+            let along = if look.spread > 0 { look.size as f32 * (look.grow as f32 / 100.0 - 1.0).max(0.0) * (look.spread as f32 + 0.5) } else { 0.0 };
+            let full = (look.size + look.gap) as f32 * (look.items.len() + 1) as f32 + along;
             let tall = matches!(look.side(&screen.name), Some("left" | "right"));
             let room = if tall { screen.work.bottom - screen.work.top } else { screen.width };
             // A long row gets smaller, so that all of it fits.
@@ -512,7 +518,7 @@ impl Ui {
             // Beside a dock that stands, a name needs its whole length.
             let above = if tall { above.max(260.0 * k) } else { above };
             let deep = (size + pitch * 0.45 + look.pad as f32 * k * 2.0 + above).ceil() as i32 + 2;
-            let mut offset = look.offset as f32 * dpi as f32 / 96.0;
+            let mut offset = if tall { look.side_offset } else { look.offset } as f32 * dpi as f32 / 96.0;
             if crate::setup::trial() {
                 // Next to the real Nexus, to be compared with it.
                 offset += 90.0;
@@ -524,6 +530,11 @@ impl Ui {
                     let shift = (long as f32 - bar.long()) / 2.0;
                     bar.slots.iter_mut().chain(&mut bar.leaving).for_each(|s| (s.x, s.rest) = (s.x + shift, s.rest + shift));
                     bar.focus += shift;
+                    if bar.tall != tall {
+                        // Turned: they don't slide there from the other way's
+                        // places, which can be longer than this edge.
+                        bar.slots.iter_mut().for_each(|s| s.placed = false);
+                    }
                     (bar.canvas, bar.screen, bar.k, bar.tall, bar.offset) = (canvas, screen, k, tall, offset);
                     bar
                 }
@@ -539,6 +550,7 @@ impl Ui {
                         top: false,
                         tall,
                         offset,
+                        slide: 0.0,
                         slots: Vec::new(),
                         leaving: Vec::new(),
                         mouse: None,
@@ -700,6 +712,9 @@ impl Ui {
         } else {
             moving |= ease(&mut bar.label, 0.0, 16.0, dt, 0.02);
         }
+        if self.carry.is_none() {
+            moving |= ease(&mut bar.slide, 0.0, 15.0, dt, 0.5);
+        }
         moving |= ease(&mut bar.shown, bar.want as u32 as f32, 32.0, dt, 0.01);
         moving
     }
@@ -790,8 +805,8 @@ impl Ui {
                 }
             }
         }
-        let away = bar.turn((0.0, (1.0 - bar.shown) * 16.0 * k * -up));
-        let at = (bar.at.0 + away.0 as i32, bar.at.1 + away.1 as i32);
+        let away = bar.turn((0.0, (1.0 - bar.shown) * 16.0 * k * -up + bar.slide));
+        let at = (bar.at.0 + away.0.round() as i32, bar.at.1 + away.1.round() as i32);
         if look.blur == 0 {
             if let Some(glass) = bar.glass.take() {
                 glass.end();
@@ -826,7 +841,7 @@ impl Ui {
             return;
         }
         if self.placing && unsafe { GetAsyncKeyState(VK_ESCAPE as i32) } < 0 {
-            self.say(Event::Placed);
+            self.say(Event::Cancel);
         }
         self.arrange(false);
         if self.bars.is_empty() {
@@ -938,28 +953,36 @@ impl Ui {
         let (work, k, name) = (bar.screen.work, bar.k, bar.screen.name.clone());
         let was = self.look.side(&name).map(str::to_owned);
         let away = [("bottom", work.bottom - p.y), ("top", p.y - work.top), ("left", p.x - work.left), ("right", work.right - p.x)];
-        let hold = bar.offset as f32 + bar.thick(&self.look) + 30.0 * k;
-        // It leaves its edge a little later than it comes to another one.
-        let near = away.iter().min_by_key(|a| a.1).filter(|a| (a.1 as f32) < 56.0 * k).map(|a| a.0);
-        let side = near.or_else(|| away.iter().find(|a| Some(a.0) == was.as_deref() && (a.1 as f32) < hold).map(|a| a.0));
+        // It leaves its edge later than it comes to another one, and in a
+        // corner the other one has to be clearly nearer.
+        let held = away.iter().find(|a| Some(a.0) == was.as_deref() && (a.1 as f32) < 130.0 * k);
+        let near = away.iter().min_by_key(|a| a.1).filter(|a| (a.1 as f32) < 70.0 * k && held.is_none_or(|h| (h.1 - a.1) as f32 > 28.0 * k));
+        let side = near.or(held).map(|a| a.0);
         let tall = matches!(side, Some("left" | "right"));
         let (w, h) = ((work.right - work.left) as f64, (work.bottom - work.top) as f64);
         let (dx, dy) = if tall { (grab.1, grab.0) } else { grab };
         let mut to = [(p.x as f64 + dx as f64 - work.left as f64) / w, (p.y as f64 + dy as f64 - work.top as f64) / h];
         // The middle of the screen holds it a little.
         let (n, all) = if tall { (1, h) } else { (0, w) };
-        if ((to[n] - 0.5) * all).abs() < 14.0 * k as f64 {
+        if ((to[n] - 0.5) * all).abs() < 10.0 * k as f64 {
             to[n] = 0.5;
         }
+        let hand = if tall { p.x as f32 + dx } else { p.y as f32 + dy };
         self.look.places.insert(name.clone(), to.map(|v| (v.clamp(0.0, 1.0) * 10_000.0).round() / 10_000.0));
         self.look.sides.insert(name.clone(), side.unwrap_or_default().to_owned());
         let tell = (begins || side != was.as_deref()).then(|| Event::Near(name, side.unwrap_or_default().to_owned()));
+        let turned = bar.tall != tall;
         if side != was.as_deref() {
             self.arrange(true);
-        } else if begins {
-            bar.seat(&self.look);
-        } else {
-            bar.seat(&self.look);
+        }
+        let look = &self.look;
+        if let Some(bar) = self.bars.iter_mut().find(|b| b.window == window) {
+            bar.seat(look);
+            // In the open its seat is where the hand is, as far as the screen goes.
+            bar.slide = if side.is_some() { hand - bar.turn((bar.at.0 as f32, bar.at.1 as f32)).1 - bar.middle(look) } else { 0.0 };
+            if turned {
+                bar.shown = 0.3;
+            }
             bar.drawn = false;
         }
         if let Some(event) = tell {
@@ -1668,18 +1691,90 @@ mod tests {
         ui.carry = Some((bar.window, start, (corner.0 + bar.long() / 2.0 - here.0, corner.1 + bar.middle(&look) - here.1)));
         shared.pending.store(1, Ordering::Release);
         let name = bar.screen.name.clone();
-        for (to, side) in [(at(0.99, 0.6), "right"), (at(0.6, 0.5), ""), (at(0.5, 0.01), "top"), (at(0.3, 0.02), "top"), (at(0.005, 0.4), "left"), (at(0.4, 0.99), "bottom"), (at(0.0, 0.9), "left"), (at(0.4, 0.4), "")] {
+        for (to, side) in [(at(0.99, 0.6), "right"), (at(0.6, 0.5), ""), (at(0.5, 0.01), "top"), (at(0.3, 0.02), "top"), (at(0.005, 0.4), "left"), (at(0.02, 0.5), "left"), (at(0.4, 0.99), "bottom"), (at(0.0, 0.9), "left"), (at(0.4, 0.4), "")] {
             ui.carry_to(to);
             assert_eq!(ui.look.sides[&name], side);
+            // The news about it come back while it is still in the hand.
+            shared.pending.store(0, Ordering::Release);
+            ui.update();
+            assert_eq!(ui.look.sides[&name], side);
+            // It is drawn where the hand is, at an edge too.
+            let bar = &ui.bars[0];
+            let (seat, hand) = (bar.turn((bar.at.0 as f32, bar.at.1 as f32)).1 + bar.middle(&look) + bar.slide, bar.turn((to.x as f32, to.y as f32)).1);
+            if side != "" {
+                assert!((seat - hand).abs() < bar.thick(&look), "{side}: {seat} and {hand}");
+            }
             assert_eq!(ui.bars[0].tall, matches!(side, "left" | "right"));
             inside(&ui, side);
         }
         still(&mut ui);
         save(&ui, "hand");
-        assert!(ui.put_down());
-        let events: Vec<Event> = news.try_iter().collect();
-        assert_eq!(events.iter().filter(|e| matches!(e, Event::Near(..))).count(), 7);
-        assert!(matches!(events.last(), Some(Event::Place(_, side, [x, y])) if side.is_empty() && (x - 0.4).abs() < 0.02 && (y - 0.4).abs() < 0.05));
+        ui.carry_to(at(0.99, 0.5));
+        assert!(ui.put_down() && ui.bars[0].slide != 0.0);
+        still(&mut ui);
+        assert_eq!(ui.bars[0].slide, 0.0);
+        save(&ui, "glided");
+        let seen: Vec<Event> = news.try_iter().collect();
+        // Many icons: all of them stay between the edges, over the taskbar.
+        while ui.look.items.len() < 38 {
+            let more = ui.look.items[ui.look.items.len() % 9].clone();
+            ui.look.items.push(more);
+        }
+        ui.arrange(true);
+        ui.fill();
+        still(&mut ui);
+        inside(&ui, "many");
+        save(&ui, "many");
+        // Under the pointer it gets longer, and still stays between them.
+        let before = (ui.look.grow, ui.look.spread);
+        (ui.look.grow, ui.look.spread, ui.placing) = (200, 4, false);
+        for part in [0.02, 0.3, 0.5, 0.98] {
+            ui.arrange(true);
+            still(&mut ui);
+            let bar = &mut ui.bars[0];
+            let n = (part * 38.0) as usize;
+            bar.mouse = Some((bar.slots[n].rest, bar.middle(&ui.look)));
+            for _ in 0..400 {
+                ui.step(0, 0.016, None);
+            }
+            let (bar, pitch) = (&ui.bars[0], ui.bars[0].pitch(&ui.look));
+            let from = bar.turn((bar.at.0 as f32, bar.at.1 as f32)).0;
+            let ends = (from + bar.slots[0].x - pitch * 0.67, from + bar.slots[37].x + pitch * 0.67);
+            assert!(bar.near == 1.0 && ends.0 >= work.top as f32 && ends.1 <= work.bottom as f32, "{part}: {ends:?} in {} to {}", work.top, work.bottom);
+        }
+        (ui.look.grow, ui.look.spread) = before;
+        ui.bars[0].mouse = None;
+        ui.arrange(true);
+        still(&mut ui);
+        // Just turned, the icons are at once where they belong.
+        let bar = &ui.bars[0];
+        ui.carry = Some((bar.window, at(0.5, 0.5), (0.0, 0.0)));
+        for (to, all) in [(at(0.5, 0.99), work.right - work.left), (at(0.99, 0.5), work.bottom - work.top)] {
+            ui.carry_to(to);
+            ui.step(0, 0.016, None);
+            let bar = &ui.bars[0];
+            let long = bar.slots[37].x - bar.slots[0].x;
+            assert!((long - bar.pitch(&ui.look) * 37.0).abs() < 1.0 && long < all as f32, "{long} of {all}");
+        }
+        // Carried from edge to edge while the wheel makes it larger and smaller.
+        let bar = &ui.bars[0];
+        ui.carry = Some((bar.window, at(0.5, 0.5), (0.0, 0.0)));
+        for (n, to) in [at(0.99, 0.5), at(0.5, 0.5), at(0.01, 0.9), at(0.5, 0.99), at(0.99, 0.99), at(0.99, 0.1)].into_iter().enumerate() {
+            ui.carry_to(to);
+            inside(&ui, &format!("many {n}"));
+            for up in [true, true, false, false, false] {
+                ui.resize(up);
+                inside(&ui, &format!("many {n}, size {}", ui.look.size));
+                ui.carry_to(POINT { x: to.x, y: to.y - 3 });
+                inside(&ui, &format!("many {n} again, size {}", ui.look.size));
+            }
+        }
+        ui.carry = None;
+        let events = seen;
+        assert_eq!(events.iter().filter(|e| matches!(e, Event::Near(..))).count(), 8);
+        assert!(matches!(events.last(), Some(Event::Place(_, side, [x, y])) if side == "right" && *x > 0.9 && (y - 0.5).abs() < 0.05));
+        news.try_iter().for_each(drop);
+        let look = ui.look.clone();
         ui.resize(true);
         assert!(matches!(news.try_iter().next(), Some(Event::Size(size)) if size == look.size + 2));
     }

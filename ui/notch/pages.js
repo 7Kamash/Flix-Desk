@@ -151,11 +151,16 @@ async function times() {
 }
 
 /// The person's own sound, or one of ours.
+/// The person's own sound can be a long one: it stops from the prayers' page.
+function hush() { prayerSound.now?.pause(); prayerSound.now = null; if (open && page === 'prayers') draw(); }
 function prayerSound(kind = C.prayer.sound) {
-  if (kind !== 'file') return kind !== 'none' && ring(kind, C.prayer.volume);
-  prayerSound.now?.pause();
-  const a = prayerSound.now = new Audio('http://sound.localhost/own?' + Date.now());
+  const own = kind === 'file';
+  if (!own && !RECORDED.includes(kind)) return kind !== 'none' && ring(kind, C.prayer.volume);
+  hush();
+  const a = prayerSound.now = new Audio(`http://sound.localhost/${own ? 'own?' + Date.now() : kind}`);
   a.volume = C.prayer.volume / 100;
+  a.onended = hush;
+  if (open && page === 'prayers') draw();
   a.play().catch(() => ring('bells', C.prayer.volume));
 }
 
@@ -356,7 +361,7 @@ const PAGES = {
       if (key === was) return;
       was = key;
       const mix = (a, b) => a + (b - a) * u, P = [[10, 50], [200, -26], [390, 50]], a = [0, 1].map(i => mix(P[0][i], P[1][i])), b = [0, 1].map(i => mix(P[1][i], P[2][i])), s = [0, 1].map(i => mix(a[i], b[i]));
-      box.replaceChildren(...[row('', h('b', { style: 'font-size:1.6rem', textContent: prayer(r.next, p, r.at) }), h('b', { className: 'soft', textContent: until(r.at) }), soft(en() ? p.en : p.ar).also(el => el.style.marginInlineStart = 'auto')),
+      box.replaceChildren(...[row('', h('b', { style: 'font-size:1.6rem', textContent: prayer(r.next, p, r.at) }), h('b', { className: 'soft', textContent: until(r.at) }), prayerSound.now ? pill(t('hush'), hush, 'main').also(el => el.style.marginInlineStart = 'auto') : soft(en() ? p.en : p.ar).also(el => el.style.marginInlineStart = 'auto')),
         C.prayer.view === 'sky' && h('div', { style: 'direction:ltr', html: `<svg class="arc" viewBox="0 0 400 56" preserveAspectRatio="none"><defs><linearGradient id="day-light" x2="0" y2="1"><stop stop-color="var(--a)" stop-opacity=".34"/><stop offset="1" stop-color="var(--a)" stop-opacity="0"/></linearGradient></defs><path class="sky" d="M10 50Q200-26 390 50z"/><path d="M10 50Q200-26 390 50"/><path class="way" d="M10 50Q${a} ${s}"/>${u > 0 && u < 1 ? `<circle cx="${s[0]}" cy="${s[1]}" r="6" fill="#ffc53d" stroke="none"/>` : ''}</svg>` }),
         h('div', { className: 'times' + (C.prayer.view === 'sky' ? '' : ' cells') }, ...PR.ORDER.map(k => { const next = k === r.next, when = next ? r.at : r.times[k]; return h('div', { className: next ? 'on' : when < at ? 'past' : '' }, h('span', { textContent: prayer(k, p, when) }), h('b', { textContent: clock(when, p.tz) })); }))].filter(Boolean));
     };

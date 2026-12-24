@@ -96,6 +96,7 @@ const NOTCH_RANGES: &[(&str, f64, f64)] = &[
     ("/timer/focus", 1.0, 180.0), ("/timer/short", 1.0, 60.0), ("/timer/long", 1.0, 120.0), ("/timer/rounds", 2.0, 10.0),
     ("/water/goal", 500.0, 6000.0), ("/water/glass", 50.0, 1000.0), ("/water/every", 0.0, 480.0), ("/water/from", 0.0, 24.0), ("/water/to", 0.0, 24.0),
     ("/shelf/most", 5.0, 100.0), ("/calendar/shift", -2.0, 2.0), ("/prayer/before", 0.0, 60.0), ("/prayer/count", 0.0, 60.0), ("/prayer/volume", 0.0, 100.0), ("/remind/every", 1.0, 1440.0),
+    ("/dhikr/gap", 10.0, 86400.0), ("/dhikr/seconds", 3.0, 120.0),
 ];
 
 /// Our own panel in the place of Windows' quick settings.
@@ -300,6 +301,7 @@ pub struct Desk {
     pub prayers: Item,
     pub reminders: Item,
     pub verse: Item,
+    pub hadith: Item,
     pub clock_style: String,
     pub hour24: bool,
     pub date_style: String,
@@ -313,11 +315,18 @@ pub struct Desk {
     /// The city: a guess from the time zone until one is chosen.
     pub place: serde_json::Value,
     pub adhkar: bool,
+    /// Whose voices recite them; with more than one they take turns by day.
+    pub adhkar_morning: Vec<String>,
+    pub adhkar_evening: Vec<String>,
     pub virtue: bool,
     pub verse_mode: String,
     /// in minutes
     pub verse_every: u32,
     pub verse_short: bool,
+    /// "random" or "daily"
+    pub hadith_mode: String,
+    /// in minutes
+    pub hadith_every: u32,
     pub verse_font: String,
     pub verse_info: bool,
     pub verse_buttons: String,
@@ -340,6 +349,8 @@ pub struct Dock {
     pub edge: String,
     /// From the edge, or from the taskbar at that edge.
     pub offset: i32,
+    /// The same where it stands, at the left or the right.
+    pub side_offset: i32,
     /// Where it was dragged to on each screen: its middle, as parts of the
     /// width and the height. Then edge and offset say nothing.
     pub places: HashMap<String, [f64; 2]>,
@@ -585,7 +596,7 @@ impl Settings {
         b.offset_y = b.offset_y.clamp(-100, 100);
         b.seats.values_mut().for_each(|s| (s.offset_x, s.offset_y) = (s.offset_x.clamp(-5000, 5000), s.offset_y.clamp(-100, 100)));
         let d = &mut s.desk;
-        for i in [&mut d.clock, &mut d.date, &mut d.prayers, &mut d.reminders, &mut d.verse] {
+        for i in [&mut d.clock, &mut d.date, &mut d.prayers, &mut d.reminders, &mut d.verse, &mut d.hadith] {
             (i.scale, i.opacity, i.fill, i.blur) = (i.scale.clamp(30, 400), i.opacity.min(100), i.fill.min(100), i.blur.min(100));
         }
         // The clock in words made room for the glass one.
@@ -593,12 +604,13 @@ impl Settings {
             d.clock_style = "glass".into();
         }
         d.verse_every = d.verse_every.clamp(1, 1440);
+        d.hadith_every = d.hadith_every.clamp(1, 1440);
         d.prayer_tune.values_mut().for_each(|m| *m = (*m).clamp(-60, 60));
         let k = &mut s.dock;
         if !EDGES.contains(&k.edge.as_str()) {
             k.edge = "bottom".into();
         }
-        k.offset = k.offset.clamp(0, 600);
+        (k.offset, k.side_offset) = (k.offset.clamp(0, 600), k.side_offset.clamp(0, 600));
         (k.size, k.gap, k.grow) = (k.size.clamp(16, 128), k.gap.min(80), k.grow.clamp(100, 300));
         (k.spread, k.font_size, k.fill, k.radius) = (k.spread.min(5), k.font_size.clamp(8, 40), k.fill.min(100), k.radius.min(80));
         k.items.retain(|i| !i.path.trim().is_empty());

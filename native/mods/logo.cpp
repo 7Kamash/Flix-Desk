@@ -304,6 +304,18 @@ struct Frame {
     wux::Media::TranslateTransform shift{nullptr};
     wux::Media::Animation::Storyboard slide{nullptr};
     double moved = 0, end = 0;
+    // The button before the programs keeps so much room behind it (`push`), and
+    // what its margin was. `gap` is what Windows leaves there by itself.
+    winrt::weak_ref<FrameworkElement> before;
+    winrt::Windows::Foundation::IInspectable margin{nullptr};
+    wux::Thickness was{};
+    double push = 0, gap = 0, wide = 0;
+    // Since when the programs are not where they should be, and after how many
+    // of them there was no room any more.
+    ULONGLONG wrong = 0;
+    size_t tight = 0;
+    // This Windows takes no notice of the margin.
+    bool drawn = false;
 };
 
 std::vector<Icon> g_icons;
@@ -492,6 +504,8 @@ bool Program(FrameworkElement const& button) {
 // `end` is where the last program ends in Windows' own layout.
 struct Shift {
     int width, by, end;
+    // Windows should know about it by itself.
+    bool known;
     bool operator==(Shift const&) const = default;
 };
 SRWLOCK g_shiftLock = SRWLOCK_INIT;
@@ -509,6 +523,9 @@ int ShiftAt(POINT at) {
     for (auto const& shift : g_shifts) {
         // Two screens as wide as each other: the one that brings it to the mouse.
         int away = std::abs(at.x + shift.by - (int)mouse.x);
+        if (shift.known && (away > 100 || std::abs(at.x - (int)mouse.x) < shift.by / 2)) {
+            continue;
+        }
         // What lies behind all programs has already been moved.
         if (std::abs(shift.width - width) <= 2 && at.x - screen.rcMonitor.left <= shift.end && away < best) {
             best = away;
@@ -604,15 +621,17 @@ void UnhookMenu() {
     }
 }
 
+void Soon();
+
 // How far the programs of all taskbars are drawn to the right just now.
 void NoteShifts() {
     std::vector<Shift> now;
     for (auto const& frame : g_frames) {
         auto element = frame.element.get();
         auto root = element ? element.XamlRoot() : nullptr;
-        if (root && frame.shift) {
-            double dots = root.RasterizationScale();
-            now.push_back({(int)std::lround(element.ActualWidth() * dots), (int)std::lround(frame.moved * dots), (int)std::lround(frame.end * dots)});
+        if (root && (frame.shift || frame.push > 0)) {
+            double dots = root.RasterizationScale(), by = frame.shift ? frame.moved : frame.push, end = frame.shift ? frame.end : frame.end - by;
+            now.push_back({(int)std::lround(element.ActualWidth() * dots), (int)std::lround(by * dots), (int)std::lround(end * dots), !frame.shift});
         }
     }
     AcquireSRWLockExclusive(&g_shiftLock);
@@ -620,7 +639,109 @@ void NoteShifts() {
     ReleaseSRWLockExclusive(&g_shiftLock);
 }
 
+void Unpush(Frame& frame) {
+    if (auto before = frame.before.get()) {
+        if (frame.margin == wux::DependencyProperty::UnsetValue()) {
+            before.ClearValue(FrameworkElement::MarginProperty());
+        } else {
+            before.Margin(frame.was);
+        }
+    }
+    frame.before = nullptr;
+    frame.margin = nullptr;
+    frame.push = 0;
+    frame.wrong = 0;
+}
+
+// The programs in the middle by Windows' own layout: the button before them
+// keeps the room free. So Windows knows where they are, and they can be
+// dragged to another place. False if this Windows can't do it.
+bool Push(Frame& frame, std::vector<FrameworkElement> const& programs, std::vector<FrameworkElement> const& others, double left, double width, double end, double dots) {
+    if (frame.drawn || programs.empty()) {
+        return !frame.drawn;
+    }
+    FrameworkElement before{nullptr};
+    double edge = -1;
+    for (auto const& button : others) {
+        double from = button.ActualOffset().x, to = from + button.ActualWidth();
+        if (from < left && to > edge) {
+            before = button;
+            edge = to;
+        }
+    }
+    if (!before) {
+        return false;
+    }
+    if (frame.before.get() != before) {
+        bool pushed = frame.push > 0;
+        Unpush(frame);
+        if (pushed) {
+            // Windows has to put everything back first.
+            Soon();
+            return true;
+        }
+        frame.before = before;
+        frame.margin = before.ReadLocalValue(FrameworkElement::MarginProperty());
+        frame.was = before.Margin();
+        frame.gap = (std::max)(0., left - edge);
+        frame.wide = before.ActualWidth();
+    }
+    bool pressed = GetAsyncKeyState(VK_LBUTTON) < 0;
+    if (frame.push > 0) {
+        bool right = std::fabs(left - edge - frame.gap - frame.push) <= 3 && before.ActualWidth() > frame.wide / 2;
+        if (right || pressed) {
+            frame.wrong = 0;
+        } else {
+            ULONGLONG now = GetTickCount64();
+            if (!frame.wrong) {
+                frame.wrong = now;
+            } else if (now - frame.wrong > 1500) {
+                Unpush(frame);
+                frame.drawn = true;
+                Soon();
+                return true;
+            }
+            Soon();
+            return true;
+        }
+    }
+    // While one is dragged nothing gets out of the way of it but what Windows moves.
+    if (pressed && frame.push > 0) {
+        Soon();
+        return true;
+    }
+    double all = 0;
+    bool more = false;
+    for (auto const& button : programs) {
+        all += button.ActualWidth();
+        more = more || winrt::get_class_name(button) != L"Taskbar.TaskListButton";
+    }
+    double from = edge + frame.gap, to = (std::max)(0., (std::min)((width - all) / 2 - from, end - from - all - 8));
+    if (more && frame.push > 0) {
+        // Too many for the room: Windows gets all of it, until there are fewer.
+        frame.tight = programs.size();
+        to = 0;
+    } else if (frame.tight) {
+        if (more || programs.size() >= frame.tight) {
+            to = 0;
+        } else {
+            frame.tight = 0;
+        }
+    }
+    to = std::round(to * dots) / dots;
+    if (std::fabs(to - frame.push) >= .5) {
+        auto margin = frame.was;
+        margin.Right += to;
+        before.Margin(margin);
+        frame.push = to;
+        NoteShifts();
+        Soon();
+    }
+    return true;
+}
+
 void Decenter(Frame& frame) {
+    Unpush(frame);
     if (!frame.shift) {
         return;
     }
@@ -639,9 +760,9 @@ void Decenter(Frame& frame) {
     frame.moved = 0;
 }
 
-// Windows has everything on the left. The programs are only drawn further to
-// the right, all of them by as much: Windows' own layout, and with it what it
-// does when they get too many, stays.
+// Windows has everything on the left. Where the room before the programs can't
+// be made larger they are only drawn further to the right, all of them by as
+// much: Windows' own layout stays.
 void Center(Frame& frame) {
     auto element = frame.element.get();
     if (!element) {
@@ -689,6 +810,14 @@ void Center(Frame& frame) {
         if (from >= right) {
             end = (std::min)(end, from);
         }
+    }
+    auto island = element.XamlRoot();
+    if (Push(frame, programs, others, left, width, end, island ? island.RasterizationScale() : 1)) {
+        if (std::fabs(right - frame.end) >= .5) {
+            frame.end = right;
+            NoteShifts();
+        }
+        return;
     }
     double to = 0;
     if (right > left && width > 0) {

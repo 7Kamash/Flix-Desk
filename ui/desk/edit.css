@@ -21,7 +21,7 @@
 /* What it is held by: the middle of the screen, or another piece. */
 #gx, #gy { position: absolute; background: var(--tone); opacity: 0; } #gx { top: 0; bottom: 0; width: 1px; } #gy { left: 0; right: 0; height: 1px; } #gx.on, #gy.on { opacity: .9; }
 /* The edge that the dock would stay at. */
-#near { position: absolute; background: var(--tone); box-shadow: 0 0 26px 5px var(--tone); border-radius: 99px; opacity: 0; } #near:is(.bottom, .top, .left, .right) { opacity: 1; }
+#near { position: absolute; background: var(--tone); box-shadow: 0 0 18px 2px var(--tone); border-radius: 99px; opacity: 0; transition: opacity .18s; } #near:is(.bottom, .top, .left, .right) { opacity: .8; }
 #near.bottom, #near.top { left: 12%; right: 12%; height: 4px; } #near.left, #near.right { top: 12%; bottom: 12%; width: 4px; }
 #near.bottom { bottom: 0; } #near.top { top: 0; } #near.left { left: 0; } #near.right { right: 0; }
 
@@ -30,7 +30,7 @@
 #tools { display: flex; align-items: center; gap: 4px; padding: 7px; border-radius: 18px; white-space: nowrap; cursor: grab; touch-action: none; } #tools.held { cursor: grabbing; }
 #tools button { display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 11px; border: 0; border-radius: 12px; background: none; font-weight: 600; cursor: pointer; }
 #tools button:hover { background: rgba(255,255,255,.09); } #tools button.on { background: rgba(255,255,255,.17); } #tools button:disabled { opacity: .32; pointer-events: none; }
-#tools button[data-do=done] { padding: 0 18px 0 16px; background: var(--tone); color: var(--on-tone); } #tools button[data-do=done]:hover { filter: brightness(1.1); }
+#tools button[data-do=done] { padding: 0 18px 0 16px; background: var(--tone); color: var(--on-tone); } #tools button[data-do=done]:hover { filter: brightness(1.1); } #tools button[data-do=cancel]:hover { background: #a3262c; color: #fff; }
 .ed-sign { display: grid; } .ed-sign svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.900; stroke-linecap: round; stroke-linejoin: round; }
 .ed-gap { width: 1px; height: 22px; margin: 0 4px; background: rgba(255,255,255,.14); }
 .ed-grab { display: grid; place-items: center; width: 22px; height: 38px; opacity: .45; } .ed-grab .ed-sign svg { stroke-width: 2.600; }

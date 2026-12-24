@@ -600,6 +600,7 @@ fn do_uninstall(settings: bool) -> Result<(), String> {
     }
     let _ = std::fs::remove_dir(dir.join("licenses"));
     let _ = std::fs::remove_file(data().join("glassbar.log"));
+    let _ = std::fs::remove_file(data().join("icon.png"));
     let _ = std::fs::remove_dir_all(data().join("update"));
     if settings {
         for folder in ["audio", "backup", "icue"] {
@@ -623,7 +624,9 @@ fn do_uninstall(settings: bool) -> Result<(), String> {
     for link in [LINK, OLD[2]].map(links).concat() {
         let _ = std::fs::remove_file(link);
     }
-    unsafe { RegDeleteTreeW(HKEY_CURRENT_USER, wide(ENTRY).as_ptr()) };
+    for key in [ENTRY, r"Software\Classes\AppUserModelId\FlixDesk"] {
+        unsafe { RegDeleteTreeW(HKEY_CURRENT_USER, wide(key).as_ptr()) };
+    }
     Ok(())
 }
 

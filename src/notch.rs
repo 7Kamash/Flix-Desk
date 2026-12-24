@@ -12,6 +12,7 @@ use serde_json::{json, Value};
 use std::cell::Cell;
 use std::sync::atomic::{AtomicBool, AtomicIsize, AtomicU32, Ordering};
 use std::sync::{Arc, Mutex};
+use std::time::Instant;
 use tauri::{AppHandle, Emitter, Manager, WebviewWindow};
 use windows_sys::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, RECT, WPARAM};
 use windows_sys::Win32::Graphics::Gdi::{MonitorFromPoint, MONITOR_DEFAULTTONEAREST};
@@ -259,6 +260,10 @@ struct Keeper {
     scale: u32,
     ear: HWND,
     hidden: bool,
+    /// A game or a film fills a screen.
+    rest: bool,
+    /// Since when, and whether the pages know it.
+    game: Option<(Instant, bool)>,
     /// Where it looks, in steps.
     gaze: Cell<(i32, i32)>,
     /// Its middle, as a share of the screen's width.
@@ -314,7 +319,7 @@ impl Keeper {
             }
         } else {
             self.window = over::create(&self.shared.app, LABEL, "notch/index.html", place);
-            self.hidden = false;
+            (self.hidden, self.rest) = (false, false);
             self.filled = false;
             self.shared.pc.follow(true);
         }
@@ -402,17 +407,37 @@ impl Keeper {
         over::cut(*hwnd, [[(x * k).floor() as i32, (y * k).floor() as i32, (w * k).ceil() as i32 + 1, (h * k).ceil() as i32 + 1]]);
     }
 
+    /// A game keeps the computer for itself. Not at once: a video can be large
+    /// for a moment.
+    fn spare(&mut self, game: bool) {
+        let since = game.then(|| self.game.map_or_else(Instant::now, |(at, _)| at));
+        let spare = since.is_some_and(|at| at.elapsed().as_secs() >= 8);
+        if spare != self.game.is_some_and(|(_, spare)| spare) {
+            over::spare(&self.shared.app, spare);
+        }
+        self.game = since.map(|at| (at, spare));
+    }
+
     /// Out of the way of a game or a film.
     fn aside(&mut self) {
+        let game = covered();
+        self.spare(game.is_some());
         let Some((_, hwnd)) = &self.window else { return };
         let (thin, away, _) = self.looks;
         let middle = self.screen.as_ref().map_or(POINT { x: 0, y: 0 }, |s| POINT { x: (s.rect.left + s.rect.right) / 2, y: (s.rect.top + s.rect.bottom) / 2 });
-        let full = thin && filled().contains(&(unsafe { MonitorFromPoint(middle, MONITOR_DEFAULTTONEAREST) } as isize));
+        // A line over a large window, and over a game or a film it may stay in.
+        let here = game.as_ref().is_some_and(|name| self.screen.as_ref().is_some_and(|s| s.name == *name));
+        let full = here && !away || thin && filled().contains(&(unsafe { MonitorFromPoint(middle, MONITOR_DEFAULTTONEAREST) } as isize));
         if full != self.filled {
             self.filled = full;
             let _ = self.shared.app.emit_to(LABEL, "notch-filled", full);
         }
-        let hide = away && covered().is_some_and(|name| self.screen.as_ref().is_some_and(|s| s.name == name));
+        // While someone plays, on whatever screen, nothing here moves.
+        if game.is_some() != self.rest {
+            self.rest = game.is_some();
+            let _ = self.shared.app.emit_to(LABEL, "notch-rest", self.rest);
+        }
+        let hide = away && here;
         if hide != self.hidden {
             self.hidden = hide;
             unsafe { ShowWindow(*hwnd, if hide { SW_HIDE } else { SW_SHOWNOACTIVATE }) };
@@ -453,8 +478,12 @@ impl Keeper {
 
     /// Tells the page where the pointer is from it, only when that is new.
     fn gaze(&self) {
-        let Some(screen) = self.screen.as_ref().filter(|_| self.window.is_some() && !self.hidden) else { return };
+        let Some(screen) = self.screen.as_ref().filter(|_| self.window.is_some() && !self.hidden && !self.rest) else { return };
         let p = pointer();
+        // A line has no eyes, until the pointer is there.
+        if self.filled && p.y > screen.rect.top + (400.0 * over::scale(screen)) as i32 {
+            return;
+        }
         let step = |v: i32, by: f64| ((v as f64 / by).tanh() * 6.0).round() as i32;
         let new = (step(p.x - screen.rect.left - ((screen.rect.right - screen.rect.left) as f64 * self.x) as i32, 700.0), step(p.y - screen.rect.top, 500.0));
         if self.gaze.replace(new) != new {
@@ -470,7 +499,7 @@ fn run(shared: Arc<Shared>) {
         // Gives the thread its queue before anyone writes to it.
         PeekMessageW(&mut message, std::ptr::null_mut(), WM_USER, WM_USER, PM_NOREMOVE);
         shared.thread.store(GetCurrentThreadId(), Ordering::Release);
-        let mut keeper = Keeper { shared, window: None, screen: None, scale: 0, ear: std::ptr::null_mut(), hidden: false, gaze: Cell::default(), x: 0.5, held: None, keys: Default::default(), filled: false, caps: None, looks: (false, true, false) };
+        let mut keeper = Keeper { shared, window: None, screen: None, scale: 0, ear: std::ptr::null_mut(), hidden: false, rest: false, game: None, gaze: Cell::default(), x: 0.5, held: None, keys: Default::default(), filled: false, caps: None, looks: (false, true, false) };
         keeper.update();
         let (eyes, slow) = (SetTimer(std::ptr::null_mut(), 0, 110, None), SetTimer(std::ptr::null_mut(), 0, 700, None));
         let (mut turn, mut drag) = (0u32, 0);

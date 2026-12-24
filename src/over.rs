@@ -6,7 +6,7 @@ use crate::dock::glass::{compositor, soft, Compositor};
 use crate::process::wide;
 use std::sync::Once;
 use std::time::Duration;
-use tauri::{AppHandle, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
+use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 use windows::core::{Interface, Result};
 use windows::Win32::Foundation::HWND as Handle;
 use windows::Win32::System::WinRT::Composition::ICompositorDesktopInterop;
@@ -85,6 +85,21 @@ pub fn take_front(window: HWND) {
         nothing.r#type = INPUT_MOUSE;
         SendInput(1, &nothing, std::mem::size_of::<INPUT>() as i32);
         SetForegroundWindow(window);
+    }
+}
+
+/// The pages stay and go on, but the engine lets go of the memory that it
+/// doesn't need for that: for as long as a game fills a screen.
+pub fn spare(app: &AppHandle, on: bool) {
+    use webview2_com::Microsoft::Web::WebView2::Win32::*;
+    let level = if on { COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW } else { COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_NORMAL };
+    for window in app.webview_windows().into_values() {
+        // An older engine doesn't know this, and stays as it is.
+        let _ = window.with_webview(move |page| unsafe {
+            if let Ok(view) = page.controller().CoreWebView2().and_then(|v| v.cast::<ICoreWebView2_19>()) {
+                let _ = view.SetMemoryUsageTargetLevel(level);
+            }
+        });
     }
 }
 

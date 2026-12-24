@@ -608,6 +608,13 @@
       "box": 40,
       "blur": 28
     },
+    "hadith": {
+      "on": false,
+      "scale": 100,
+      "opacity": 100,
+      "box": 40,
+      "blur": 28
+    },
     "clockStyle": "glass",
     "hour24": false,
     "dateStyle": "plain",
@@ -625,10 +632,14 @@
     },
     "place": null,
     "adhkar": true,
+    "adhkarMorning": ["alafasy"],
+    "adhkarEvening": ["alafasy"],
     "virtue": true,
     "verseMode": "random",
     "verseEvery": 60,
     "verseShort": true,
+    "hadithMode": "random",
+    "hadithEvery": 60,
     "verseFont": "amiri",
     "verseInfo": true,
     "verseButtons": "soft",
@@ -642,6 +653,7 @@
     "monitor": "primary",
     "edge": "bottom",
     "offset": 50,
+    "sideOffset": 6,
     "size": 31,
     "gap": 15,
     "grow": 122,
@@ -817,6 +829,15 @@
       "rounds": 4,
       "chain": false
     },
+    "dhikr": {
+      "on": false,
+      "gap": 300,
+      "seconds": 8,
+      "forgive": true,
+      "praise": true,
+      "salat": true,
+      "own": ""
+    },
     "water": {
       "goal": 2000,
       "glass": 250,
@@ -843,7 +864,7 @@
       "view": "sky",
       "before": 0,
       "count": 10,
-      "sound": "none",
+      "sound": "falah",
       "file": "",
       "volume": 80,
       "pause": false

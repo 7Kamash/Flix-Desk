@@ -20,8 +20,8 @@ const PARTS: &[(&str, &[&str])] = &[
     ("settingsApp", &[]),
     ("explorer", &[]),
     ("battery", &["on", "icons", "percent", "look", "bar", "glow", "scale", "spacing", "font", "color", "laptopColor", "mouseColor", "keyboardColor", "headsetColor", "controllerColor", "otherColor", "lowColor", "textColor"]),
-    ("desk", &["on", "color", "accent", "tint", "clock", "date", "prayers", "reminders", "verse", "clockStyle", "dateStyle", "dateKind", "prayerView", "verseFont", "verseInfo", "verseButtons"]),
-    ("dock", &["on", "edge", "offset", "size", "gap", "grow", "spread", "labels", "font", "fontSize", "labelColor", "back", "fill", "blur", "radius", "pad", "border", "borderColor", "lineStyle", "lineColor", "lineFill", "lineLength", "lineWidth", "dots", "dotColor", "bounce", "hide"]),
+    ("desk", &["on", "color", "accent", "tint", "clock", "date", "prayers", "reminders", "verse", "hadith", "clockStyle", "dateStyle", "dateKind", "prayerView", "verseFont", "verseInfo", "verseButtons"]),
+    ("dock", &["on", "edge", "offset", "sideOffset", "size", "gap", "grow", "spread", "labels", "font", "fontSize", "labelColor", "back", "fill", "blur", "radius", "pad", "border", "borderColor", "lineStyle", "lineColor", "lineFill", "lineLength", "lineWidth", "dots", "dotColor", "bounce", "hide"]),
     ("control", &["on", "color", "fill", "blur", "panel", "cover", "scale"]),
     ("notch", &["on", "scale", "eyes", "look", "border", "small"]),
 ];

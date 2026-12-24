@@ -26,6 +26,7 @@ mod settings;
 mod setup;
 mod symbols;
 mod text;
+mod toast;
 mod update;
 
 use battery::Battery;
@@ -206,6 +207,21 @@ fn desk_through(app: tauri::State<App>, window: WebviewWindow, buttons: Vec<desk
 #[tauri::command]
 fn desk_arrange(app: AppHandle, on: bool) {
     arrange(&app, on);
+}
+
+/// Everything as it was before the arranging, which is over.
+#[tauri::command]
+fn desk_cancel(app: AppHandle) {
+    let state = app.state::<App>();
+    let now = state.settings();
+    let first = {
+        let edit = state.edit.lock().unwrap();
+        edit.on().then(|| edit.first(now))
+    };
+    if let Some(first) = first {
+        let _ = change(&app, first);
+        arrange(&app, false);
+    }
 }
 
 fn arrange(app: &AppHandle, on: bool) {
@@ -413,8 +429,25 @@ async fn notes_remove(id: Option<u32>) {
 }
 
 #[tauri::command]
-fn desk_notify(title: String, text: String) {
-    battery::notify(&title, &text);
+async fn desk_notify(app: tauri::State<'_, App>, title: String, text: String, stay: Option<bool>) -> Result<(), ()> {
+    let s = app.settings();
+    let stay = stay.unwrap_or(false);
+    // Notchi plays the sound of a prayer.
+    let silent = stay && s.notch.on && s.notch.word("prayer", "sound") != "none" && !s.notch.flag("notice", "calm");
+    let close = if s.lang == "en" { "Close" } else { "إغلاق" };
+    // On a thread of its own: the ones here belong to someone else.
+    std::thread::spawn(move || {
+        if toast::show(&toast::Toast { title: &title, text: &text, stay: stay.then_some(close), silent }).is_err() {
+            battery::notify(&title, &text);
+        }
+    });
+    Ok(())
+}
+
+/// Shows and plays what happens at a prayer.
+#[tauri::command]
+fn prayer_try(app: AppHandle) {
+    let _ = app.emit_to("notch", "notch-prayer", ());
 }
 
 #[tauri::command]
@@ -425,6 +458,11 @@ fn copy_text(text: String) -> Result<(), String> {
 #[tauri::command]
 fn open_verse(surah: u32, ayah: u32, english: bool) {
     process::open_page(&format!("https://quran.com/{}{surah}/{ayah}", if english { "" } else { "ar/" }));
+}
+
+#[tauri::command]
+fn open_hadith(id: u32, english: bool) {
+    process::open_page(&format!("https://hadeethenc.com/{}/browse/hadith/{id}", if english { "en" } else { "ar" }));
 }
 
 #[tauri::command]
@@ -722,7 +760,7 @@ fn alone() {
                 settings.dock.places.insert(screen, to);
             }
             dock::Event::Size(size) => settings.dock.size = size,
-            dock::Event::Placed => dock.place(false),
+            dock::Event::Placed | dock::Event::Cancel => dock.place(false),
             dock::Event::Hide => return,
             _ => {}
         }
@@ -758,7 +796,7 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             load, status, save, wide, set_autostart, restart_explorer, retry, refresh_batteries, export, import, look_save, look_open, stop, uninstall,
             check_update, install_update, project_page,
-            get_icue, icue_page, desk_load, desk_keep, desk_region, desk_through, desk_arrange, desk_edit, desk_undo, desk_reset, desk_before, desk_pick, desk_more, desk_notify, recite, copy_text, open_verse, open_settings,
+            get_icue, icue_page, desk_load, desk_keep, desk_region, desk_through, desk_arrange, desk_cancel, desk_edit, desk_undo, desk_reset, desk_before, desk_pick, desk_more, desk_notify, prayer_try, recite, copy_text, open_verse, open_hadith, open_settings,
             dock_picture, dock_choose, dock_item, dock_icon, dock_reset,
             control_load, control_lay, control_set, control_open, pc_do,
             notch_load, notch_shape, notch_set, notch_drag, notch_open, choose_sound, notch_typing, notch_file, notes_list, notes_remove
@@ -779,7 +817,7 @@ fn main() {
                 responder.respond(tauri::http::Response::builder().status(status).header("access-control-allow-origin", "*").body(file.unwrap_or_default()).unwrap());
             });
         })
-        // The recorded adhkar, piece by piece as the player asks.
+        // The recorded adhkar ("morning-abbad"), piece by piece as the player asks.
         .register_asynchronous_uri_scheme_protocol("sound", |context, request, responder| {
             let app = context.app_handle().clone();
             std::thread::spawn(move || {
@@ -788,7 +826,12 @@ fn main() {
                 // The person's own sound for the prayers.
                 let own = (kind == "own").then(|| app.try_state::<App>().map(|a| a.settings().notch.word("prayer", "file").to_owned())).flatten();
                 let answer = tauri::http::Response::builder().header("content-type", "audio/mpeg").header("accept-ranges", "bytes");
-                responder.respond(match own.map_or_else(|| recording::part(&setup::dir(), &kind, range), |file| recording::own(file.as_ref(), range)) {
+                let sound = match own {
+                    Some(file) => recording::own(file.as_ref(), range),
+                    None if kind == "falah" => recording::falah(range),
+                    None => recording::part(&setup::dir(), &kind, range),
+                };
+                responder.respond(match sound {
                     Some((bytes, from, size)) => answer.status(206).header("content-range", format!("bytes {from}-{}/{size}", from + bytes.len() as u64 - 1)).body(bytes),
                     None => answer.status(404).body(Vec::new()),
                 }.unwrap());
@@ -839,6 +882,7 @@ fn main() {
                     }
                     dock::Event::Arrange => return arrange(&on, true),
                     dock::Event::Placed => return arrange(&on, false),
+                    dock::Event::Cancel => return desk_cancel(on.clone()),
                     dock::Event::Hide => s.dock.on = false,
                 }
                 let dock = s.dock.clone();

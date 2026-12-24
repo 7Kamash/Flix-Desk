@@ -1,4 +1,22 @@
 {
+  "2.6.0": {
+    "ar": [
+      ["clock", "تنبيه أوضح للصلاة", "يبقى إشعار ويندوز حتى تغلقه، ويبقى نوتشي يذكّرك عشر دقائق. ومعه تسجيل «حي على الفلاح»، أو نغمة، أو ملف صوت من جهازك."],
+      ["notch", "أذكار واستغفار في نوتشي", "نص قصير يظهر كل 10 ثوانٍ أو كل ربع ساعة أو ما بينهما. وفي الألعاب والأفلام يمكن أن يبقى نوتشي خطًا رفيعًا يفتح عند الحاجة فقط."],
+      ["desk", "أحاديث على سطح المكتب", "قطعة جديدة للأحاديث مثل قطعة الآية. واختر أكثر من قارئ لأذكار الصباح والمساء، وغيّر حجم نوافذ القراءة."],
+      ["dock", "شريط الأيقونات أهدأ", "سحبه بين الحواف أنعم، وEsc يلغي التعديل، ويمكنك تقريبه من جانب الشاشة."],
+      ["taskbar", "البرامج في الوسط تُسحب", "غيّر ترتيب البرامج في شريط المهام وهي في وسطه."],
+      ["program", "استهلاك أقل", "عمل أقل عندما لا يتغيّر شيء، وتبقى صفحة الإعدادات في مكانها عندما تعود إليها."]
+    ],
+    "en": [
+      ["clock", "A clearer notice for prayers", "The Windows notification stays until you close it, and Notchi keeps reminding you for ten minutes. With a recording of \"Hayya ala al-falah\", a melody, or a sound file of your own."],
+      ["notch", "Dhikr in Notchi", "A short text every 10 seconds, every quarter of an hour, or in between. In games and films Notchi can stay as a thin line that opens only when needed."],
+      ["desk", "Hadiths on the desktop", "A new piece for hadiths, like the one for verses. Choose several reciters for the morning and evening adhkar, and resize the reading windows."],
+      ["dock", "A calmer dock", "Dragging it between the edges is smoother, Esc cancels arranging, and it can stand closer to the side of the screen."],
+      ["taskbar", "Centered programs can be dragged", "Change the order of the programs on the taskbar while they are in its middle."],
+      ["program", "Lighter", "Less work when nothing changes, and the settings page keeps its place when you come back to it."]
+    ]
+  },
   "2.5.0": {
     "ar": [
       ["edge", "رتّب سطح المكتب بيدك", "اسحب أي قطعة إلى مكانها، وكبّرها بالعجلة أو من زاويتها، وانقر عليها لتظهر خياراتها. ومعها تراجع وإعادة، وزر يريك كيف كان المكتب قبل التعديل."],

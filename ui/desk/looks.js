@@ -115,5 +115,15 @@
     ["ea.warsh_yassin_al_jazaery_64kbps","warsh/warsh_yassin_al_jazaery_64kbps","ياسين الجزائري (برواية ورش)","Yassin Al-Jazaery (Warsh)"],
     ["ea.warsh_abdul_basit_128kbps","warsh/warsh_Abdul_Basit_128kbps","عبد الباسط عبد الصمد (برواية ورش)","Abdul Basit (Warsh)"],
   ];
-  globalThis.DeskLooks = { CLOCKS, DATES, RECITERS, paint };
+  /// Who recites the adhkar: [key, Arabic name, English name, only in the
+  /// morning]. Where the recordings are is in src/recording.rs.
+  const VOICES = [
+    ['alafasy', 'مشاري راشد العفاسي', 'Mishary Alafasy'], ['abbad', 'فارس عباد', 'Fares Abbad'], ['jibreel', 'محمد جبريل', 'Muhammad Jibreel'], ['otaibi', 'سلمان العتيبي', 'Salman Al-Otaibi'],
+    ['rifai', 'هاني الرفاعي', 'Hani Ar-Rifai'], ['asiri', 'عبد العزيز العسيري', 'Abdulaziz Al-Asiri'], ['sahood', 'عبد الرحمن صاهود', 'Abdulrahman Sahood'], ['abkar', 'إدريس أبكر', 'Idris Abkar'],
+    ['labban', 'فيصل لبان', 'Faisal Labban'], ['ibrahim', 'عبد العزيز بن إبراهيم', 'Abdulaziz bin Ibrahim'], ['muaiqly', 'ماهر المعيقلي', 'Maher Al-Muaiqly', true], ['asmari', 'عبد الله الأسمري', 'Abdullah Al-Asmari', true],
+    ['failakawi', 'ياسر الفيلكاوي', 'Yasser Al-Failakawi', true], ['ghamdi', 'سعد الغامدي', 'Saad Al-Ghamdi', true], ['dosari', 'ياسر الدوسري', 'Yasser Al-Dosari', true],
+  ];
+  /// By the alphabet of the language they are shown in.
+  const sorted = (list, name, lang) => { const by = new Intl.Collator(lang === 'en' ? 'en' : 'ar'); return [...list].sort((a, b) => by.compare(name(a), name(b))); };
+  globalThis.DeskLooks = { CLOCKS, DATES, RECITERS, VOICES, sorted, paint };
 })();

@@ -101,7 +101,7 @@
     },
     "prayer": {
       "before": 5,
-      "sound": "alarm",
+      "sound": "falah",
       "pause": true
     }
   }

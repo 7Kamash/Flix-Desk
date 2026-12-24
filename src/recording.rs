@@ -1,4 +1,4 @@
-//! Mishary Alafasy's recordings of the adhkar ("Adhkar of the day and night").
+//! The recordings of the adhkar by several reciters, from the Internet Archive.
 //! The first time one is listened to it comes from the internet, and plays
 //! while it is still arriving; after that it is on the computer.
 use crate::net;
@@ -8,7 +8,30 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Condvar, Mutex};
 use std::time::{Duration, Instant};
 
-const FROM: &str = "https://archive.org/download/sheikh-mishary-rashid-alafasy-azkar/Sheikh%20Mishary%20Rashid%20Alafasy%20-%20";
+const FROM: &str = "https://archive.org/download/";
+/// Who recites, for the morning and for the evening; the same twice is one
+/// recording for both. The names of the people are in ui/desk/looks.js.
+const VOICES: &[(&str, &str, &str)] = &[
+    (
+        "alafasy",
+        "sheikh-mishary-rashid-alafasy-azkar/Sheikh%20Mishary%20Rashid%20Alafasy%20-%20%D8%A3%D8%B0%D9%83%D8%A7%D8%B1%20%D8%A7%D9%84%D8%B5%D8%A8%D8%A7%D8%AD.mp3",
+        "sheikh-mishary-rashid-alafasy-azkar/Sheikh%20Mishary%20Rashid%20Alafasy%20-%20%D8%A3%D8%B0%D9%83%D8%A7%D8%B1%20%D8%A7%D9%84%D9%85%D8%B3%D8%A7%D8%A1.mp3",
+    ),
+    ("abbad", "adkar-Morning-Evening/athkar_05.mp3", "adkar-Morning-Evening/athkar_06.mp3"),
+    ("jibreel", "adkar-Morning-Evening/athkar_07.mp3", "adkar-Morning-Evening/athkar_08.mp3"),
+    ("otaibi", "adkar-Morning-Evening/athkar_21.mp3", "adkar-Morning-Evening/athkar_22.mp3"),
+    ("rifai", "adkar-Morning-Evening/athkar_30.mp3", "adkar-Morning-Evening/athkar_30.mp3"),
+    ("asiri", "adkar-Morning-Evening/athkar_31.mp3", "adkar-Morning-Evening/athkar_31.mp3"),
+    ("sahood", "adkar-Morning-Evening/athkar_29.mp3", "adkar-Morning-Evening/athkar_29.mp3"),
+    ("abkar", "AthkarAlsabahAbdulazizBi356856835685683356568/Athkar%20Idrees%20Abkar.mp3", "AthkarAlsabahAbdulazizBi356856835685683356568/Athkar%20Idrees%20Abkar.mp3"),
+    ("labban", "AthkarAlsabahAbdulazizBi356856835685683356568/Athkar%20Alsabah%20-%20Faisal%20Labban.mp3", "AthkarAlsabahAbdulazizBi356856835685683356568/Athkar%20Almasaa%20-%20Faisal%20Labban.mp3"),
+    ("ibrahim", "AthkarAlsabahAbdulazizBi356856835685683356568/AthkarAlsabah-AbdulazizBinIbrahim.mp3", "AthkarAlsabahAbdulazizBi356856835685683356568/AthkarAlmasaa-AbdulazizBinIbrahim.mp3"),
+    ("muaiqly", "adkar-Morning-Evening/athkar_25.mp3", ""),
+    ("asmari", "adkar-Morning-Evening/athkar_26.mp3", ""),
+    ("failakawi", "adkar-Morning-Evening/athkar_28.mp3", ""),
+    ("ghamdi", "20250607_20250607_1005/%D8%A3%D8%B0%D9%83%D8%A7%D8%B1%20%D8%A7%D9%84%D8%B5%D8%A8%D8%A7%D8%AD%20%D9%84%D9%84%D8%B4%D9%8A%D8%AE%20%D8%B3%D8%B9%D8%AF%20%D8%A7%D9%84%D8%BA%D8%A7%D9%85%D8%AF%D9%8A.mp3", ""),
+    ("dosari", "20250607_20250607_0959/%D8%A3%D8%B0%D9%83%D8%A7%D8%B1%20%D8%A7%D9%84%D8%B5%D8%A8%D8%A7%D8%AD%20%20%D8%A8%D8%B5%D9%88%D8%AA%20%D8%A7%D9%84%D8%B4%D9%8A%D8%AE%20%D9%8A%D8%A7%D8%B3%D8%B1%20%D8%A7%D9%84%D8%AF%D9%88%D8%B3%D8%B1%D9%8A.mp3", ""),
+];
 /// A player looks at the end of a recording before it begins, so the end
 /// comes on its own, next to the rest.
 const END: usize = 256 << 10;
@@ -27,19 +50,29 @@ struct Way {
 }
 type Shared = Arc<(Mutex<Way>, Condvar)>;
 
-fn name(kind: &str) -> Option<&'static str> {
-    match kind {
-        "morning" => Some("%D8%A3%D8%B0%D9%83%D8%A7%D8%B1%20%D8%A7%D9%84%D8%B5%D8%A8%D8%A7%D8%AD"),
-        "evening" => Some("%D8%A3%D8%B0%D9%83%D8%A7%D8%B1%20%D8%A7%D9%84%D9%85%D8%B3%D8%A7%D8%A1"),
-        _ => None,
-    }
+/// The file that a recording ("evening-abbad") is kept in, and where it is from.
+fn name(kind: &str) -> Option<(String, String)> {
+    let (time, who) = kind.split_once('-')?;
+    let (_, morning, evening) = VOICES.iter().find(|v| v.0 == who)?;
+    let from = match time {
+        "morning" => morning,
+        "evening" => evening,
+        _ => return None,
+    };
+    let file = match who {
+        // As they were called when there was only this one.
+        "alafasy" => format!("adhkar-{time}.mp3"),
+        _ if morning == evening => format!("adhkar-both-{who}.mp3"),
+        _ => format!("adhkar-{time}-{who}.mp3"),
+    };
+    (!from.is_empty()).then(|| (file, format!("{FROM}{from}")))
 }
 
 /// The bytes of a recording that a player asks for ("bytes=5-"), with where
 /// they begin and the length of the whole.
 pub fn part(dir: &Path, kind: &str, range: Option<&str>) -> Option<(Vec<u8>, u64, u64)> {
-    let url = format!("{FROM}{}.mp3", name(kind)?);
-    piece(&dir.join("audio").join(format!("adhkar-{kind}.mp3")), &url, range, Duration::from_secs(40))
+    let (file, url) = name(kind)?;
+    piece(&dir.join("audio").join(file), &url, range, Duration::from_secs(40))
 }
 
 /// The same of a file that the person chose.
@@ -47,9 +80,23 @@ pub fn own(file: &Path, range: Option<&str>) -> Option<(Vec<u8>, u64, u64)> {
     file.is_file().then(|| piece(file, "", range, Duration::ZERO))?
 }
 
-fn piece(file: &Path, url: &str, range: Option<&str>, patience: Duration) -> Option<(Vec<u8>, u64, u64)> {
+/// The one for the prayers that comes with the program (ui/control/ring.js).
+pub fn falah(range: Option<&str>) -> Option<(Vec<u8>, u64, u64)> {
+    let all: &[u8] = include_bytes!("../sounds/falah.mp3");
+    let (from, to) = asked(range)?;
+    let last = to.min(all.len() as u64 - 1).min(from.checked_add(PIECE - 1)?);
+    let part = all.get(from as usize..=last as usize).filter(|p| !p.is_empty())?;
+    Some((part.to_vec(), from, all.len() as u64))
+}
+
+/// "bytes=5-" as numbers.
+fn asked(range: Option<&str>) -> Option<(u64, u64)> {
     let (from, to) = range.and_then(|r| r.strip_prefix("bytes=")?.split_once('-')).unwrap_or(("0", ""));
-    let (from, to) = (from.parse::<u64>().ok()?, to.parse().unwrap_or(u64::MAX));
+    Some((from.parse().ok()?, to.parse().unwrap_or(u64::MAX)))
+}
+
+fn piece(file: &Path, url: &str, range: Option<&str>, patience: Duration) -> Option<(Vec<u8>, u64, u64)> {
+    let (from, to) = asked(range)?;
     let read = |path: &Path, size: u64, here: u64| {
         let mut bytes = Vec::new();
         let mut file = File::open(path).ok()?;
@@ -166,6 +213,36 @@ fn arrive(way: &Shared, file: &Path, url: &str) -> Result<(), String> {
 mod tests {
     use super::*;
     use std::net::TcpListener;
+
+    /// The window offers just the voices that are here, and for the evening
+    /// only the ones that have it.
+    #[test]
+    fn voices_are_the_ones_offered() {
+        let page = include_str!("../ui/desk/looks.js");
+        let list = page.split_once("const VOICES = [").unwrap().1.split_once("];").unwrap().0;
+        assert_eq!(list.matches("['").count(), VOICES.len());
+        for (who, _, evening) in VOICES {
+            let line = list.split_once(&format!("['{who}'")).unwrap().1.split_once(']').unwrap().0;
+            assert_eq!(line.ends_with("true"), evening.is_empty(), "{who}");
+            assert!(name(&format!("morning-{who}")).unwrap().1.ends_with(".mp3"));
+            assert_eq!(name(&format!("evening-{who}")).is_some(), !evening.is_empty());
+        }
+        assert_eq!(name("morning-alafasy").unwrap().0, "adhkar-morning.mp3");
+        assert!(name("noon-abbad").is_none() && name("morning").is_none() && name("morning-../x").is_none());
+    }
+
+    #[test]
+    fn the_one_for_prayers_is_here() {
+        let (all, from, size) = falah(None).unwrap();
+        assert!(from == 0 && all.len() as u64 == size && all[0] == 0xff);
+        assert_eq!(falah(Some("bytes=100-199")).unwrap(), (all[100..200].to_vec(), 100, size));
+        assert_eq!(falah(Some(&format!("bytes={}-", size - 5))).unwrap().0.len(), 5);
+        assert!(falah(Some(&format!("bytes={size}-"))).is_none() && falah(Some("bytes=9-3")).is_none());
+        // It is the one that a new installation plays.
+        let fresh: serde_json::Value = serde_json::from_str(include_str!("../fresh.json")).unwrap();
+        assert_eq!(fresh["notch"]["prayer"]["sound"], "falah");
+        assert!(include_str!("../ui/control/ring.js").contains("RECORDED = ['falah']"));
+    }
 
     /// A server with one file. It sends `pace` bytes at a time, and hangs up
     /// after `cut` of them.

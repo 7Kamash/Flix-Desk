@@ -4,11 +4,12 @@
 const { invoke } = window.__TAURI__.core;
 const { listen, emit } = window.__TAURI__.event;
 const $ = id => document.getElementById(id);
-const PR = MonQuranPrayer, { CLOCKS, DATES, RECITERS, paint } = DeskLooks;
+const PR = MonQuranPrayer, { CLOCKS, DATES, RECITERS, VOICES, paint } = DeskLooks;
 
 const TEXT = {
   ar: {
     prev: 'الآية السابقة', next: 'الآية التالية', play: 'تشغيل التلاوة', pause: 'إيقاف التلاوة', copy: 'نسخ الآية', fav: 'إضافة إلى المفضلة', unfav: 'إزالة من المفضلة',
+    hprev: 'الحديث السابق', hnext: 'الحديث التالي', hcopy: 'نسخ الحديث', hshuffle: 'حديث آخر', hopen: 'فتح الحديث في HadeethEnc.com', hmeaning: 'شرح الحديث', hcopied: 'نُسخ الحديث', hprevShort: 'السابق', hnextShort: 'التالي', meaningSrc: 'المصدر: موسوعة الأحاديث النبوية، HadeethEnc.com',
     shuffle: 'آية أخرى', open: 'فتح الآية في Quran.com', tafsir: 'التفسير', read: 'قراءة السورة كاملة', mute: 'كتم الصوت', unmute: 'إلغاء الكتم',
     surah: 'سورة {name}', ayahOf: 'الآية {a} من {n}', meccan: 'مكية', medinan: 'مدنية', ayahN: 'الآية {a}', ayatCount: '{n} آية',
     tafsirTitle: 'التفسير الميسّر', tafsirSrc: 'المصدر: التفسير الميسّر، مجمع الملك فهد لطباعة المصحف الشريف.', prevAyah: 'السابقة', nextAyah: 'التالية', prevSurah: 'السورة السابقة', nextSurah: 'السورة التالية', loadFail: 'تعذّر تحميل النص',
@@ -26,6 +27,7 @@ const TEXT = {
   },
   en: {
     prev: 'Previous verse', next: 'Next verse', play: 'Play the recitation', pause: 'Stop the recitation', copy: 'Copy the verse', fav: 'Add to favorites', unfav: 'Remove from favorites',
+    hprev: 'Previous hadith', hnext: 'Next hadith', hcopy: 'Copy the hadith', hshuffle: 'Another hadith', hopen: 'Open the hadith on HadeethEnc.com', hmeaning: 'What it means', hcopied: 'Hadith copied', hprevShort: 'Previous', hnextShort: 'Next', meaningSrc: 'Source: the encyclopedia of hadiths, HadeethEnc.com',
     shuffle: 'Another verse', open: 'Open the verse on Quran.com', tafsir: 'Tafsir', read: 'Read the whole surah', mute: 'Mute', unmute: 'Unmute',
     surah: '{name}', ayahOf: 'Verse {a} of {n}', meccan: 'Meccan', medinan: 'Medinan', ayahN: 'Verse {a}', ayatCount: '{n} verses',
     tafsirTitle: 'Tafsir al-Muyassar', tafsirSrc: 'Source: al-Tafsir al-Muyassar (Arabic), King Fahd Complex for the Printing of the Quran.', prevAyah: 'Previous', nextAyah: 'Next', prevSurah: 'Previous surah', nextSurah: 'Next surah', loadFail: "Couldn't load the text",
@@ -42,7 +44,7 @@ const TEXT = {
     khatmaBar: 'Khatma {p}%', khatmaEnd: 'You have completed the Quran, may Allah accept it from you. A new khatma begins now.', close: 'Close',
   },
 };
-const ITEMS = ['clock', 'date', 'prayers', 'reminders', 'verse'];
+const ITEMS = ['clock', 'date', 'prayers', 'reminders', 'verse', 'hadith'];
 const itemOf = k => document.querySelector(`[data-item=${k}]`), bodyOf = k => itemOf(k).firstElementChild;
 const SUN = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.900 4.900l1.400 1.400M17.700 17.700l1.400 1.400M2 12h2M20 12h2M4.900 19.100l1.400-1.400M17.700 6.300l1.400-1.400"/></svg>';
 const MOON = '<svg viewBox="0 0 24 24"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z"/></svg>';
@@ -82,25 +84,60 @@ function wallpaper() {
 }
 const visible = el => el.offsetParent !== null || el.getClientRects().length > 0;
 const blurOf = el => el.closest('.item') ? C[el.closest('.item').dataset.item].blur : 30;
+/// The wallpaper as it is on this screen, blurred once for all the pieces that
+/// want it so. A blurred picture loses nothing by being small.
+const softs = new Map();
+function soft(wall, blur) {
+  const k = 1 / devicePixelRatio, x = wall ? wall.x - SCREEN.offset[0] * k : 0, y = wall ? wall.y - SCREEN.offset[1] * k : 0;
+  const key = [WALL.url, WALL.position, WALL.color, x, y, innerWidth, innerHeight, !!wallImage].join();
+  let made = softs.get(blur);
+  if (made?.key === key) return made;
+  const by = Math.min(8, Math.max(1, blur / 4)), m = blur * 3, sheet = h('canvas', { width: Math.ceil((innerWidth + 2 * m) / by), height: Math.ceil((innerHeight + 2 * m) / by) }), c = sheet.getContext('2d');
+  c.filter = `blur(${blur / by}px) saturate(130%)`;
+  // Both at once: each by itself would have an edge of its own.
+  const plain = h('canvas', { width: sheet.width, height: sheet.height }), p = plain.getContext('2d');
+  p.imageSmoothingQuality = 'high';
+  p.fillStyle = WALL.color; p.fillRect(0, 0, plain.width, plain.height);
+  if (wall && wallImage) {
+    const w = wall.w, H = wall.h, right = wall.repeat ? innerWidth + m : x + 1, low = wall.repeat ? innerHeight + m : y + 1;
+    for (let X = x; X < right; X += w) for (let Y = y; Y < low; Y += H) p.drawImage(wallImage, (X + m) / by, (Y + m) / by, w / by, H / by);
+  }
+  c.drawImage(plain, 0, 0);
+  softs.set(blur, made = { key, sheet, by, m });
+  return made;
+}
 /// Behind each piece of glass: its piece of the wallpaper, blurred. A page
 /// can't blur what is behind its window.
 const wallOf = new Map();
 function walls(only) {
-  const wall = wallpaper(), k = 1 / devicePixelRatio;
+  const wall = wallpaper(), was = new Map(wallOf), used = new Set();
   if (!only) wallOf.clear();
   for (const el of only ? [only] : document.querySelectorAll('.glass')) {
     const blur = blurOf(el);
     if (!blur || !visible(el)) continue;
-    const r = el.getBoundingClientRect(), zoom = +getComputedStyle(el.closest('.body') ?? el).zoom || 1, m = blur * 3;
-    const box = wallOf.get(el) ?? h('div', {}, h('i')), image = box.firstChild;
+    const r = el.getBoundingClientRect(), zoom = +getComputedStyle(el.closest('.body') ?? el).zoom || 1;
+    const box = was.get(el) ?? h('div', {}, h('canvas')), image = box.firstChild, from = soft(wall, blur), { by, m } = from;
     Object.assign(box.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', borderRadius: el.matches('.disc') ? '50%' : `calc(${getComputedStyle(el).borderTopLeftRadius} * ${zoom})`, zIndex: el.matches('#sheet') ? 1 : 0 });
-    Object.assign(image.style, { inset: -m + 'px', backgroundColor: WALL.color, filter: `blur(${blur}px) saturate(130%)` });
-    if (wall) Object.assign(image.style, { backgroundImage: `url("${WALL.url}")`, backgroundSize: `${wall.w}px ${wall.h}px`, backgroundRepeat: wall.repeat ? 'repeat' : 'no-repeat',
-      backgroundPosition: `${wall.x - SCREEN.offset[0] * k - r.left + m}px ${wall.y - SCREEN.offset[1] * k - r.top + m}px` });
+    used.add(blur);
+    const there = box.there, holds = there && box.from === from && r.left >= there.left && r.right <= there.right && r.top >= there.top && r.bottom <= there.bottom;
+    // What grows has its place painted at once, and then only opens over it.
+    if (!holds || !growing && (r.width !== there.width || r.height !== there.height)) {
+      const more = growing ? 200 * zoom : 0, x = r.left - more, width = r.width + 2 * more;
+      // One more on each side, for the soft edge of its own scaling.
+      const w = Math.ceil(width / by) + 2, H = Math.ceil(r.height / by) + 2;
+      image.width = w; image.height = H;
+      Object.assign(image.style, { width: w * by + 'px', height: H * by + 'px' });
+      image.getContext('2d').drawImage(from.sheet, 1 - (x + m) / by, 1 - (r.top + m) / by);
+      Object.assign(box, { from, there: { left: x, top: r.top, right: x + width, bottom: r.bottom, width, height: r.height } });
+    }
+    image.style.left = box.there.left - r.left - by + 'px'; image.style.top = box.there.top - r.top - by + 'px';
     showIcons(box, r);
     wallOf.set(el, box);
   }
-  if (!only) $('walls').replaceChildren(...wallOf.values());
+  if (only) return;
+  for (const blur of softs.keys()) if (!used.has(blur)) softs.delete(blur);
+  const now = [...wallOf.values()], there = $('walls').children;
+  if (now.length !== there.length || now.some((b, i) => b !== there[i])) $('walls').replaceChildren(...now);
 }
 // ---- the icons of the desktop below: they are seen through the glass, and
 // the mouse is theirs, except on the buttons
@@ -135,8 +172,8 @@ function region() {
       // Words without a box have a soft shadow around them.
       if (!glass.length || itemOf(k).querySelector('.ck-ring, .ck-analog')) add(bodyOf(k), 26);
     }
-    // Room for what is still growing.
-    if (growing) add(bodyOf('reminders'), 40);
+    // Room for all that is still growing, at once: each new shape of a window this large costs.
+    if (growing) add(bodyOf('reminders'), 230 * (+getComputedStyle(bodyOf('reminders')).zoom || 1));
     [$('sheet'), $('toast')].forEach(el => add(el, 2));
   }
   const now = JSON.stringify(pieces);
@@ -196,6 +233,14 @@ function glassClock(el) {
   Object.assign(sheet.style, { left: (left - r.left - pad) / zoom + 'px', top: (top - r.top - pad) / zoom + 'px', width: sheet.width * k / zoom + 'px', height: sheet.height * k / zoom + 'px' });
 }
 
+/// To its own place, if it has one.
+function stand(k) {
+  const el = itemOf(k), at = C.places[SCREEN.name]?.[k];
+  if (!at || !visible(el)) return;
+  const r = el.getBoundingClientRect();
+  el.style.left = Math.round(Math.min(Math.max(at[0] * innerWidth - r.width / 2, 40 - r.width), innerWidth - 40)) + 'px';
+  el.style.top = Math.round(Math.min(Math.max(at[1] * innerHeight, 0), innerHeight - 40)) + 'px';
+}
 /// Everything that depends on where things ended up. Once a frame is enough.
 let settling = 0;
 function settle() {
@@ -203,13 +248,7 @@ function settle() {
   settling = requestAnimationFrame(() => {
     const glass = glassOf();
     if (glass) glassWidth(glass, 84 * zoomOf(glass));
-    for (const k of ITEMS) {
-      const el = itemOf(k), at = C.places[SCREEN.name]?.[k];
-      if (!at || !visible(el)) continue;
-      const r = el.getBoundingClientRect();
-      el.style.left = Math.round(Math.min(Math.max(at[0] * innerWidth - r.width / 2, 40 - r.width), innerWidth - 40)) + 'px';
-      el.style.top = Math.round(Math.min(Math.max(at[1] * innerHeight, 0), innerHeight - 40)) + 'px';
-    }
+    ITEMS.forEach(stand);
     if (glass && wallReady && !dragged) glassClock(glass);
     placeSheet();
     walls();
@@ -256,12 +295,13 @@ function apply() {
   look('clock', CLOCKS[C.clockStyle] ?? CLOCKS.glass);
   look('date', DATES[C.dateStyle] ?? DATES.plain, C.dateKind === 'both' ? '' : ' only-' + C.dateKind);
   for (const [id, k] of Object.entries({ prev: 'prev', next: 'next', copy: 'copy', tafsir: 'tafsir', read: 'read', shuffle: 'shuffle', open: 'open', sheetClose: 'close' })) $(id).title = t(k);
+  for (const id of ['hprev', 'hnext', 'hcopy', 'hmeaning', 'hshuffle', 'hopen']) $(id).title = t(id);
   $('play').title = t(reciting ? 'pause' : 'play');
   if (current >= 0) card(current);
   // Nothing plays without its button.
   if (!C.reminders.on || !C.adhkar) stopVoice();
   loudness();
-  turn();
+  turn(); turnHadith(); hadith();
   tick();
   times();
 }
@@ -320,7 +360,7 @@ function announce() {
   const now = Date.now(), r = today(p, now), k = PR.PRAYERS.findLast(k => r.times[k] <= now && now < r.times[k] + 5 * 60e3);
   if (!k || K.announced === r.times[k]) return;
   keep({ announced: r.times[k] });
-  invoke('desk_notify', { title: t('prayerNow', { p: prayerName(k, p, r.times[k]) }), text: t('prayerPlace', { c: en() ? p.en : p.ar }) });
+  invoke('desk_notify', { title: t('prayerNow', { p: prayerName(k, p, r.times[k]) }), text: t('prayerPlace', { c: en() ? p.en : p.ar }), stay: true });
 }
 
 // ================= the adhkar and the days of special merit =================
@@ -369,7 +409,13 @@ function reminders() {
     v ? h('div', { className: 'rem glass', title: t('virtueNote') }, h('span', { className: 'fade', innerHTML: STAR }, v)) : null));
 }
 
-// ---- the adhkar, recited: both recordings are Mishary Alafasy's
+// ---- the adhkar, recited
+/// Whose turn it is today, of the voices that were chosen for this time.
+function voiceOf(kind) {
+  const can = VOICES.filter(v => kind === 'morning' || !v[3]), mine = (C[kind === 'morning' ? 'adhkarMorning' : 'adhkarEvening'] ?? []).map(k => can.find(v => v[0] === k)).filter(Boolean);
+  const now = new Date();
+  return mine[Math.floor((now - now.getTimezoneOffset() * 6e4) / 864e5) % mine.length] ?? VOICES[0];
+}
 const SOUND = 'http://sound.localhost/';
 let voice = null, listening = null;
 /// Under the pointer, and while it plays, the pill has a button and the volume.
@@ -384,6 +430,7 @@ function pill(kind) {
   requestAnimationFrame(voiceShown);
   return el;
 }
+let growth = null;
 function grow(el, open) {
   const inHand = !!el.querySelector('input:active'), over = inHand || el.matches(':hover'), was = el.classList.contains('open'), row = el.parentElement, before = row.style.getPropertyValue('--shift') || '0px';
   open ||= !!listening || inHand;
@@ -400,8 +447,17 @@ function grow(el, open) {
   row.style.setProperty('--shift', shift);
   el.classList.toggle('open', open);
   growing = true;
-  const until = performance.now() + 420, follow = () => { growing = performance.now() < until; settle(); if (growing) requestAnimationFrame(follow); };
-  follow();
+  settle();
+  // Only its own row goes with it, sixty times a second also on a faster screen.
+  const until = performance.now() + 420, mine = growth = {};
+  let drawn = 0;
+  const follow = now => {
+    if (growth !== mine) return;
+    if (now >= until) { growing = false; return settle(); }
+    if (now - drawn > 15) { drawn = now; stand('reminders'); itemOf('reminders').querySelectorAll('.glass').forEach(g => walls(g)); }
+    requestAnimationFrame(follow);
+  };
+  requestAnimationFrame(follow);
 }
 function voiceShown() {
   const el = document.querySelector('.rem.adhkar'), on = !!listening && !voice.paused;
@@ -439,13 +495,14 @@ async function recite(kind) {
   emit('desk-reciting', { on: true, label: SCREEN.name });
   loudness(); voiceShown();
   try {
-    if (voice.dataset.kind !== kind) {
+    const who = voiceOf(kind), what = kind + '-' + who[0];
+    if (voice.dataset.kind !== what) {
       // The program fetches it, plays it as it comes, and keeps it (src/recording.rs).
-      voice.src = SOUND + kind;
-      voice.dataset.kind = kind;
+      voice.src = SOUND + what;
+      voice.dataset.kind = what;
     }
     if (listening !== kind) return;
-    if ('mediaSession' in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: t(kind === 'morning' ? 'adhkarMorning' : 'adhkarEvening'), artist: t('reader') });
+    if ('mediaSession' in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: t(kind === 'morning' ? 'adhkarMorning' : 'adhkarEvening'), artist: who[en() ? 2 : 1] });
     await voice.play();
   } catch (e) {
     if (e.name !== 'AbortError' && listening) { voice.dataset.kind = ''; stopVoice(); toast(t('audioFail'), 3500); }
@@ -643,6 +700,63 @@ function steer(bar) {
 const volumeBar = () => steer(h('span', { className: 'vol', innerHTML: $('vol').innerHTML.replace(/ id="\w+"/g, '') }));
 steer($('vol'));
 
+// ================= the hadith =================
+const FAIR = { get all() { return globalThis.DeskHadith; } };
+const hadithAt = () => Math.max(0, FAIR.all.findIndex(x => x.i === K.hadith));
+/// A new one when its time has come. Only one page chooses.
+async function turnHadith() {
+  if (!LEAD || !C.hadith.on) return;
+  const every = C.hadithMode === 'daily' ? 1440 : C.hadithEvery, now = Date.now() - new Date().getTimezoneOffset() * 6e4, turn = Math.floor(now / 6e4 / every), slot = `${C.hadithMode} ${every} ${turn}`;
+  if (K.hadithSlot === slot && K.hadith) return;
+  try { await need('hadith.js'); } catch { return; }
+  const n = FAIR.all.length;
+  let k = C.hadithMode === 'daily' ? (Math.imul(turn + 1, 2654435761) >>> 0) % n : Math.floor(Math.random() * n);
+  if (FAIR.all[k].i === K.hadith) k = (k + 1) % n;
+  keep({ hadith: FAIR.all[k].i, hadithSlot: slot });
+  hadith();
+}
+const english = async i => { await need('hadith-en.js'); return DeskHadithEn.find(x => x.i === i); };
+async function hadith() {
+  if (!C.hadith.on) return;
+  try { await need('hadith.js'); } catch { return; }
+  const x = FAIR.all[hadithAt()], el = $('hadith'), n = x.t.length, liked = (K.hadiths ?? []).includes(x.i);
+  el.textContent = x.t; el.className = n > 330 ? 'longer' : n > 200 ? 'long' : '';
+  $('hsource').textContent = en() ? '' : x.a;
+  $('hfav').classList.toggle('on', liked); $('hfav').title = t(liked ? 'unfav' : 'fav');
+  if (!C.translation) $('htrans').textContent = '';
+  settle();
+  if (!C.translation && !en()) return;
+  const e = await english(x.i).catch(() => null);
+  if (!e || FAIR.all[hadithAt()].i !== x.i) return;
+  if (en()) $('hsource').textContent = e.a;
+  $('htrans').textContent = C.translation ? e.t : '';
+  settle();
+}
+function goHadith(by) { const n = FAIR.all.length; keep({ hadith: FAIR.all[(hadithAt() + by + n) % n].i }); hadith(); }
+$('hprev').onclick = () => goHadith(-1);
+$('hnext').onclick = () => goHadith(1);
+$('hshuffle').onclick = () => goHadith(1 + Math.floor(Math.random() * (FAIR.all.length - 1)));
+$('hopen').onclick = () => invoke('open_hadith', { id: FAIR.all[hadithAt()].i, english: en() });
+$('hcopy').onclick = async () => {
+  const x = FAIR.all[hadithAt()], e = C.translation ? await english(x.i).catch(() => null) : null;
+  invoke('copy_text', { text: `${x.t}\n— ${x.a}${e ? `\n\n${e.t}\n— ${e.a}` : ''}` }).then(() => toast(t('hcopied')), () => toast(t('copyFail')));
+};
+$('hfav').onclick = () => {
+  const i = FAIR.all[hadithAt()].i, list = K.hadiths ?? [], on = list.includes(i);
+  keep({ hadiths: on ? list.filter(f => f !== i) : [i, ...list] });
+  hadith(); toast(t(on ? 'removed' : 'added'));
+};
+async function meaning() {
+  const x = FAIR.all[hadithAt()], body = openSheet(t('hmeaning'));
+  const e = en() ? await english(x.i).catch(() => null) : null, y = e ?? x, lang = e ? 'en' : 'ar';
+  body.replaceChildren(h('p', { className: 's-hadith', lang, textContent: y.t }), h('div', { className: 's-ref', textContent: y.a }), h('p', { className: 's-tafsir', lang, textContent: y.x }), h('small', { className: 's-src', textContent: t('meaningSrc') }));
+  $('sheetTools').replaceChildren();
+  tool(t('hprevShort'), BACK, () => { goHadith(-1); meaning(); });
+  tool(t('hnextShort'), ON, () => { goHadith(1); meaning(); });
+  settle();
+}
+$('hmeaning').onclick = () => meaning();
+
 // ================= the panel: the tafsir, the whole surah, the adhkar =================
 function openSheet(title) {
   if ($('sheet').hidden) whole = true;
@@ -711,7 +825,9 @@ let dragged = null, whole = true;
 /// Where the panel was left on this screen: the middle of its top edge. It
 /// opens with all of it on the screen; dragged, its lower part may go over the edge.
 function placeSheet() {
-  const el = $('sheet'), at = K.sheet?.[SCREEN.name];
+  const el = $('sheet'), at = K.sheet?.[SCREEN.name], size = K.sheetSize?.[SCREEN.name];
+  // As large as it was made; never larger than the screen.
+  Object.assign(el.style, size ? { width: Math.min(size[0], innerWidth - 16) + 'px', height: Math.min(size[1], innerHeight - 16) + 'px', maxHeight: 'none' } : { width: '', height: '', maxHeight: '' });
   el.classList.toggle('free', !!at);
   if (!at || el.hidden) { el.style.left = el.style.top = ''; return; }
   const w = el.offsetWidth, low = whole ? innerHeight - el.offsetHeight - 8 : innerHeight - 60;
@@ -747,9 +863,38 @@ movable($('sheet'), sheetHead, (left, top) => {
 }, () => keep({ sheet: K.sheet }));
 sheetHead.addEventListener('dblclick', e => {
   if (e.target.closest('button') || !K.sheet?.[SCREEN.name]) return;
-  const { [SCREEN.name]: _, ...rest } = K.sheet;
-  keep({ sheet: rest }); settle();
+  const { [SCREEN.name]: _, ...rest } = K.sheet, { [SCREEN.name]: __, ...sizes } = K.sheetSize ?? {};
+  keep({ sheet: rest, sheetSize: sizes }); settle();
 });
+/// Its edges and corners make it larger and smaller, each on its own side.
+for (const at of ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw']) {
+  const edge = h('i', { className: 'edge' });
+  edge.dataset.at = at;
+  $('sheet').append(edge);
+  edge.addEventListener('pointerdown', e => {
+    if (e.button) return;
+    const el = $('sheet'), r = el.getBoundingClientRect(), [x, y] = [e.clientX, e.clientY], LEAST = [380, 260];
+    const move = e => {
+      if (!dragged) { dragged = el; whole = false; region(); }
+      let { left, top, right, bottom } = r;
+      if (at.includes('w')) left = Math.max(8, Math.min(left + e.clientX - x, right - LEAST[0]));
+      if (at.includes('e')) right = Math.min(innerWidth - 8, Math.max(right + e.clientX - x, left + LEAST[0]));
+      if (at.includes('n')) top = Math.max(8, Math.min(top + e.clientY - y, bottom - LEAST[1]));
+      if (at.includes('s')) bottom = Math.min(innerHeight - 8, Math.max(bottom + e.clientY - y, top + LEAST[1]));
+      K.sheet = { ...K.sheet, [SCREEN.name]: [(left + right) / 2 / innerWidth, top / innerHeight] };
+      K.sheetSize = { ...K.sheetSize, [SCREEN.name]: [Math.round(right - left), Math.round(bottom - top)] };
+      placeSheet(); walls(el);
+    };
+    edge.setPointerCapture(e.pointerId);
+    edge.addEventListener('pointermove', move);
+    edge.addEventListener('lostpointercapture', () => {
+      edge.removeEventListener('pointermove', move);
+      if (!dragged) return;
+      dragged = null;
+      keep({ sheet: K.sheet, sheetSize: K.sheetSize }); settle();
+    }, { once: true });
+  });
+}
 // ================= the start =================
 document.addEventListener('contextmenu', e => e.preventDefault());
 document.addEventListener('dblclick', e => { if (!arranging && !e.target.closest('button, input, #sheet, .vol')) invoke('open_settings'); });
@@ -762,6 +907,8 @@ listen('desk-kept', e => {
   const was = K.verse;
   Object.assign(K, e.payload);
   if (K.verse !== was || 'favorites' in e.payload || 'khatma' in e.payload) card(K.verse ?? current);
+  if ('hadith' in e.payload || 'hadiths' in e.payload) hadith();
+  if ('sheet' in e.payload || 'sheetSize' in e.payload) settle();
   if ('adhkar' in e.payload) { reminders(); settle(); }
   if ('volume' in e.payload || 'muted' in e.payload) loudness();
   if ('slot' in e.payload && !e.payload.slot) turn();
@@ -782,6 +929,6 @@ document.fonts.addEventListener('loadingdone', () => C && settle());
   if (all.arranging) editing.turn(true);
   await newWall(all.wall);
   // On the minute.
-  const again = () => setTimeout(() => { turn(); tick(); times(); again(); }, 60000 - Date.now() % 60000 + 20);
+  const again = () => setTimeout(() => { turn(); turnHadith(); tick(); times(); again(); }, 60000 - Date.now() % 60000 + 20);
   again();
 })();

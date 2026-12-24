@@ -15,12 +15,12 @@ button { font: inherit; color: inherit; }
 /* ---- the glass: a piece of the wallpaper, blurred, and a dark film on it */
 #walls { position: absolute; inset: 0; pointer-events: none; }
 #walls > div { position: absolute; overflow: hidden; }
-#walls i { position: absolute; background-repeat: no-repeat; }
+#walls canvas { position: absolute; }
 .item { --op: 1; --box: 0; --z: 1; --edge: .14; position: relative; }
 .body { zoom: var(--z); position: relative; }
 .fade { opacity: var(--op); }
 .glass { background: rgb(var(--tint, 0 0 0) / var(--box)); border: 1px solid rgba(255,255,255,var(--edge)); text-shadow: 0 1px 8px rgba(0,0,0,.3); }
-.tinted .item .glass, .tinted .item #card { background: rgb(var(--tint) / var(--box)); }
+.tinted .item .glass, .tinted .item :is(#card, #hcard) { background: rgb(var(--tint) / var(--box)); }
 .item.bare { --edge: 0; } .item.bare .glass { box-shadow: none; }
 .body.glass { padding: 14px 30px; border-radius: 30px; }
 
@@ -62,8 +62,8 @@ button { font: inherit; color: inherit; }
 
 /* ---- the verse */
 .item[data-item=verse] .body { width: min(920px, calc((100vw - 48px) / var(--z))); }
-#card { padding: 26px 44px 16px; border-radius: 32px; background: rgba(24,24,24,var(--box)); box-shadow: 0 40px 90px -45px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.08); }
-.bare #card { box-shadow: none; }
+:is(#card, #hcard) { padding: 26px 44px 16px; border-radius: 32px; background: rgba(24,24,24,var(--box)); box-shadow: 0 40px 90px -45px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.08); }
+.bare :is(#card, #hcard) { box-shadow: none; }
 .ref { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; font-size: 13.5px; }
 #surah { font-weight: 600; color: var(--soft); letter-spacing: .3px; }
 .chip { opacity: .7; font-size: 12.5px; } .chip::before { content: ""; display: inline-block; width: 3px; height: 3px; border-radius: 50%; background: currentColor; vertical-align: middle; margin-inline-end: 10px; }
@@ -75,14 +75,21 @@ button { font: inherit; color: inherit; }
 #verse.long { font-size: calc(32px * var(--fs, 1)); } #verse.longer { font-size: calc(25.600px * var(--fs, 1)); }
 #verse .num { color: var(--soft); white-space: nowrap; font-size: .8em; margin-inline-start: .18em; opacity: .85; }
 body[data-font=scheherazade] { --vfont: "Scheherazade New"; --fs: 1.12; --lh: 2.05; } body[data-font=naskh] { --vfont: "Noto Naskh Arabic"; --fs: .84; --lh: 2.4; }
-#trans { margin: 0 auto 4px; max-width: 720px; text-align: center; font-size: 15.5px; line-height: 1.75; opacity: .75; } #trans:empty { display: none; }
+#trans, #htrans { margin: 0 auto 4px; max-width: 720px; text-align: center; font-size: 15.5px; line-height: 1.75; opacity: .75; } #trans:empty, #htrans:empty { display: none; }
+
+/* ---- the hadith: the same card, in a font that isn't the Quran's */
+.item[data-item=hadith] .body { width: min(760px, calc((100vw - 48px) / var(--z))); }
+#hadith { margin: 4px 0 8px; text-align: center; font: 27px/1.95 "Scheherazade New", "Noto Naskh Arabic", serif; text-wrap: balance; text-shadow: 0 2px 26px rgba(0,0,0,.4); }
+#hadith.long { font-size: 23px; } #hadith.longer { font-size: 20.500px; }
+#hsource { font-weight: 600; color: var(--soft); }
+.s-hadith { margin: 0 0 14px; text-align: center; font: 24px/1.95 "Scheherazade New", serif; color: var(--soft); direction: rtl; } .s-tafsir[lang=en], .s-hadith[lang=en] { direction: ltr; } .s-hadith[lang=en] { font: 18px/1.7 inherit; }
 
 .actions { display: flex; align-items: center; justify-content: center; gap: 4px; margin-top: 18px; opacity: .4; transition: opacity .5s; }
-#card:hover .actions, .actions:has(.playing), [data-buttons=always] .actions { opacity: 1; } [data-buttons=none] .actions { display: none; } [data-buttons=none] #card { padding-bottom: 30px; }
+:is(#card, #hcard):hover .actions, .actions:has(.playing), [data-buttons=always] .actions { opacity: 1; } [data-buttons=none] .actions { display: none; } [data-buttons=none] :is(#card, #hcard) { padding-bottom: 30px; }
 .act { position: relative; width: 40px; height: 40px; flex: none; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: none; color: color-mix(in srgb, var(--ink) 75%, transparent); cursor: pointer; transition: background .3s, color .3s, transform .3s var(--ease); }
 .act svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .act:hover { color: var(--ink); background: rgba(255,255,255,.1); } .act:active { transform: scale(.92); } .act:disabled { opacity: .25; pointer-events: none; }
-[dir=ltr] #prev svg, [dir=ltr] #next svg { transform: scaleX(-1); }
+[dir=ltr] :is(#prev, #next, #hprev, #hnext) svg { transform: scaleX(-1); }
 .act.big { width: 52px; height: 52px; margin: 0 10px; color: var(--ink); background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.32); } .act.big:hover { background: rgba(255,255,255,.18); }
 .act.big svg { width: 20px; height: 20px; } .i-play { fill: currentColor !important; transform: translateX(1px); } .i-pause { display: none; stroke-width: 2.6 !important; }
 .playing .i-play { display: none; } .playing .i-pause { display: block; }
@@ -95,12 +102,17 @@ body[data-font=scheherazade] { --vfont: "Scheherazade New"; --fs: 1.12; --lh: 2.
 .vol:hover input { width: 92px; opacity: 1; margin-inline-end: 4px; }
 .vol input::-webkit-slider-thumb { appearance: none; width: 12px; height: 12px; border-radius: 50%; background: #fff; }
 .vol > span { width: 0; overflow: hidden; font-size: 11px; text-align: center; opacity: 0; } .vol:hover > span { width: 26px; opacity: .7; margin-inline-end: 8px; }
-#fav.on { color: #fb7185; } #fav.on svg { fill: currentColor; }
+.act.on { color: #fb7185; } .act.on svg { fill: currentColor; }
 #khatma { display: flex; align-items: center; gap: 10px; margin-top: 10px; opacity: .8; } #khatma .line { flex: 1; height: 2px; border-radius: 99px; overflow: hidden; background: rgba(255,255,255,.14); }
 #khatmaFill { display: block; height: 100%; width: 0; background: var(--soft); } #khatmaText { font-size: 11px; white-space: nowrap; }
 
 /* ---- the panel: the tafsir, the whole surah, the adhkar */
 #sheet { --box: .62; --edge: .14; position: absolute; z-index: 5; left: 50%; top: 50%; translate: -50% -50%; width: min(820px, 94vw); max-height: 84vh; display: flex; flex-direction: column; border-radius: 26px; overflow: hidden; background: rgba(14,14,16,var(--box)); }
+/* It is made larger and smaller at its edges and corners. */
+#sheet > .edge { position: absolute; z-index: 2; touch-action: none; }
+.edge[data-at=n], .edge[data-at=s] { inset-inline: 24px; height: 7px; cursor: ns-resize; } .edge[data-at=e], .edge[data-at=w] { inset-block: 24px; width: 7px; cursor: ew-resize; }
+.edge[data-at=ne], .edge[data-at=nw], .edge[data-at=se], .edge[data-at=sw] { width: 24px; height: 24px; cursor: nwse-resize; } .edge[data-at=ne], .edge[data-at=sw] { cursor: nesw-resize; }
+.edge[data-at^=n] { top: 0; } .edge[data-at^=s] { bottom: 0; } .edge[data-at$=e] { right: 0; } .edge[data-at$=w] { left: 0; }
 #sheet.free { translate: none; right: auto; } #sheet.held, #sheet.held .sheet-head { cursor: grabbing; }
 .sheet-head { flex: none; display: flex; align-items: center; gap: 6px; padding: 14px 20px 12px 14px; border-bottom: 1px solid rgba(255,255,255,.1); cursor: grab; touch-action: none; } [dir=ltr] .sheet-head { padding: 14px 14px 12px 20px; } .sheet-head b { font-size: 16px; font-weight: 700; }
 #sheetTools { display: flex; gap: 4px; }

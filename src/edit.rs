@@ -125,12 +125,12 @@ pub fn reset(now: &Settings) -> Settings {
     let (mut s, first) = (now.clone(), Settings::defaults());
     s.desk.places.clear();
     let (d, f) = (&mut s.desk, &first.desk);
-    for (item, own) in [(&mut d.clock, &f.clock), (&mut d.date, &f.date), (&mut d.prayers, &f.prayers), (&mut d.reminders, &f.reminders), (&mut d.verse, &f.verse)] {
+    for (item, own) in [(&mut d.clock, &f.clock), (&mut d.date, &f.date), (&mut d.prayers, &f.prayers), (&mut d.reminders, &f.reminders), (&mut d.verse, &f.verse), (&mut d.hadith, &f.hadith)] {
         item.scale = own.scale;
     }
     s.dock.places.clear();
     s.dock.sides.clear();
-    (s.dock.edge, s.dock.offset, s.dock.size) = (first.dock.edge, first.dock.offset, first.dock.size);
+    (s.dock.edge, s.dock.offset, s.dock.side_offset, s.dock.size) = (first.dock.edge, first.dock.offset, first.dock.side_offset, first.dock.size);
     s
 }
 

@@ -765,7 +765,7 @@ dependencies = [
 
 [[package]]
 name = "flix-desk"
-version = "2.5.0"
+version = "2.6.0"
 dependencies = [
  "pdb",
  "rquickjs",
@@ -774,6 +774,7 @@ dependencies = [
  "tauri",
  "tauri-build",
  "tauri-plugin-dialog",
+ "webview2-com",
  "windows",
  "windows-core",
  "windows-numerics",

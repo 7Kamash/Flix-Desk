@@ -49,7 +49,11 @@ The first look is glass: tall numbers that reach down to the hills and trees of 
 
 Icons on your desktop stay yours: one that lies below a piece shows through its glass, and you can open it and drag it as always.
 
-Move the mouse near the morning or evening adhkar and they open up: play, pause and volume, recited by Mishary Alafasy.
+Move the mouse near the morning or evening adhkar and they open up: play, pause and volume, by any of 15 reciters, one for the morning and another for the evening. Choose several and they take turns, day by day.
+
+**Hadith:** a card of its own beside the verse, with 362 hadiths of Bukhari and Muslim, what each one means, and an English translation. It is off until you switch it on. The windows for reading (a surah, the tafsir, the adhkar) are made larger and smaller at their edges.
+
+**Notchi** can show a short dhikr now and then, from every 10 seconds to every 15 minutes. At a prayer it says so and keeps showing it, plays a recording, a melody or a sound file of your own, and a Windows notification stays until you close it. In games and films it hides, or stays as a thin line that opens only when there is something to say.
 
 <p align="center"><img src="docs/readme/en/adhkar.webp" alt="The adhkar with their play button and volume" width="860"></p>
 <p align="center"><img src="docs/readme/en/desk.webp" alt="The desktop page of Flix Desk" width="860"></p>
@@ -220,6 +224,9 @@ Flix Desk stands on the work of these people. Thank you.
 | [Islamic Network](https://islamic.network) and [EveryAyah](https://everyayah.com) | The verses by 46 reciters |
 | [AlAdhan](https://aladhan.com) and [PrayTimes](https://praytimes.org) | Prayer times, and how they are calculated |
 | [Hisn al-Muslim](https://hisnmuslim.com) | The text of the adhkar |
+| [HadeethEnc.com](https://hadeethenc.com) | The hadiths, their explanation and translation, unchanged |
+| Other reciters of the adhkar | From the Internet Archive ([1](https://archive.org/details/adkar-Morning-Evening), [2](https://archive.org/details/AthkarAlsabahAbdulazizBi356856835685683356568), [3](https://archive.org/details/20250607_20250607_1005), [4](https://archive.org/details/20250607_20250607_0959)), fetched when you press play |
+| Sheikh Ezz Al-Awami | The recording of "Hayya ala al-falah" that plays at a prayer ([source](https://www.youtube.com/watch?v=oBGBwOMhyDo)). It belongs to its owner and isn't under the license of Flix Desk |
 | [Open-Meteo](https://open-meteo.com) | Finding your city, and the weather (CC BY 4.0) |
 | [LRCLIB](https://lrclib.net) | The lyrics |
 

@@ -87,20 +87,30 @@ function updateRows() {
   ];
 }
 
-/// Once after each update, and when it is asked for.
+/// Is version a newer than b?
+const newer = (a, b) => { const [x, y] = [a, b].map(v => v.split('.').map(Number)), i = x.findIndex((n, i) => n !== y[i]); return i >= 0 && x[i] > y[i]; };
+/// Once after each update, with every version that came since the last one
+/// that was read. When it is asked for: all of them.
 async function news(asked) {
   if ((S.seen === up.mine && !asked) || $('.news')) return;
   const all = await fetch('news.json').then(r => r.json()).catch(() => ({}));
-  const list = all[up.mine]?.[S.lang === 'en' ? 'en' : 'ar'];
+  const lang = S.lang === 'en' ? 'en' : 'ar', from = /^\d+\.\d+\.\d+$/.test(S.seen) ? S.seen : null;
+  const list = all[up.mine]?.[lang];
+  const older = Object.keys(all).filter(v => newer(up.mine, v) && (asked || from && newer(v, from)));
   const read = () => { S.seen = up.mine; changed(true); };
   if (!list) return read();
-  const close = () => { shade.classList.add('gone'); setTimeout(() => shade.remove(), 200); read(); };
+  const close = () => { shade.classList.add('gone'); watch.disconnect(); setTimeout(() => shade.remove(), 200); read(); };
   const button = h('button', { className: 'go', textContent: t('news.ok'), onclick: close });
+  const entries = list => list.map(([k, title, text]) => h('li', {}, h('div', { className: 'mod-badge', html: icon(k) }), h('div', {}, h('b', { textContent: title }), h('span', { textContent: text }))));
+  const box = h('div', { className: 'news-list', tabIndex: 0 }, h('ul', {}, ...entries(list)), ...older.flatMap(v => [h('h3', { textContent: t('news.version', v) }), h('ul', {}, ...entries(all[v][lang]))]));
+  // The edge fades where there is more to see.
+  const edges = () => { box.classList.toggle('up', box.scrollTop > 4); box.classList.toggle('down', box.scrollTop + box.clientHeight < box.scrollHeight - 4); };
+  box.onscroll = edges;
+  const watch = new ResizeObserver(edges); watch.observe(box);
   const shade = h('div', { className: 'news', onkeydown: e => e.key === 'Escape' && close() },
     h('div', { className: 'news-card', role: 'dialog', ariaModal: 'true', ariaLabel: t('news.title') },
       h('div', { className: 'news-head' }, h('img', { src: 'mark.png', alt: '', draggable: false }), h('div', {}, h('small', { textContent: t('news.version', up.mine) }), h('h2', { textContent: t('news.title') }))),
-      h('ul', {}, ...list.map(([k, title, text]) => h('li', {}, h('div', { className: 'mod-badge', html: icon(k) }), h('div', {}, h('b', { textContent: title }), h('span', { textContent: text }))))),
-      button));
+      box, button));
   $('.app').append(shade);
   button.focus({ focusVisible: false });
 }

@@ -503,10 +503,12 @@ impl Worker {
     /// styled is opened by the person, so while nobody touches the mouse or
     /// the keyboard, once a second is enough.
     fn rest(&self, mut s: MutexGuard<Shared>, busy: bool) {
+        // A game has the processor for itself.
+        let least = if crate::battery::covered().is_some() { 5 } else { 1 };
         for turn in 1.. {
             let (guard, wait) = self.shared.1.wait_timeout(s, TICK).unwrap();
             s = guard;
-            if busy || !wait.timed_out() || turn == 8 || since_input() < 3000 {
+            if busy || !wait.timed_out() || turn == 8 || turn >= least && since_input() < 3000 {
                 return;
             }
         }

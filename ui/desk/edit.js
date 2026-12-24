@@ -6,16 +6,16 @@
 editing = (() => {
   const WORDS = {
     ar: {
-      done: 'تم', back: 'تراجع', again: 'إعادة', before: 'قبل / بعد', look: 'المظهر', parts: 'القطع', reset: 'إعادة كل شيء إلى مكانه الأول', more: 'كل الإعدادات', close: 'إغلاق', move: 'اسحب من هنا لتحريك الأدوات',
-      clock: 'الساعة', date: 'التاريخ', prayers: 'الصلوات', reminders: 'الأذكار', verse: 'الآية', dock: 'الشريط',
+      done: 'تم', back: 'تراجع', again: 'إعادة', before: 'قبل / بعد', look: 'المظهر', parts: 'القطع', reset: 'إعادة كل شيء إلى مكانه الأول', more: 'كل الإعدادات', cancel: 'إلغاء التعديل والخروج (Esc)', close: 'إغلاق', move: 'اسحب من هنا لتحريك الأدوات',
+      clock: 'الساعة', date: 'التاريخ', prayers: 'الصلوات', reminders: 'الأذكار', verse: 'الآية', hadith: 'الحديث', dock: 'الشريط',
       note: 'اسحبها إلى مكانها، والعجلة فوقها أو زاويتها تغيّر حجمها', dockNote: 'اسحبه إلى أي حافة، والعجلة فوقه تغيّر حجمه', lookNote: 'شكل كل القطع ولونها معًا', partsNote: 'ما يظهر على سطح المكتب', oldNote: 'هكذا كان قبل التعديل',
       size: 'الحجم', words: 'شفافية الكلام', box: 'شفافية الخلفية', blur: 'الضباب خلفها', moreOf: 'خيارات أكثر', home: 'إلى مكانها الأول', hide: 'إخفاء',
       edge: 'الحافة', bottom: 'أسفل', top: 'أعلى', left: 'يسار', right: 'يمين', along: 'على الحافة', middle: 'وسط', icons: 'حجم الأيقونات', grow: 'تكبير عند المرور',
       shape: 'الشكل', glass: 'زجاج', solid: 'معتم', clear: 'شفاف', tinted: 'ملوّن', color: 'اللون', own: 'لون آخر', auto: 'تلقائي', see: 'الشفافية',
     },
     en: {
-      done: 'Done', back: 'Undo', again: 'Redo', before: 'Before / after', look: 'Look', parts: 'Pieces', reset: 'Put everything back in its first place', more: 'All settings', close: 'Close', move: 'Drag here to move the tools',
-      clock: 'Clock', date: 'Date', prayers: 'Prayers', reminders: 'Adhkar', verse: 'Verse', dock: 'Dock',
+      done: 'Done', back: 'Undo', again: 'Redo', before: 'Before / after', look: 'Look', parts: 'Pieces', reset: 'Put everything back in its first place', more: 'All settings', cancel: 'Undo everything and leave (Esc)', close: 'Close', move: 'Drag here to move the tools',
+      clock: 'Clock', date: 'Date', prayers: 'Prayers', reminders: 'Adhkar', verse: 'Verse', hadith: 'Hadith', dock: 'Dock',
       note: 'Drag it to its place. The wheel over it, or its corner, changes its size', dockNote: 'Drag it to any edge. The wheel over it changes its size', lookNote: 'The shape and color of all pieces together', partsNote: 'What is on the desktop', oldNote: 'This is how it was before',
       size: 'Size', words: 'Transparency of the words', box: 'Transparency of the box', blur: 'Blur behind it', moreOf: 'More options', home: 'Back to its first place', hide: 'Hide',
       edge: 'Edge', bottom: 'Bottom', top: 'Top', left: 'Left', right: 'Right', along: 'On the edge', middle: 'Middle', icons: 'Size of the icons', grow: 'Grow under the pointer',
@@ -29,6 +29,7 @@ editing = (() => {
     look: 'M12 3a9 9 0 1 0 0 18c1.500 0 2-1 1.700-2.200-.4-1.600.6-2.800 2.300-2.800h2a3 3 0 0 0 3-3C21 7 17 3 12 3zM7.500 12h.01M9.500 7.800h.01M14.500 7.800h.01', reset: 'M4 12a8 8 0 1 0 2.500-5.800M4 4v4.500h4.500',
     more: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 4.800v4.400M9 14.800v4.400', close: 'M6 6l12 12M18 6L6 18', move: 'M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01',
   };
+  SIGNS.cancel = SIGNS.close;
   const sign = k => h('span', { className: 'ed-sign', innerHTML: `<svg viewBox="0 0 24 24"><path d="${SIGNS[k]}"/></svg>` });
   const COLORS = ['', '#0C0E14', '#1D3557', '#0E5A6B', '#1F6B45', '#5B3FA0', '#A03468', '#9C2F2F', '#A85A18', '#5A6270'];
   const GROW = 122;
@@ -78,6 +79,9 @@ editing = (() => {
     // The program tells everyone what came of it before this is over: the last one asks once.
     invoke('desk_edit', now).catch(() => {}).finally(() => { if (!--flying && !waiting && !hand) renewed(); });
   }
+  /// What wasn't sent yet is given up too.
+  function drop() { clearTimeout(timer); waiting = null; }
+  const cancel = () => { drop(); invoke('desk_cancel').catch(() => {}); };
   const ask = (what, args) => { send(); return invoke(what, args).catch(() => {}); };
 
   // ---- the parts of a card
@@ -217,7 +221,7 @@ editing = (() => {
         button('back', () => ask('desk_undo', { back: true })), button('again', () => ask('desk_undo', { back: false })),
         button('before', () => ask('desk_before', { on: !state.before }), true), gap(),
         button('look', toggle('look'), true), button('parts', toggle('parts'), true), gap(),
-        button('reset', () => ask('desk_reset')), button('more', () => ask('desk_more', { page: 'desk' })));
+        button('reset', () => ask('desk_reset')), button('more', () => ask('desk_more', { page: 'desk' })), gap(), button('cancel', cancel));
     }
     const tone = DOCK?.tone ?? '#ff7a00', [r, g, b] = rgb(tone).split(' ').map(Number);
     document.body.style.setProperty('--tone', tone);
@@ -316,7 +320,7 @@ editing = (() => {
   }, { passive: true });
   document.addEventListener('keydown', e => {
     if (!arranging) return;
-    if (e.key === 'Escape') return void (chosen ? choose('') : ask('desk_arrange', { on: false }));
+    if (e.key === 'Escape') return void cancel();
     if (!e.ctrlKey || e.altKey) return;
     const back = e.code === 'KeyZ' && !e.shiftKey, again = e.code === 'KeyY' || e.code === 'KeyZ' && e.shiftKey;
     if (back || again) { e.preventDefault(); ask('desk_undo', { back }); }
@@ -341,7 +345,7 @@ editing = (() => {
       else itemOf(k).classList.remove('chosen');
     }
     if (on) { $('sheet').hidden = true; placed = null; drawnFor = ''; chosen = ''; state = { back: false, again: false, before: false }; draw(true); }
-    else { send(); chosen = ''; $('card-of').hidden = true; document.body.classList.remove('before'); $('near').className = ''; }
+    else { drop(); chosen = ''; $('card-of').hidden = true; document.body.classList.remove('before'); $('near').className = ''; }
     settle();
   }
   listen('desk-edit', e => { state = e.payload; draw(); });

@@ -5,12 +5,13 @@ const NOTCH_TEXT = {
     notch: 'نوتشي', 'notch.lead': 'شكل صغير في أعلى وسط الشاشة، عيناه تتبعان الماوس. قرّب الماوس ليفتح صفحاته.',
     'o.show': 'افتحها في نوتشي', 'o.back': 'أعد هذا القسم إلى الأصل',
     'o.place': 'المكان والفتح', 'o.look': 'الشكل', 'o.small': 'عندما يكون مغلقًا', 'o.pages': 'الصفحات', 'o.notice': 'التنبيهات', 'o.keys': 'الاختصارات',
+    'o.dhikr': 'أذكار واستغفار', 'dhikr.on': 'أظهر الأذكار في نوتشي', 'dhikr.on.': 'نص قصير يظهر فيه من وقت لآخر، بدون صوت', 'dhikr.gap': 'يظهر كل', 'dhikr.seconds': 'مدة بقائه بالثواني', 'dhikr.forgive': 'استغفار', 'dhikr.forgive.': 'أستغفر الله وأتوب إليه…', 'dhikr.praise': 'تسبيح وذكر', 'dhikr.praise.': 'سبحان الله وبحمده…', 'dhikr.salat': 'الصلاة على النبي ﷺ', 'dhikr.own': 'أذكار تكتبها أنت', 'dhikr.own.': 'واحد في كل سطر',
     'o.home': 'الرئيسية', 'o.music': 'الموسيقى', 'o.timer': 'المؤقت', 'o.water': 'الماء', 'o.shelf': 'الرف', 'o.tasks': 'المهام', 'o.calendar': 'التقويم', 'o.prayers': 'الصلاة', 'o.control': 'التحكم', 'o.remind': 'التذكير', 'o.weather': 'الطقس', 'o.notes': 'الإشعارات',
-    'v.none': 'فارغ', 'v.auto': 'تلقائي', 'v.min': '{0} د', 'v.off': 'مطفأ',
+    'v.none': 'فارغ', 'v.auto': 'تلقائي', 'v.min': '{0} د', 'v.sec10': '{0} ثوانٍ', 'v.sec': '{0} ثانية', 'v.min1': 'دقيقة', 'v.min10': '{0} دقائق', 'v.min15': '{0} دقيقة', 'v.off': 'مطفأ',
     monitor_: 'على أي شاشة', open_: 'طريقة الفتح', 'open_.': 'عند اقتراب الماوس، أو بضغطة', 'open.hover': 'بالماوس', 'open.click': 'بضغطة',
     'place.x': 'مكانه', 'place.x.': 'اضغط مطوّلًا على مكان فارغ فيه واسحبه يمينًا أو يسارًا', 'place.x.do': 'أعده إلى الوسط', 'place.locked': 'اقفل مكانه', 'place.locked.': 'لا يتحرك بالخطأ',
     'place.last': 'يفتح على آخر صفحة', 'place.last.': 'بدل العودة إلى أول صفحة بعد دقيقة', 'place.stay': 'يبقى مفتوحًا', 'place.stay.': 'لا يُغلق عندما يبتعد الماوس. ويوجد زر دبوس بجانب اسم الصفحة',
-    'place.icons': 'الأيقونات دائمًا', 'place.icons.': 'بدون هذا الخيار تظهر عندما تقف على النقاط في الأسفل', 'place.full': 'في الألعاب والأفلام', 'place.full.': 'عندما يملأ شيء الشاشة كلها', 'full.hide': 'يختفي', 'full.stay': 'يبقى',
+    'place.icons': 'الأيقونات دائمًا', 'place.icons.': 'بدون هذا الخيار تظهر عندما تقف على النقاط في الأسفل', 'place.full': 'في الألعاب والأفلام', 'place.full.': 'إذا بقي صار خطًا رفيعًا، ويفتح للإشعارات والأذكار والصلاة ثم يعود خطًا', 'full.hide': 'يختفي', 'full.stay': 'يبقى خطًا',
     'place.thin': 'خط رفيع فوق النوافذ', 'place.thin.': 'عند تكبير نافذة يصبح خطًا صغيرًا، ويعود عند الاقتراب منه', 'place.hello': 'يلقي التحية', 'place.hello.': 'تحية صغيرة عند تشغيل البرنامج',
     'look.shape': 'الشكل', 'shape.edge': 'ملتصق', 'shape.edge.': 'خارج من حافة الشاشة', 'shape.float': 'عائم', 'shape.float.': 'أسفل الحافة بقليل',
     'look.color': 'اللون', 'look.color.': 'مع لون فاتح يصبح النص غامقًا تلقائيًا', 'look.fill': 'قوة اللون', 'look.fill.': '100 يعني لا يظهر شيء من خلفه', scale_: 'الحجم', 'scale_.': 'نسبة مئوية من الحجم العادي',
@@ -28,7 +29,7 @@ const NOTCH_TEXT = {
     'notice.what': 'ماذا يعرض', 'notice.songs': 'أغنية جديدة', 'notice.sound': 'تغيير الصوت', 'notice.light': 'تغيير السطوع', 'notice.light.': 'في اللابتوب فقط', 'notice.headset': 'اتصال سماعة أو انفصالها', 'notice.net': 'انقطاع الإنترنت أو عودته', 'notice.power': 'الشاحن والبطارية المنخفضة', 'notice.caps': 'Caps Lock',
     'notice.news': 'إشعارات البرامج', 'notice.news.': 'أي إشعار جديد من ويندوز يظهر فيه أيضًا', 'notice.newsText': 'نص الإشعار', 'notice.newsText.': 'بدونه يظهر العنوان واسم البرنامج فقط', 'news.denied': 'لم يسمح ويندوز. يمكنك تغيير ذلك من إعدادات ويندوز، الخصوصية، الإشعارات',
     'notice.sounds': 'الصوت', 'notice.ring': 'النغمة', 'notice.ring.': 'للمؤقت والتذكير والماء', 'notice.volume': 'قوتها', try_: 'استمع إليها',
-    'r.bells': 'أجراس', 'r.drop': 'نقطة', 'r.wood': 'خشب', 'r.soft': 'ناعمة', 'r.alarm': 'منبّه', 'r.none': 'بدون', 'r.file': 'ملف من اختيارك',
+    'r.bells': 'أجراس', 'r.drop': 'نقطة', 'r.wood': 'خشب', 'r.soft': 'ناعمة', 'r.alarm': 'منبّه', 'r.none': 'بدون', 'r.falah': 'حي على الفلاح (الشيخ عز العوامي)', 'r.file': 'ملف من اختيارك',
     'music.lyrics': 'كلمات الأغنية', 'music.lyrics.': 'يُرسل اسم الأغنية والمغني إلى موقع lrclib.net لإيجاد الكلمات', 'music.line': 'عندما يكون مغلقًا أيضًا', 'music.line.': 'يظهر السطر الذي يُغنّى الآن في نوتشي الصغير', 'music.shift': 'توقيت الكلمات', 'music.shift.': 'زد إذا كانت الكلمات تتأخر، وأنقص إذا كانت تسبق. بأعشار الثانية',
     'music.pause': 'أوقفها عند انفصال السماعة', 'music.pause.': 'حتى لا يخرج الصوت فجأة من مكبر الصوت',
     'timer.focus': 'وقت التركيز', 'timer.short': 'راحة قصيرة', 'timer.long': 'راحة طويلة', 'timer.rounds': 'عدد المرات قبل الراحة الطويلة', 'timer.chain': 'المتابعة تلقائيًا', 'timer.chain.': 'عند انتهاء وقت يبدأ التالي بدون ضغطة', u_min: 'بالدقائق',
@@ -36,7 +37,7 @@ const NOTCH_TEXT = {
     'shelf.texts': 'احفظ النصوص التي أنسخها', 'shelf.texts.': 'تبقى في الذاكرة فقط وتُمحى عند إغلاق البرنامج. ولا يأخذ كلمات السر', 'shelf.files': 'احفظ الملفات التي أنسخها', 'shelf.most': 'أقصى عدد', 'shelf.keep': 'تبقى الملفات للمرة القادمة', 'shelf.keep.': 'يحفظ مكانها فقط، لا الملفات نفسها',
     'tasks.top': 'المهمة الجديدة', 'top.true': 'في البداية', 'top.false': 'في النهاية', 'tasks.done': 'المهام المنجزة', 'done.stay': 'تبقى', 'done.day': 'تختفي في اليوم التالي', 'done.now': 'تختفي فورًا',
     'calendar.week': 'أول أيام الأسبوع', 'week.auto': 'تلقائي', 'week.sat': 'السبت', 'week.sun': 'الأحد', 'week.mon': 'الاثنين', 'calendar.hijri': 'التاريخ الهجري', 'calendar.shift': 'تعديل الهجري', 'calendar.shift.': 'إذا كان بلدك متقدمًا أو متأخرًا يومًا',
-    'prayer.view': 'شكل الصفحة', 'view.sky': 'قوس الشمس', 'view.cells': 'مربعات', 'prayer.before': 'نبّهني قبل الصلاة', 'prayer.count': 'عدّاد في آخر الدقائق', 'prayer.count.': 'يعرض في نوتشي الصغير كم بقي للصلاة', 'prayer.sound': 'صوت وقت الصلاة', 'prayer.sound.': 'نغمة، أو ملف أذان من اختيارك', 'prayer.pick': 'اختر الملف', 'prayer.volume': 'قوة الصوت', 'prayer.pause': 'أوقف الموسيقى وقت الصلاة',
+    'prayer.view': 'شكل الصفحة', 'view.sky': 'قوس الشمس', 'view.cells': 'مربعات', 'prayer.before': 'نبّهني قبل الصلاة', 'prayer.count': 'عدّاد في آخر الدقائق', 'prayer.count.': 'يعرض في نوتشي الصغير كم بقي للصلاة', 'prayer.sound': 'صوت وقت الصلاة', 'prayer.sound.': 'تسجيل أو نغمة، أو ملف من اختيارك', 'prayer.stop': 'أوقفه', 'prayer.pick': 'اختر الملف', 'prayer.file': 'ملف صوت من جهازك', 'prayer.file.': 'أذان أو أي صوت تريده: mp3 أو m4a أو wav أو ogg أو flac', 'prayer.none': 'أزل الملف', 'prayer.try': 'جرّب التنبيه', 'prayer.try.': 'يعرض في نوتشي وإشعارات ويندوز ما سيحدث وقت الصلاة، مع الصوت', 'prayer.try.do': 'جرّب الآن', 'prayer.volume': 'قوة الصوت', 'prayer.pause': 'أوقف الموسيقى وقت الصلاة',
     'prayer.tune': 'تعديل الأوقات', 'prayer.tune.': 'بالدقائق، ليطابق مسجدك. يسري على صلوات سطح المكتب أيضًا', 'prayer.city': 'المدينة وطريقة الحساب', 'prayer.city.': 'في صفحة سطح المكتب', 'prayer.go': 'افتحها', 'p.fajr': 'الفجر', 'p.dhuhr': 'الظهر', 'p.asr': 'العصر', 'p.maghrib': 'المغرب', 'p.isha': 'العشاء',
     'control.hidden': 'ماذا يظهر فيها', 'control.foot': 'النقر بالزر الأيمن على أي زر يفتح إعداداته في ويندوز. ما لا يوجد في جهازك لا يظهر.',
     'c.light': 'السطوع', 'c.sound': 'الصوت', 'c.airplane': 'وضع الطيران', 'c.wifi': 'Wi-Fi', 'c.bluetooth': 'بلوتوث', 'c.hotspot': 'نقطة اتصال', 'c.quiet': 'عدم الإزعاج', 'c.media': 'الموسيقى', 'c.lock': 'قفل الشاشة', 'c.capture': 'لقطة شاشة', 'c.power': 'سكون وإعادة تشغيل وإيقاف', 'c.settings': 'إعدادات ويندوز',
@@ -48,12 +49,13 @@ const NOTCH_TEXT = {
     notch: 'Notchi', 'notch.lead': 'A small shape at the top of the screen whose eyes follow the pointer. Move the pointer to it and it opens on its pages.',
     'o.show': 'Open it in Notchi', 'o.back': 'Reset this part',
     'o.place': 'Place', 'o.look': 'Look', 'o.small': 'While closed', 'o.pages': 'Pages', 'o.notice': 'Notices', 'o.keys': 'Shortcuts',
+    'o.dhikr': 'Dhikr', 'dhikr.on': 'Show dhikr in Notchi', 'dhikr.on.': 'A short text now and then, without a sound', 'dhikr.gap': 'Shows up every', 'dhikr.seconds': 'How many seconds it stays', 'dhikr.forgive': 'Asking for forgiveness', 'dhikr.forgive.': 'أستغفر الله وأتوب إليه…', 'dhikr.praise': 'Praise', 'dhikr.praise.': 'سبحان الله وبحمده…', 'dhikr.salat': 'Blessings on the Prophet ﷺ', 'dhikr.own': 'Your own', 'dhikr.own.': 'One in each line',
     'o.home': 'Home', 'o.music': 'Music', 'o.timer': 'Timer', 'o.water': 'Water', 'o.shelf': 'Shelf', 'o.tasks': 'Tasks', 'o.calendar': 'Calendar', 'o.prayers': 'Prayers', 'o.control': 'Controls', 'o.remind': 'Reminders', 'o.weather': 'Weather', 'o.notes': 'Notifications',
-    'v.none': 'Empty', 'v.auto': 'Auto', 'v.min': '{0} min', 'v.off': 'Off',
+    'v.none': 'Empty', 'v.auto': 'Auto', 'v.min': '{0} min', 'v.sec10': '{0} seconds', 'v.sec': '{0} seconds', 'v.min1': 'A minute', 'v.min10': '{0} minutes', 'v.min15': '{0} minutes', 'v.off': 'Off',
     monitor_: 'On which screen', open_: 'How it opens', 'open_.': 'As soon as the pointer is there, or with a click', 'open.hover': 'Pointer', 'open.click': 'Click',
     'place.x': 'Where it is', 'place.x.': 'Press and hold a free part of it, then drag it left or right', 'place.x.do': 'Back to the middle', 'place.locked': 'Lock its place', 'place.locked.': "It can't be moved by accident",
     'place.last': 'Opens on the last page', 'place.last.': 'Instead of the first one after a minute', 'place.stay': 'Stays open', 'place.stay.': 'Also when the pointer leaves. There is a pin beside the name of the page',
-    'place.icons': 'Always show the icons', 'place.icons.': 'Without this they come when you rest on the dots below', 'place.full': 'In games and films', 'place.full.': 'When something fills the whole screen', 'full.hide': 'Hides', 'full.stay': 'Stays',
+    'place.icons': 'Always show the icons', 'place.icons.': 'Without this they come when you rest on the dots below', 'place.full': 'In games and films', 'place.full.': 'If it stays it is a thin line that opens for notices, dhikr and prayers, and closes again', 'full.hide': 'Hides', 'full.stay': 'Stays as a line',
     'place.thin': 'A thin line over windows', 'place.thin.': 'When a window is maximised it becomes a small line, until the pointer comes', 'place.hello': 'Says hello', 'place.hello.': 'A small greeting when the program starts',
     'look.shape': 'Shape', 'shape.edge': 'Attached', 'shape.edge.': 'Grows out of the edge', 'shape.float': 'Floating', 'shape.float.': 'A little below the edge',
     'look.color': 'Color', 'look.color.': 'On a light color the words become dark by themselves', 'look.fill': 'Color strength', 'look.fill.': 'At 100 nothing shows through', scale_: 'Size', 'scale_.': 'Percent of the normal size',
@@ -71,7 +73,7 @@ const NOTCH_TEXT = {
     'notice.what': 'What it shows', 'notice.songs': 'A new song', 'notice.sound': 'Volume changes', 'notice.light': 'Brightness changes', 'notice.light.': 'Only on a laptop', 'notice.headset': 'Headphones connected or gone', 'notice.net': 'Internet lost or back', 'notice.power': 'Charger and low battery', 'notice.caps': 'Caps Lock',
     'notice.news': 'Notifications of programs', 'notice.news.': "Each new Windows notification comes out of it too", 'notice.newsText': 'Their text', 'notice.newsText.': 'Without it only the title and the program', 'news.denied': "Windows didn't allow it. Change it in Windows' settings, Privacy, Notifications",
     'notice.sounds': 'Sound', 'notice.ring': 'Melody', 'notice.ring.': 'For timers, reminders and water', 'notice.volume': 'Its volume', try_: 'Listen',
-    'r.bells': 'Bells', 'r.drop': 'Drop', 'r.wood': 'Wood', 'r.soft': 'Soft', 'r.alarm': 'Alarm', 'r.none': 'None', 'r.file': 'Your own file',
+    'r.bells': 'Bells', 'r.drop': 'Drop', 'r.wood': 'Wood', 'r.soft': 'Soft', 'r.alarm': 'Alarm', 'r.none': 'None', 'r.falah': 'Hayya ala al-falah (Sheikh Ezz Al-Awami)', 'r.file': 'Your own file',
     'music.lyrics': 'Lyrics', 'music.lyrics.': 'The song and its artist are sent to lrclib.net to find the words', 'music.line': 'While closed too', 'music.line.': 'The line that is sung now shows on the small shape', 'music.shift': 'Timing of the lyrics', 'music.shift.': 'More if they come late, less if they are early. In tenths of a second',
     'music.pause': 'Pause when headphones are gone', 'music.pause.': "So that the speakers don't start all of a sudden",
     'timer.focus': 'Time to focus', 'timer.short': 'Short break', 'timer.long': 'Long break', 'timer.rounds': 'Rounds before the long break', 'timer.chain': 'Goes on by itself', 'timer.chain.': 'When one time is over the next one starts without a press', u_min: 'In minutes',
@@ -79,7 +81,7 @@ const NOTCH_TEXT = {
     'shelf.texts': 'Keep texts I copy', 'shelf.texts.': 'Only in memory; gone when the program ends. It leaves out passwords', 'shelf.files': 'Keep files I copy', 'shelf.most': 'At most', 'shelf.keep': 'Files stay for the next time', 'shelf.keep.': 'It only remembers where they are',
     'tasks.top': 'A new task goes', 'top.true': 'First', 'top.false': 'Last', 'tasks.done': 'Those that are done', 'done.stay': 'Stay', 'done.day': 'Go the next day', 'done.now': 'Go at once',
     'calendar.week': 'The week starts on', 'week.auto': 'Auto', 'week.sat': 'Saturday', 'week.sun': 'Sunday', 'week.mon': 'Monday', 'calendar.hijri': 'Hijri date', 'calendar.shift': 'Hijri correction', 'calendar.shift.': 'If your country is a day ahead or behind',
-    'prayer.view': 'Look of the page', 'view.sky': 'Path of the sun', 'view.cells': 'Boxes', 'prayer.before': 'Tell me before a prayer', 'prayer.count': 'Countdown in the last minutes', 'prayer.count.': 'The small shape shows how long it is until the prayer', 'prayer.sound': 'Sound at a prayer', 'prayer.sound.': 'A melody, or an adhan file of your own', 'prayer.pick': 'Choose the file', 'prayer.volume': 'Its volume', 'prayer.pause': 'Pause the music at a prayer',
+    'prayer.view': 'Look of the page', 'view.sky': 'Path of the sun', 'view.cells': 'Boxes', 'prayer.before': 'Tell me before a prayer', 'prayer.count': 'Countdown in the last minutes', 'prayer.count.': 'The small shape shows how long it is until the prayer', 'prayer.sound': 'Sound at a prayer', 'prayer.sound.': 'A recording, a melody, or a file of your own', 'prayer.stop': 'Stop', 'prayer.pick': 'Choose the file', 'prayer.file': 'A sound file of your own', 'prayer.file.': 'An adhan or any sound you like: mp3, m4a, wav, ogg or flac', 'prayer.none': 'Remove the file', 'prayer.try': 'Try the notice', 'prayer.try.': 'Shows in Notchi and in Windows notifications what happens at a prayer, with its sound', 'prayer.try.do': 'Try it now', 'prayer.volume': 'Its volume', 'prayer.pause': 'Pause the music at a prayer',
     'prayer.tune': 'Adjust the times', 'prayer.tune.': 'In minutes, to match your mosque. The prayers on the desktop follow too', 'prayer.city': 'City and calculation', 'prayer.city.': 'On the Desktop page', 'prayer.go': 'Open it', 'p.fajr': 'Fajr', 'p.dhuhr': 'Dhuhr', 'p.asr': 'Asr', 'p.maghrib': 'Maghrib', 'p.isha': 'Isha',
     'control.hidden': 'What is on it', 'control.foot': "Right-click a tile to open its page in Windows' settings. What your computer doesn't have isn't shown.",
     'c.light': 'Brightness', 'c.sound': 'Sound', 'c.airplane': 'Airplane mode', 'c.wifi': 'Wi-Fi', 'c.bluetooth': 'Bluetooth', 'c.hotspot': 'Hotspot', 'c.quiet': 'Do not disturb', 'c.media': 'Music', 'c.lock': 'Lock the screen', 'c.capture': 'Screenshot', 'c.power': 'Sleep, restart and shut down', 'c.settings': "Windows' settings",
@@ -94,7 +96,7 @@ const NOTCH_ICON = { notch: '<rect x="3" y="4.500" width="18" height="14.500" rx
 const NOTCH_SHADES = ['#000000', '#16181d', '#16233a', '#2b2140', '#10302a', '#e9edf4'];
 const NOTCH_EYES = ['pill', 'dots', 'round', 'shiny', 'smile', 'cat', 'robot', 'one'], NOTCH_EDGES = ['spin', 'twin', 'pulse', 'flash'];
 const NOTCH_LIGHTS = ['', '#ff375f', '#ffd60a', '#30d158', '#64d2ff', '#bf5af2', '#ffffff'];
-const NOTCH_TABS = { place: 'screen', look: 'look', small: 'strip', pages: 'pages', notice: 'remind', keys: 'keys', music: 'note', timer: 'timer', water: 'water', shelf: 'shelf', tasks: 'tasks', calendar: 'calendar', prayers: 'prayer', control: 'sliders', remind: 'alarm', weather: 'sky' };
+const NOTCH_TABS = { place: 'screen', look: 'look', small: 'strip', pages: 'pages', notice: 'remind', keys: 'keys', music: 'note', timer: 'timer', water: 'water', shelf: 'shelf', tasks: 'tasks', calendar: 'calendar', prayers: 'prayer', dhikr: 'moon', control: 'sliders', remind: 'alarm', weather: 'sky' };
 const NOTCH_PAGES = { home: 'home', music: 'note', timer: 'timer', water: 'water', shelf: 'shelf', tasks: 'tasks', calendar: 'calendar', prayers: 'prayer', control: 'sliders', remind: 'alarm', weather: 'sky', notes: 'remind' };
 const NOTCH_SLOTS = ['none', 'eyes', 'clock', 'date', 'weather', 'prayer', 'battery', 'cpu', 'ram', 'tasks', 'water'];
 const NOTCH_SETS = [['none', 'eyes', 'none'], ['eyes', 'none', 'clock'], ['none', 'clock', 'none'], ['weather', 'eyes', 'clock'], ['date', 'eyes', 'clock'], ['battery', 'clock', 'prayer']];
@@ -185,11 +187,24 @@ const notchTabs = {
   calendar: () => [within(nChoice('calendar.week', ['auto', 'sat', 'sun', 'mon'], v => ot('week.' + v)), nFlip('calendar.hijri'), nChoice('calendar.shift', [-2, -1, 0, 1, 2], v => '\u200e' + (v > 0 ? '+' : '') + v))],
   prayers() {
     const tune = S.desk.prayerTune, name = () => S.notch.prayer.file.split('\\').pop();
-    const file = h('button', { className: 'ghost cut', textContent: name() || ot('prayer.pick'), hidden: S.notch.prayer.sound !== 'file', onclick: async () => { const got = await invoke('choose_sound'); if (got) { S.notch.prayer.file = got; file.textContent = name(); changed(true); } } });
-    const sound = melody('prayer.sound', ['file'], 'prayer.volume'), pick = $('select', sound), hear = $('button', sound);
-    const follow = () => { file.hidden = pick.value !== 'file'; hear.hidden = ['none', 'file'].includes(pick.value); };
-    pick.before(file); pick.addEventListener('change', follow); follow();
-    return [within(nChoice('prayer.view', ['sky', 'cells'], v => ot('view.' + v)), nPick('prayer.before', [0, 5, 10, 15, 20, 30], minutes), nPick('prayer.count', [0, 5, 10, 15, 30], minutes), sound, nNumber('prayer.volume', 0, 100), nFlip('prayer.pause')),
+    const sound = melody('prayer.sound', [...RECORDED, ...S.notch.prayer.file ? ['file'] : []], 'prayer.volume'), pick = $('select', sound), hear = $('button', sound);
+    const follow = () => { heard?.pause(); heard = null; hear.hidden = pick.value === 'none'; hear.textContent = ot('try_'); };
+    hear.onclick = () => {
+      const { sound: kind, volume } = S.notch.prayer;
+      if (heard) return follow();
+      if (RINGS[kind]) return ring(kind, volume);
+      heard = new Audio('http://sound.localhost/' + (kind === 'file' ? 'own?' + Date.now() : kind));
+      heard.volume = volume / 100; heard.onended = follow; hear.textContent = ot('prayer.stop');
+      heard.play().catch(() => heard && follow());
+    };
+    pick.addEventListener('change', follow); follow();
+    // A chosen file is the sound from then on.
+    const use = (path, kind) => { Object.assign(S.notch.prayer, { file: path, sound: kind }); changed(true); again(notchBody); };
+    const file = row(ot('prayer.file'), name() || noted('prayer.file'),
+      name() ? h('button', { className: 'ghost', textContent: ot('prayer.none'), onclick: () => use('', S.notch.prayer.sound === 'file' ? D.notch.prayer.sound === 'file' ? 'bells' : D.notch.prayer.sound : S.notch.prayer.sound) }) : null,
+      h('button', { className: 'ghost', textContent: ot('prayer.pick'), onclick: async () => { const got = await invoke('choose_sound'); if (got) use(got, 'file'); } }));
+    const test = row(ot('prayer.try'), noted('prayer.try'), h('button', { className: 'ghost', textContent: ot('prayer.try.do'), onclick: () => invoke('prayer_try').catch(fail) }));
+    return [within(nChoice('prayer.view', ['sky', 'cells'], v => ot('view.' + v)), nPick('prayer.before', [0, 5, 10, 15, 20, 30], minutes), nPick('prayer.count', [0, 5, 10, 15, 30], minutes), sound, file, nNumber('prayer.volume', 0, 100), nFlip('prayer.pause'), test),
       group('o.prayer.tune'), said('prayer.tune.'),
       within(...['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'].map(k => row(ot('p.' + k), '', number(-30, 30, () => tune[k] ?? 0, v => tune[k] = v, ot('p.' + k))))),
       h('div', { className: 'rows' }, row(ot('prayer.city'), noted('prayer.city'), h('button', { className: 'ghost', textContent: ot('prayer.go'), onclick: () => show('desk') })))];
@@ -197,6 +212,12 @@ const notchTabs = {
   control() {
     const c = S.notch.control;
     return [group('o.control.hidden'), h('div', { className: 'rows two', 'data-rows': 'notch' }, ...['light', 'sound', 'airplane', 'wifi', 'bluetooth', 'hotspot', 'quiet', 'media', 'lock', 'capture', 'power', 'settings'].map(k => row(ot('c.' + k), '', toggle(() => !c.hidden.includes(k), v => c.hidden = v ? c.hidden.filter(x => x !== k) : [...c.hidden, k], ot('c.' + k))))), said('control.foot')];
+  },
+  dhikr() {
+    const [get, set] = setting('dhikr.own');
+    return [within(nFlip('dhikr.on'), nPick('dhikr.gap', [10, 15, 30, 45, 60, 300, 600, 900], v => ot(v < 60 ? v < 11 ? 'v.sec10' : 'v.sec' : v < 120 ? 'v.min1' : v < 660 ? 'v.min10' : 'v.min15', v < 60 ? v : Math.round(v / 60))), nNumber('dhikr.seconds', 3, 60)),
+      h('div', { className: 'rows two', 'data-rows': 'notch' }, ...['forgive', 'praise', 'salat'].map(k => nFlip('dhikr.' + k))),
+      within(row(ot('dhikr.own'), noted('dhikr.own')), h('textarea', { className: 'lines', rows: 2, dir: 'auto', spellcheck: false, ariaLabel: ot('dhikr.own'), value: get(), onchange: e => { set(e.target.value); changed(true); } }))];
   },
   remind: () => [within(nPick('remind.every', [5, 10, 15, 30, 60, 120, 240], minutes), nFlip('remind.again'))],
   weather: () => [within(nChoice('weather.fahrenheit', [false, true], v => ot('deg.' + v)), nChoice('weather.wind', ['km', 'ms', 'mph'], v => ot('wind.' + v)),
@@ -244,7 +265,10 @@ function notchSmall() {
   const own = l.eyesColor === 'app' ? ['var(--accent)', 'var(--accent-2)'] : l.eyesColor ? [l.eyesColor, `color-mix(in srgb, ${l.eyesColor}, #fff 38%)`] : [];
   ['--own', '--own2'].forEach((k, i) => own[i] ? box.parentNode.style.setProperty(k, own[i]) : box.parentNode.style.removeProperty(k));
 }
+/// The sound for the prayers that is being tried.
+let heard = null;
 function notchBody() {
+  heard?.pause(); heard = null;
   const box = $('#notch-body');
   if (!box) return;
   const page = NOTCH_PAGES[notchTab] && notchTab !== 'home', part = { prayers: 'prayer' }[notchTab] ?? notchTab;

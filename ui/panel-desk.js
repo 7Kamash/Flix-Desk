@@ -6,7 +6,8 @@ const DESK_TEXT = {
     desk: 'سطح المكتب', 'desk.lead': 'الساعة والتاريخ والصلاة والأذكار والآية فوق خلفيتك وتحت نوافذك. النقر المزدوج على أي قطعة يفتح هذه الصفحة.',
     'k.on': 'على أي شاشة', 'k.all': 'الكل', 'k.arrange': 'الترتيب', 'k.arrange.note': 'يظهر سطح المكتب: اسحب كل قطعة، وكبّرها بالعجلة، وغيّر شكلها ولونها من مكانها', 'k.arrange.do': 'رتّب سطح المكتب', 'k.tint': 'لون الخلفيات', 'k.tint.note': 'خلف كل القطع معًا', 'k.tint.auto': 'تلقائي', 'k.arrange.reset': 'أعدها إلى الوسط',
     'k.color': 'لون النص', 'k.accent': 'اللون الثاني', 'k.accent.note': 'اسم السورة ورقم الآية وتفاصيل الساعة',
-    'i.clock': 'الساعة', 'i.date': 'التاريخ', 'i.prayers': 'مواقيت الصلاة', 'i.reminders': 'الأذكار والمناسبات', 'i.verse': 'الآية',
+    'i.clock': 'الساعة', 'i.date': 'التاريخ', 'i.prayers': 'مواقيت الصلاة', 'i.reminders': 'الأذكار والمناسبات', 'i.verse': 'الآية', 'i.hadith': 'الحديث', 'hm.random': 'عشوائي', 'hm.daily': 'حديث اليوم', 'k.hmode': 'أي حديث', 'k.hevery': 'حديث جديد كل', 'k.hbuttons': 'الأزرار', 'k.hbuttons.note': 'للآية والحديث معًا', 'k.htranslation': 'الترجمة الإنجليزية', 'k.htranslation.note': 'للآية والحديث معًا', 'k.hsource': '362 حديثًا من صحيحي البخاري ومسلم مع شرحها، من HadeethEnc.com',
+    'k.vmorning': 'قرّاء أذكار الصباح', 'k.vevening': 'قرّاء أذكار المساء', 'k.voices.note': 'اختر قارئًا أو أكثر. إذا اخترت أكثر من واحد يتناوبون يومًا بعد يوم',
     'k.size': 'الحجم والشفافية والضبابية', 'k.style': 'الشكل', 'k.scale': 'الحجم', 'k.scale.note': 'نسبة مئوية من الحجم العادي', 'k.opacity': 'شفافية النص', 'k.opacity.note': 'صفر واضح تمامًا', 'k.box': 'شفافية الصندوق', 'k.box.note': '100 يعني بدون لون خلف النص', 'k.blur': 'قوة الضبابية', 'k.blur.note': 'تضبيب الخلفية وراء الصندوق. صفر يعني بدون',
     'c.wave': 'زجاج متعرّج', 'c.minimal': 'بسيط', 'c.glow': 'مع تحية', 'c.ring': 'حلقة اليوم', 'c.card': 'بطاقة', 'c.line': 'سطر صغير', 'c.analog': 'عقارب', 'c.flip': 'لوحتان', 'c.stack': 'فوق بعضهما', 'c.glass': 'زجاج مع الخلفية', 'c.neon': 'نيون', 'c.dots': 'نقاط', 'c.arabic': 'أرقام عربية',
     'c.plain': 'سطر', 'c.pill': 'كبسولة', 'c.stack2': 'سطران', 'c.hero': 'هجري كبير', 'c.tile': 'تقويم',
@@ -23,7 +24,8 @@ const DESK_TEXT = {
     desk: 'Desktop', 'desk.lead': 'The clock, date, prayer times, adhkar and verse, above your wallpaper and below your windows. Double-click any of them to open this page.',
     'k.on': 'On which screen', 'k.all': 'All', 'k.arrange': 'Arrange', 'k.arrange.note': 'Shows the desktop: drag each piece, size it with the wheel, and change its shape and color right there', 'k.arrange.do': 'Arrange the desktop', 'k.tint': 'Color of the boxes', 'k.tint.note': 'Behind all pieces together', 'k.tint.auto': 'Automatic', 'k.arrange.reset': 'Back to the middle',
     'k.color': 'Text color', 'k.accent': 'Second color', 'k.accent.note': 'The surah name, the verse number and details of the clock',
-    'i.clock': 'Clock', 'i.date': 'Date', 'i.prayers': 'Prayer times', 'i.reminders': 'Adhkar, days', 'i.verse': 'Verse',
+    'i.clock': 'Clock', 'i.date': 'Date', 'i.prayers': 'Prayer times', 'i.reminders': 'Adhkar, days', 'i.verse': 'Verse', 'i.hadith': 'Hadith', 'hm.random': 'Random', 'hm.daily': 'Hadith of the day', 'k.hmode': 'Which hadith', 'k.hevery': 'A new one every', 'k.hbuttons': 'Buttons', 'k.hbuttons.note': 'Of the verse and the hadith', 'k.htranslation': 'English translation', 'k.htranslation.note': 'Of the verse and the hadith', 'k.hsource': '362 hadiths of Bukhari and Muslim and what they mean, from HadeethEnc.com',
+    'k.vmorning': 'Reciters of the morning adhkar', 'k.vevening': 'Reciters of the evening adhkar', 'k.voices.note': 'Choose one or more. More than one take turns, day by day',
     'k.size': 'Size, transparency and blur', 'k.style': 'Look', 'k.scale': 'Size', 'k.scale.note': 'Percent of the normal size', 'k.opacity': 'Text transparency', 'k.opacity.note': 'Zero is fully solid', 'k.box': 'Box transparency', 'k.box.note': '100 means no color behind the text', 'k.blur': 'Blur strength', 'k.blur.note': 'Blurs the wallpaper behind the box. Zero means none',
     'c.wave': 'Wavy glass', 'c.minimal': 'Minimal', 'c.glow': 'With a greeting', 'c.ring': 'Ring of the day', 'c.card': 'Card', 'c.line': 'Small line', 'c.analog': 'Hands', 'c.flip': 'Two panels', 'c.stack': 'Stacked', 'c.glass': 'Glass in the wallpaper', 'c.neon': 'Neon', 'c.dots': 'Dots', 'c.arabic': 'Arabic digits',
     'c.plain': 'Line', 'c.pill': 'Pill', 'c.stack2': 'Two lines', 'c.hero': 'Large Hijri', 'c.tile': 'Calendar',
@@ -43,8 +45,9 @@ const DESK_ICON = {
   prayers: '<path d="M12 3c2.500 2 4 3.800 4 5.600a4 4 0 0 1-8 0C8 6.800 9.500 5 12 3z"/><path d="M5 21v-6.500a7 7 0 0 1 14 0V21M3 21h18M10 21v-3a2 2 0 0 1 4 0v3"/>',
   reminders: '<path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z"/>',
   verse: '<path d="M12 6.500C10 5 7 4.500 4 5v13c3-.5 6 0 8 1.500 2-1.500 5-2 8-1.500V5c-3-.5-6 0-8 1.500z"/><path d="M12 6.500v13"/>',
+  hadith: '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M9 9h6M9 13h6M5 17a3 3 0 0 1 3-3h11"/>',
 };
-const DESK_ITEMS = ['clock', 'date', 'prayers', 'reminders', 'verse'];
+const DESK_ITEMS = ['clock', 'date', 'prayers', 'reminders', 'verse', 'hadith'];
 /// How small each look is drawn in the gallery.
 const FIT = { minimal: .47, glow: .36, ring: .43, card: .62, line: .95, analog: .43, flip: .42, stack: .42, glass: 1, wave: 1, neon: .4, dots: .5, arabic: .5, plain: .56, pill: .5, hero: .4, tile: .62 };
 const PRAYER = MonQuranPrayer;
@@ -68,6 +71,22 @@ function deskPage() {
     return b;
   }));
 
+  const often = (key, name) => select([...new Set([15, 30, 60, 120, 180, 360, 720, d[key]])].sort((a, b) => a - b).map(m => [String(m), m < 60 || m % 60 ? t('min', m) : t('k.hour', m / 60)]), () => String(d[key]), v => d[key] = +v, t(name));
+  /// One or more voices for the morning or the evening; one always stays.
+  const voices = key => {
+    const evening = key === 'adhkarEvening', list = DeskLooks.sorted(DeskLooks.VOICES.filter(v => !evening || !v[3]), v => v[en ? 2 : 1], S.lang), name = t(evening ? 'k.vevening' : 'k.vmorning');
+    const buttons = list.map(v => h('button', { className: 'voice', textContent: v[en ? 2 : 1], onclick: () => {
+      const now = d[key];
+      if (now.includes(v[0])) { if (now.length === 1) return; d[key] = now.filter(k => k !== v[0]); } else d[key] = [...now, v[0]];
+      mark(); changed(true);
+    } }));
+    const mark = () => buttons.forEach((b, n) => { const chosen = d[key].includes(list[n][0]); b.classList.toggle('on', chosen); b.ariaPressed = chosen; });
+    mark();
+    const box = h('div', { className: 'voices', role: 'group', ariaLabel: name }, ...buttons);
+    box.hidden = !d.adhkar;
+    return [row(name, t('k.voices.note')), box];
+  };
+
   const own = {
     // The small line is only there for who still has it.
     clock: () => [group('k.style'), gallery(Object.fromEntries(Object.entries(DeskLooks.CLOCKS).filter(([k]) => k !== 'line' || d.clockStyle === k)), 'clockStyle'),
@@ -76,21 +95,27 @@ function deskPage() {
     prayers: () => [city(d, en), choice('view', 'prayerView', 'v.', ['all', 'tall', 'next']),
       row(t('k.method'), t('k.method.note'), select([['auto', t('k.method.auto')], ...Object.entries(PRAYER.METHODS).map(([k, m]) => [k, en ? m.en : m.ar])], () => d.prayerMethod, v => d.prayerMethod = v, t('k.method'))),
       choice('source', 'prayerSource', 's.', ['online', 'offline'], true), on('notify', 'prayerNotify', true)],
-    reminders: () => [on('adhkar', 'adhkar', true), on('virtue', 'virtue', true)],
+    reminders: () => [on('adhkar', 'adhkar', true), ...['adhkarMorning', 'adhkarEvening'].flatMap(voices), on('virtue', 'virtue', true)],
+    hadith: () => {
+      const every = row(t('k.hevery'), '', often('hadithEvery', 'k.hevery'));
+      every.hidden = d.hadithMode === 'daily';
+      return [row(t('k.hmode'), t('k.hsource'), seg(['random', 'daily'].map(m => [m, t('hm.' + m)]), () => d.hadithMode, v => { d.hadithMode = v; draw(); })), every,
+        choice('hbuttons', 'verseButtons', 'b.', ['soft', 'always', 'none'], true), on('htranslation', 'translation', true)];
+    },
     verse: () => {
-      const every = row(t('k.every'), '', select([...new Set([15, 30, 60, 120, 180, 360, 720, d.verseEvery])].sort((a, b) => a - b).map(m => [String(m), m < 60 || m % 60 ? t('min', m) : t('k.hour', m / 60)]), () => String(d.verseEvery), v => d.verseEvery = +v, t('k.every')));
+      const every = row(t('k.every'), '', often('verseEvery', 'k.every'));
       every.hidden = d.verseMode === 'daily';
       return [
         row(t('k.mode'), '', seg(['random', 'daily', 'khatma'].map(m => [m, t('m.' + m)]), () => d.verseMode, v => { d.verseMode = v; draw(); })), every,
         d.verseMode === 'khatma' ? row(t('k.khatma'), t('k.khatma.note', Math.floor((kept.khatma ?? 0) / 62.36), kept.khatmaCount ?? 0), h('button', { className: 'ghost', textContent: t('k.khatma.reset'), onclick: () => keepDesk({ khatma: 0, slot: '' }).then(draw) })) : on('short', 'verseShort'),
         choice('font', 'verseFont', 'f.', ['amiri', 'scheherazade', 'naskh']),
-        row(t('k.reciter'), '', select(DeskLooks.RECITERS.map(r => [r[0], en ? r[3] : r[2]]), () => d.reciter, v => d.reciter = v, t('k.reciter'))),
+        row(t('k.reciter'), '', select(DeskLooks.sorted(DeskLooks.RECITERS, r => r[en ? 3 : 2], S.lang).map(r => [r[0], en ? r[3] : r[2]]), () => d.reciter, v => d.reciter = v, t('k.reciter'))),
         on('continuous', 'continuous', true), choice('buttons', 'verseButtons', 'b.', ['soft', 'always', 'none']), on('info', 'verseInfo'), on('translation', 'translation'), favorites(en)];
     },
   };
 
   const body = h('div', { className: 'rows', 'data-rows': 'desk' });
-  const cards = h('div', { className: 'cells five' }, ...DESK_ITEMS.map(k => h('div', { className: 'cell pick', 'data-item': k, onclick: e => { if (e.target.closest('.switch')) return; deskItem = k; draw(); } },
+  const cards = h('div', { className: 'cells five six' }, ...DESK_ITEMS.map(k => h('div', { className: 'cell pick', 'data-item': k, onclick: e => { if (e.target.closest('.switch')) return; deskItem = k; draw(); } },
     h('div', { className: 'mod-badge', html: icon(k) }), toggle(() => d[k].on, v => { d[k].on = v; deskItem = k; draw(); }, t('i.' + k)), h('button', { className: 'name', textContent: t('i.' + k) }))));
   /// The settings of the chosen one.
   function draw() {
