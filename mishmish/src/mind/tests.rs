@@ -152,7 +152,7 @@ fn two_weeks_alone_do_it_no_harm_and_it_does_not_beg() {
     let did = life.live(24.0 * 14.0);
     let needs = life.mind.state().needs;
     assert!(needs.food >= 0.05 && needs.clean >= 0.1 && needs.joy > 0.2, "{needs:?}");
-    let asked = life.thoughts.iter().filter(|t| matches!(t, Thought::Food(_) | Thought::Bath | Thought::Ball)).count();
+    let asked = life.thoughts.iter().filter(|t| matches!(t, Thought::Food(_) | Thought::Bath | Thought::Scissors | Thought::Ball)).count();
     assert!((5..14 * 24).contains(&asked), "{asked}");
     assert!(did.contains(&Wish::Sleep) && life.mind.age() == 15 && life.mind.grown() > 0.5);
 }
@@ -198,7 +198,7 @@ fn who_comes_back_finds_it_well() {
     let old = State { needs: Needs { food: 0.7, energy: 0.1, clean: 0.8, joy: 0.6 }, born: 1, at: 1_700_000_000, asleep: true, ..State::default() };
     let life = Life::there(old, Settings::default(), 5);
     let state = life.mind.state();
-    assert!((state.needs.food - 0.4).abs() < 0.02 && state.needs.energy > 0.98 && (state.needs.clean - 0.5).abs() < 0.02 && !state.asleep, "{state:?}");
+    assert!((state.needs.food - 0.4).abs() < 0.02 && state.needs.energy > 0.98 && (state.needs.clean - 0.1).abs() < 0.02 && state.hair == 1.0 && !state.asleep, "{state:?}");
     assert_eq!(life.mind.grown(), 1.0);
     let low = State { needs: Needs { food: 0.2, ..Needs::default() }, at: 1_700_000_000, ..State::default() };
     assert_eq!(low.back(1_800_000_000, 20_833).0.needs.food, 0.2, "nor is it better for having been left");
@@ -541,7 +541,7 @@ fn a_somersault_works_sometimes_and_sometimes_not() {
 fn practice_and_age_make_it_better_but_never_sure() {
     let (new, old) = (State { born: 100, ..State::default() }, State { born: 100, practice: 5000, ..State::default() });
     for s in Stunt::ALL {
-        assert!(new.skill(s, 100) < new.skill(s, 130) && new.skill(s, 100) < old.skill(s, 100), "{s:?}");
+        assert!(new.skill(s, 100) < new.skill(s, 104) && new.skill(s, 114) < new.skill(s, 104) && new.skill(s, 100) < old.skill(s, 100), "{s:?}");
         assert!(new.skill(s, 100) >= 0.2 && old.skill(s, 200) <= 0.92, "{s:?}");
     }
 }
@@ -573,4 +573,63 @@ fn without_tricks_it_ends_the_one_it_is_at() {
     life.busy_until = life.now + 5.0;
     life.set.does.tricks = false;
     assert_eq!(life.step(), Some(Wish::Stand { secs: 2.0 }));
+}
+
+#[test]
+fn after_two_or_three_days_it_wants_a_bath_and_its_fur_cut_and_again_after_that() {
+    let mut life = usual(61);
+    for round in 0..3 {
+        let from = life.thoughts.len();
+        for _ in 0..40 {
+            life.event(Event::Feed { food: Food::Apricot });
+            life.live(1.0);
+        }
+        assert!(!life.thoughts[from..].iter().any(|t| matches!(t, Thought::Bath | Thought::Scissors)), "{round}: not that soon");
+        for _ in 0..32 {
+            life.event(Event::Feed { food: Food::Apricot });
+            life.live(1.0);
+        }
+        let asked = &life.thoughts[from..];
+        assert!(asked.contains(&Thought::Bath) && asked.contains(&Thought::Scissors), "{round}: {asked:?}");
+        let state = life.mind.state();
+        assert!(state.hair > 0.95 && state.needs.dirt() > 0.9, "{state:?}");
+        life.busy_until = 0.0;
+        assert_eq!(life.event(Event::Cut), Some(Wish::Show(Show::Trim)));
+        assert_eq!(life.event(Event::Wash), Some(Wish::Show(Show::Wash)));
+        let state = life.mind.state();
+        assert!(state.hair == 0.0 && state.needs.dirt() == 0.0);
+    }
+}
+
+#[test]
+fn it_is_old_after_two_weeks_and_stays_so_until_it_begins_anew() {
+    let state = State { born: 100, ..State::default() };
+    assert_eq!([100, 104, 114, 400].map(|d| state.old(d)), [0.0, 0.0, 1.0, 1.0]);
+    assert!((1..14).all(|d| state.old(100 + d) <= state.old(101 + d)) && state.grown(104) == 1.0);
+    let did = |age: i64| {
+        let mut life = usual(62);
+        life.mind.state.born = life.mind.day - age;
+        let mut goes = (0, 0, 0);
+        for _ in 0..60 {
+            life.mind.state.needs = Needs { food: 0.9, energy: 0.9, clean: 0.9, joy: 0.9 };
+            for wish in life.live(0.1) {
+                goes.0 += matches!(wish, Wish::Go { .. }) as u32;
+                goes.1 += shows_off(wish) as u32;
+                goes.2 += (wish == Wish::Show(Show::Ache)) as u32;
+            }
+        }
+        goes
+    };
+    let (young, old) = (did(4), did(20));
+    assert!(old.0 * 3 < young.0 * 2 && old.1 * 3 < young.1 && young.2 == 0 && old.2 > 3, "{young:?} {old:?}");
+
+    let mut life = usual(63);
+    (life.mind.state.born, life.mind.state.care) = (life.mind.day - 20, 200);
+    assert!(life.mind.age() == 21 && life.mind.old() == 1.0);
+    assert!(life.event(Event::Anew).is_some());
+    assert!(life.mind.age() == 1 && life.mind.old() == 0.0 && life.mind.grown() == 0.0 && life.mind.state().care == 0);
+    // In its bed it stays there.
+    life.with(|m, s, _| { m.to_bed(s); None::<Wish> });
+    assert_eq!(life.event(Event::Anew), None);
+    assert!(life.mind.state().in_bed && life.mind.state().asleep);
 }

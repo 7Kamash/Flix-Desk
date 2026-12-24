@@ -79,6 +79,8 @@ pub struct Mind {
     outside: bool,
     peek_at: f64,
     asked: f64,
+    /// What it thought of then.
+    wanted: Option<Need>,
     knocked: f64,
     /// It doesn't fall asleep before that.
     awake: f64,
@@ -119,7 +121,7 @@ pub(crate) fn pick<T: Copy>(all: &[(T, f32)], dice: &mut Dice) -> Option<T> {
 /// Something that `Does::tricks` allows.
 fn shows_off(wish: Wish) -> bool {
     let Wish::Show(show) = wish else { return false };
-    matches!(show, Show::Stunt(..) | Show::Joy | Show::Whirl | Show::PushUps | Show::Moonwalk | Show::Sneeze | Show::Balance) || state::TRICKS.iter().any(|(trick, _)| *trick == show)
+    matches!(show, Show::Stunt(..) | Show::Joy | Show::Whirl | Show::PushUps | Show::Moonwalk | Show::Sneeze | Show::Balance | Show::Juggle) || state::TRICKS.iter().any(|(trick, _)| *trick == show)
 }
 
 /// Below the middle of its bed.
@@ -147,6 +149,7 @@ impl Mind {
             outside: true,
             peek_at: f64::INFINITY,
             asked: 0.0,
+            wanted: None,
             knocked: f64::NEG_INFINITY,
             awake: 0.0,
             rises: f64::INFINITY,
@@ -177,6 +180,16 @@ impl Mind {
     /// 0 when it is new, 1 when it has grown up.
     pub fn grown(&self) -> f32 {
         self.state.grown(self.day)
+    }
+
+    /// How old it feels: 0 while it is young, and 1 after two weeks.
+    pub fn old(&self) -> f32 {
+        self.state.old(self.day)
+    }
+
+    /// What it shows, or is about to.
+    pub fn shows(&self, show: Show) -> bool {
+        self.doing == Some(Wish::Show(show))
     }
 
     /// Days with you; the first is 1.
@@ -217,7 +230,7 @@ impl Mind {
             self.think = seen.now + 300.0;
             self.papers_at = seen.now + self.dice.between(240.0, 480.0) as f64;
         }
-        self.state.pass(seen.clock, self.state.asleep || self.outside);
+        self.state.pass(seen.clock, self.state.asleep || self.outside, self.day);
         if self.thought.is_some_and(|(_, until)| seen.now >= until) {
             self.thought = None;
         }
@@ -330,6 +343,13 @@ impl Mind {
             Event::Music { playing: true, .. } if self.music.is_none() => self.state.day.songs += 1,
             Event::Feed { food } => self.state.eat(*food),
             Event::Wash => self.state.wash(),
+            Event::Cut => self.state.cut(),
+            Event::Anew => {
+                self.state = self.state.anew(self.day);
+                (self.thought, self.stunt, self.wanted, self.folded) = (None, None, None, None);
+                self.plan.clear();
+                self.asked = seen.now;
+            }
             Event::Play => self.state.play(),
             _ => {}
         }
@@ -420,6 +440,18 @@ impl Mind {
                 self.rouse(seen);
                 self.plan = vec![Wish::Show(Show::Shake)];
                 self.show(Show::Wash)
+            }
+            Event::Cut => {
+                self.rouse(seen);
+                if matches!(self.thought, Some((Thought::Scissors, _))) {
+                    self.thought = None;
+                }
+                self.plan = vec![Wish::Show(Show::Shake)];
+                self.show(Show::Trim)
+            }
+            Event::Anew => {
+                self.plan = vec![Wish::Show(Show::Hop), Wish::Show(Show::Wave)];
+                self.show(Show::Look)
             }
             Event::Play => {
                 self.rouse(seen);
@@ -648,7 +680,7 @@ impl Mind {
 
     /// Something it is not taken away from by a song.
     fn calm(&self) -> bool {
-        matches!(self.thought, Some((Thought::Mosque, _))) || matches!(self.doing, Some(Wish::Show(Show::Knock | Show::Eat(_) | Show::Wash | Show::Rummage(_) | Show::Fold(_))))
+        matches!(self.thought, Some((Thought::Mosque, _))) || matches!(self.doing, Some(Wish::Show(Show::Knock | Show::Eat(_) | Show::Wash | Show::Trim | Show::Rummage(_) | Show::Fold(_))))
     }
 
     fn dance(&mut self, seen: &Seen) -> Option<Wish> {
@@ -784,15 +816,22 @@ impl Mind {
         if !set.does.think {
             return None;
         }
-        if seen.now - self.asked > PATIENCE {
-            let thought = match self.state.needs.worst() {
+        let short = self.state.short();
+        // For its fur nobody else can do anything: it asks more often.
+        let patience = if short.iter().any(|n| matches!(n, Need::Wash | Need::Cut)) { PATIENCE / 2.0 } else { PATIENCE };
+        if seen.now - self.asked > patience {
+            // One after the other, not only the worst of them.
+            let last = short.iter().position(|n| Some(*n) == self.wanted).map_or(0, |n| n + 1);
+            let need = (0..short.len()).map(|n| short[(last + n) % short.len()]).find(|n| *n != Need::Sleep);
+            let thought = match need {
                 Some(Need::Food) => Some(Thought::Food(self.state.day.meals.last().copied().unwrap_or(Food::Apricot))),
                 Some(Need::Wash) => Some(Thought::Bath),
+                Some(Need::Cut) => Some(Thought::Scissors),
                 Some(Need::Play) => Some(Thought::Ball),
                 Some(Need::Sleep) | None => None,
             };
             if let Some(thought) = thought {
-                self.asked = seen.now;
+                (self.asked, self.wanted) = (seen.now, need);
                 self.thought = Some((thought, seen.now + 8.0));
                 return Some(Wish::Show(Show::Think));
             }
@@ -810,8 +849,10 @@ impl Mind {
         let lively = set.activity.min(100) as f32 / 100.0;
         let needs = self.state.needs;
         // Tired it does less, and glad it does more.
-        let go = (0.25 + 1.5 * lively) * (0.4 + 0.6 * needs.energy) * (0.6 + 0.4 * needs.joy) * set.does.walk as u8 as f32;
-        let rest = 2.4 - 1.9 * lively;
+        // Old it does much less.
+        let old = self.old();
+        let go = (1.0 - 0.6 * old) * (0.25 + 1.5 * lively) * (0.4 + 0.6 * needs.energy) * (0.6 + 0.4 * needs.joy) * set.does.walk as u8 as f32;
+        let rest = (2.4 - 1.9 * lively) * (1.0 + 0.8 * old);
         let sit = self.dice.between(25.0, 90.0) * rest;
         let stand = self.dice.between(6.0, 16.0);
         let near = (seen.pointer - seen.at).len() < 600.0 * seen.unit;
@@ -821,15 +862,24 @@ impl Mind {
             (Wish::Show(Show::Look), 0.8),
             (Wish::Show(Show::Stretch), 0.3),
             (Wish::Show(Show::Scratch), if needs.clean < 0.4 { 1.4 } else { 0.2 }),
-            (Wish::Show(Show::Yawn), if needs.energy < 0.35 { 0.9 } else { 0.0 }),
-            (Wish::Show(Show::Hop), if needs.joy > 0.75 { 0.4 * go } else { 0.0 }),
+            (Wish::Show(Show::Yawn), if needs.energy < 0.35 { 0.9 } else { 0.35 * old }),
+            (Wish::Show(Show::Ache), 0.9 * old),
+            (Wish::Show(Show::Hop), if needs.joy > 0.75 { 0.4 * go * (1.0 - old) } else { 0.0 }),
+            // What long or dirty fur makes it do.
+            (Wish::Show(Show::Blow), if self.state.hair > 0.4 { 1.3 * self.state.hair } else { 0.0 }),
+            (Wish::Show(Show::Groom), if needs.clean < 0.7 { 0.7 } else { 0.25 }),
+            (Wish::Show(Show::Dust), if needs.clean < 0.5 { 1.0 } else { 0.0 }),
+            (Wish::Show(Show::Peekaboo), if near && needs.joy > 0.5 { 0.30 } else { 0.0 }),
+            (Wish::Show(Show::Drum), if needs.food > 0.6 { 0.18 } else { 0.0 }),
+            (Wish::Show(Show::Butterfly), if night(seen.hour) { 0.0 } else { 0.22 }),
+            (Wish::Show(Show::Bubbles), if needs.joy > 0.5 { 0.20 } else { 0.0 }),
             (Wish::Show(Show::Wave), if near && needs.joy > 0.6 { 0.25 } else { 0.0 }),
         ];
         // What it has learnt it shows on its own, now and then.
         let known: Vec<Show> = if set.does.tricks && needs.joy > 0.55 && needs.energy > 0.3 { self.state.tricks().collect() } else { Vec::new() };
         all.extend(known.iter().map(|show| (Wish::Show(*show), 0.4 * go / known.len() as f32)));
         if set.does.tricks && needs.joy > 0.55 && needs.energy > 0.4 && needs.food > 0.4 {
-            self.stunts(seen, go, &mut all);
+            self.stunts(seen, go * (1.0 - 0.9 * old), &mut all);
         }
         // It has just been walking.
         if go > 0.0 && !self.walked {
@@ -854,7 +904,7 @@ impl Mind {
         let above = seen.world.screens.get(l.screen).map_or(0.0, |s| l.y - s.all.top) / seen.unit;
         let fits = |s: &Stunt| aside >= s.room().0 && above >= s.room().1;
         let big = Stunt::ALL.into_iter().filter(fits).map(|s| (Show::Stunt(s, Lands::Feet), 0.225));
-        let small = [Show::Joy, Show::Whirl, Show::PushUps, Show::Moonwalk, Show::Balance].map(|s| (s, 0.14));
+        let small = [Show::Joy, Show::Whirl, Show::PushUps, Show::Moonwalk, Show::Balance, Show::Juggle].map(|s| (s, 0.14));
         let new = big.chain(small).chain([(Show::Sneeze, 0.10)]).filter(|(show, _)| self.stunt != Some(*show));
         all.extend(new.map(|(show, weight)| (Wish::Show(show), weight * go)));
     }
@@ -892,7 +942,9 @@ impl Mind {
             if here && far < 0.6 {
                 continue;
             }
-            let weight = if here { 1.6 } else { 1.8 / (1.0 + far * 0.12) / many };
+            // Up a window is hard for who is old.
+            let hard = if !here && matches!(l.place, Place::Pane(_)) { 1.0 - 0.7 * self.old() } else { 1.0 };
+            let weight = hard * if here { 1.6 } else { 1.8 / (1.0 + far * 0.12) / many };
             all.push((Wish::Go { place: l.place, x, fast: false }, weight * go));
         }
     }

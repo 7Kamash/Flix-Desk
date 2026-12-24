@@ -2,6 +2,7 @@
 //! nothing here decides.
 pub mod chutes;
 pub mod figure;
+pub mod habits;
 pub mod motion;
 pub mod moves;
 pub mod paper;

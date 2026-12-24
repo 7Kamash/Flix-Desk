@@ -736,7 +736,7 @@ fn tray_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
         ("dock", t("شريط الأيقونات", "Dock"), s.dock.on),
         ("control", t("لوحة التحكم", "Control center"), s.control.on),
         ("notch", t("نوتشي", "Notchi"), s.notch.on),
-        ("mishmish", t("مشمش", "Mishmish"), s.mishmish.on),
+        ("mishmish", &friend::name(&s), s.mishmish.on),
     ] {
         menu.append(&CheckMenuItem::with_id(app, id, text, true, on, None::<&str>)?)?;
     }

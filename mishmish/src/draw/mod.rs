@@ -1,4 +1,5 @@
 //! Drawing, with Direct2D and without a single ready-made picture.
+mod care;
 mod chutes;
 mod clothes;
 pub mod coat;

@@ -53,7 +53,7 @@ impl Painter {
         unsafe { self.dc.FillEllipse(&D2D1_ELLIPSE { point: point(at), radiusX: half.x, radiusY: half.y }, self.ink(color, 1.0)) };
     }
 
-    fn ring(&self, at: V2, half: V2, color: Rgb, alpha: f32, wide: f32) {
+    pub(super) fn ring(&self, at: V2, half: V2, color: Rgb, alpha: f32, wide: f32) {
         unsafe { self.dc.DrawEllipse(&D2D1_ELLIPSE { point: point(at), radiusX: half.x, radiusY: half.y }, self.ink(color, alpha), wide, None) };
     }
 
@@ -340,6 +340,17 @@ impl Painter {
                 self.line(&[v(6.0, 8.0), v(6.8, 9.6)], hex(0x44758F), 1.7)?;
                 self.ring(v(8.6, -8.4), v(2.0, 2.0), hex(0x6FA9CC), 1.0, 0.7);
                 self.ring(v(-9.6, -8.0), v(1.3, 1.3), hex(0x6FA9CC), 1.0, 0.6);
+                Ok(())
+            }
+            Thought::Scissors => {
+                let steel = hex(0xC9D3DE);
+                for side in [-1.0f32, 1.0] {
+                    let at = |x: f32, y: f32| v(x * side, y).turned(0.36 * side);
+                    self.shape(&[at(0.9, 1.0), at(1.9, -3.0), at(-0.2, -11.5), at(-1.2, -2.0)], steel)?;
+                    self.ring(at(-3.2, 7.2), v(2.9, 3.3), hex(0x8E2B35), 1.0, 2.8);
+                    self.ring(at(-3.2, 7.2), v(2.9, 3.3), hex(0xEE5A66), 1.0, 1.7);
+                }
+                self.oval(v(0.0, 0.0), v(0.9, 0.9), INK);
                 Ok(())
             }
             Thought::Battery => {

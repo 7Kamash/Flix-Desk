@@ -29,6 +29,7 @@ pub fn reach(look: &Look, sight: &Sight) -> (f32, f32, f32) {
         // What flies out of the bin, or away from its hands. It hangs at a bin
         // that is high, and some of that lies on the floor by then.
         (_, Some((Show::Rummage(_), _))) => (150.0, 118.0, 54.0 + sight.above.unwrap_or(0.0)),
+        (_, Some((Show::Butterfly | Show::Bubbles | Show::Juggle, _))) => (104.0, 134.0, 0.0),
         (_, Some((Show::Fold(_), _))) => (152.0, 142.0, 0.0),
         // It turns over high above the ground, with all that it wears.
         (_, Some((Show::Stunt(..) | Show::Joy, _))) => (0.0, up + 64.0, 0.0),
@@ -83,7 +84,7 @@ impl Stage {
     /// `size` large. `within` is where it is seen, from there too.
     pub fn draw(&mut self, sight: &Sight, bubble: Option<Bubble>, look: &Look, unit: f32, feet: V2, size: (u32, u32), within: Option<Rect>) -> Result<()> {
         // A little larger or smaller, the same fur does as well.
-        if self.doll.is_none() || (unit / self.fine - 1.0).abs() > 0.04 {
+        if self.doll.as_ref().is_none_or(|d| d.look.lived != look.lived) || (unit / self.fine - 1.0).abs() > 0.04 {
             (self.doll, self.fine) = (Some(Doll::new(look, unit)), unit);
         }
         let fits = |has: (u32, u32)| has.0 >= size.0 && has.1 >= size.1 && has.0 <= size.0 * 2;

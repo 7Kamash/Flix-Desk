@@ -1,4 +1,20 @@
 {
+  "2.10.0": {
+    "ar": [
+      ["mishmish","شعره يطول، وأنت تقصّه","يطول شعره مع الأيام فوق الطول الذي اخترته، ويتعثّر به. اختر «قصّ شعره» فيأتي المشط والماكينة والمقص، ويعود إلى طوله."],
+      ["mishmish","يتّسخ ويطلب حمّامًا","يتغيّر لون فروه بعد يومين أو ثلاثة ويطلب حمّامًا، ويتكرر ذلك، فيبقى الاهتمام به دائمًا."],
+      ["mishmish","يكبر في السن","خلال أسبوعين يصير أبطأ ويتعب أسرع ويمشي بعصا، ويبقى كذلك. من صفحته، في «السلوك»، تبدأ عمره من جديد."],
+      ["mishmish","سلوكيات جديدة","ينزلق أحيانًا وهو يتسلق نافذة، ويلعب بالفقاعات وبحبات المشمش، وتقف فراشة على أنفه، ويختبئ خلف يديه."],
+      ["mishmish","اسمه في كل مكان","حين تغيّر اسمه يظهر الاسم الجديد في البرنامج كله."]
+    ],
+    "en": [
+      ["mishmish","Its fur grows, and you cut it","With the days its fur grows beyond the length you chose, and it trips over it. Choose \"Cut its fur\": the comb, the clipper and the scissors come, and it is as long as before."],
+      ["mishmish","It gets dirty and asks for a bath","After two or three days its fur changes color and it wants a bath, again and again: it needs you all the time."],
+      ["mishmish","It grows old","Within two weeks it gets slower, tires sooner and walks with a cane, and stays that way. On its page, at \"Behavior\", you can start its age over."],
+      ["mishmish","New habits","Now and then it slides down while it climbs a window. It blows bubbles, juggles apricots, hides behind its hands, and a butterfly sits on its nose."],
+      ["mishmish","Its name everywhere","Change its name, and all of the program calls it that."]
+    ]
+  },
   "2.9.1": {
     "ar": [
       ["control","قوائم لوحة التحكم تعمل من جديد","اختيار مخرج الصوت وأجهزة البلوتوث وشبكات Wi-Fi كان يبقى على «جارٍ البحث…»، وصار يعرضها كلها."],

@@ -36,6 +36,8 @@ pub enum Event {
         food: Food,
     },
     Wash,
+    /// Its fur is cut, back to the length that was chosen.
+    Cut,
     Play,
     /// It should come to this point of the desktop, in pixels, or without one
     /// to where the pointer is.
@@ -52,6 +54,8 @@ pub enum Event {
     Peek,
     Sleep,
     Wake,
+    /// It begins its life anew, on its first day. What it has learnt is gone.
+    Anew,
 }
 
 #[cfg(test)]

@@ -23,6 +23,8 @@ pub enum Thought {
     Sheep,
     /// It would like to be washed.
     Bath,
+    /// Its fur is too long.
+    Scissors,
     /// It is late.
     Moon,
     /// The battery is nearly empty.

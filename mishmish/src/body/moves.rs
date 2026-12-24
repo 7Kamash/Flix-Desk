@@ -4,7 +4,7 @@
 use super::figure::reaching;
 use super::paper;
 use super::pose::{Arm, Face, Foot, Mouth, Pose};
-use super::stunts;
+use super::{habits, stunts};
 use crate::geom::{mix, smooth, v, V2};
 use crate::wish::Show;
 use std::f32::consts::{FRAC_PI_2, PI, TAU};
@@ -523,7 +523,7 @@ pub fn long(show: Show) -> f32 {
         Show::Fold(_) => paper::FOLD,
         Show::Spin => 1.7,
         Show::Flip => 1.0,
-        _ => stunts::long(show),
+        _ => stunts::long(show).max(habits::long(show)),
     }
 }
 
@@ -584,6 +584,7 @@ pub fn show(what: Show, t: f32) -> Stance {
         Show::Flip => { let p = ((t - 0.22) / 0.62).clamp(0.0, 1.0); let (knees, high) = (smooth(0.0, 0.18, t) * smooth(0.30, 0.20, t), (p * PI).sin()); Stance { pose: Pose { size: v(1.0 + 0.08 * knees - 0.04 * high, 1.0 - 0.15 * knees - 0.10 * high), up: -4.0 * knees, arms: [arm(0.4 + 1.2 * high, 0.0, 0.8 * high); 2], face: Face { mouth: open(0.6), ..content() }, ..base }, lift: 46.0 * high, over: -TAU * smooth(0.05, 0.95, p), ..Stance::default() } }
         // A hand to the mouth, and then to you.
         Show::Kiss => { let (at, away) = (smooth(0.1, 0.5, t) * smooth(1.15, 0.9, t), smooth(0.95, 1.3, t) * smooth(all, all - 0.4, t)); Pose { tilt: 0.12 * k, arms: [base.arms[0], arm(-1.05 * at + 0.15 * away, 2.40 * at + 1.75 * away, -0.15 * at + 0.1 * away)], face: Face { open: [1.0 - at, 1.0 - 0.9 * at.max(0.9 * away)], mouth: Mouth { smile: mix(1.0, 0.2, at), open: 0.25 * at, wide: mix(1.0, 0.45, at) }, blush: 1.5, ..Face::default() }, ..base }.into() }
+        _ if habits::long(what) > 0.0 => habits::show(what, t),
         _ => stunts::show(what, t, 1.0),
     }
 }
@@ -600,7 +601,7 @@ mod tests {
     use super::*;
     use crate::wish::{Bin, Food, Paper};
 
-    const ALL: [Show; 22] = [Show::Rummage(Bin::Own), Show::Fold(Paper::Plane), Show::Wave, Show::Look, Show::Stretch, Show::Yawn, Show::Scratch, Show::Hop, Show::Laugh, Show::Shake, Show::Think, Show::Sulk, Show::Love, Show::Knock, Show::Eat(Food::Milk), Show::Wash, Show::Ball, Show::Bow, Show::Clap, Show::Spin, Show::Flip, Show::Kiss];
+    const ALL: [Show; 32] = [Show::Trim, Show::Blow, Show::Groom, Show::Dust, Show::Peekaboo, Show::Drum, Show::Butterfly, Show::Bubbles, Show::Juggle, Show::Ache, Show::Rummage(Bin::Own), Show::Fold(Paper::Plane), Show::Wave, Show::Look, Show::Stretch, Show::Yawn, Show::Scratch, Show::Hop, Show::Laugh, Show::Shake, Show::Think, Show::Sulk, Show::Love, Show::Knock, Show::Eat(Food::Milk), Show::Wash, Show::Ball, Show::Bow, Show::Clap, Show::Spin, Show::Flip, Show::Kiss];
 
     #[test]
     fn every_show_moves_softly_and_ends_at_rest() {

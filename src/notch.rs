@@ -1795,6 +1795,8 @@ impl Keeper {
         let in_bed = friend::in_bed();
         if in_bed != self.mind.lives.in_bed {
             self.mind.lives.in_bed = in_bed;
+            // The next time his fur may be longer, or clean again.
+            self.mind.lives.breath = Vec::new();
             self.mind.lives.lay_down = None;
             self.mind.fresh = true;
             if room {

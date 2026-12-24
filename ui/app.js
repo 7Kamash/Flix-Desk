@@ -178,7 +178,7 @@ const PARTS = [['size', 'taskbar', 'taskbar', 'taskbar'], ['glass', 'taskbar', '
 /// The screen whose batteries are arranged.
 let seatOf = '';
 let S, D, autostart, installed, screens = [], states = {}, page = 'home', timer;
-const t = (k, ...a) => { const v = T[S?.lang === 'en' ? 'en' : 'ar'][k]; return typeof v === 'function' ? v(...a) : v ?? k; };
+const t = (k, ...a) => { if (k === 'mishmish' && S?.mishmish?.name) return S.mishmish.name; const v = T[S?.lang === 'en' ? 'en' : 'ar'][k]; return typeof v === 'function' ? v(...a) : v ?? k; };
 
 function toast(text, bad) {
   const el = $('#toast');
@@ -591,7 +591,8 @@ function renderAll() {
   document.documentElement.lang = S.lang;
   document.documentElement.dir = S.lang === 'en' ? 'ltr' : 'rtl';
   document.querySelectorAll('[data-t]').forEach(el => el.textContent = t(el.dataset.t));
-  $('#nav').replaceChildren(...PAGES.map(p => h('button', { className: 'nav', value: p, onclick: () => show(p), html: icon(p) + `<span>${t(p)}</span>` })));
+  $('#nav').replaceChildren(...PAGES.map(p => h('button', { className: 'nav', value: p, onclick: () => show(p), html: icon(p) + '<span></span>' })));
+  document.querySelectorAll('#nav button').forEach(b => { b.lastElementChild.textContent = t(b.value); });
   home();
   $('#by').title = t('about.by');
   for (const [id, f] of Object.entries(build)) $('#' + id).replaceChildren(...f().filter(Boolean));

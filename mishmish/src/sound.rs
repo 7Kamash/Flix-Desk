@@ -25,6 +25,16 @@ pub enum Sound {
     Pop,
     /// Its shorts, as the air comes in.
     Flap,
+    /// Through its fur.
+    Comb,
+    /// What cuts that by itself.
+    Buzz,
+    /// The scissors.
+    Snip,
+    /// Air.
+    Puff,
+    /// Its old back.
+    Groan,
 }
 
 const RATE: f32 = 44_100.0;
@@ -198,6 +208,20 @@ fn wave(sound: Sound) -> Vec<f32> {
             breath(to, 0.0, 0.30, |t| 3.0 * along(&[0.1, 1.0, 0.45, 0.2], t), 110.0, 900.0);
             breath(to, 0.24, 0.16, |t| 1.6 * (1.0 - t), 110.0, 700.0);
         }
+        Sound::Comb => breath(to, 0.0, 0.34, |t| 1.1 * along(&[0.2, 1.0, 0.5], t) * (0.6 + 0.4 * (t * 17.0 * TAU).sin()), 1200.0, 5200.0),
+        Sound::Buzz => {
+            // It works a little harder where the fur is.
+            voice(to, 0.0, 1.15, 0.24, 1.0, |t| along(&[118.0, 124.0, 112.0, 121.0], t));
+            breath(to, 0.0, 1.15, |t| 0.35 * (0.6 + 0.4 * (t * 1.15 * 120.0 * TAU).sin()), 700.0, 3600.0);
+        }
+        Sound::Snip => {
+            for (at, high) in [(0.0, 3100.0), (0.085, 3900.0)] {
+                voice(to, at, 0.05, 0.20, 0.0, |_| high);
+                breath(to, at, 0.05, |t| 1.5 * (-t * 4.0).exp(), 1800.0, 7000.0);
+            }
+        }
+        Sound::Puff => breath(to, 0.0, 0.42, |t| 2.0 * along(&[0.3, 1.0, 0.5, 0.1], t), 350.0, 1800.0),
+        Sound::Groan => voice(to, 0.0, 0.62, 0.34, 0.6, |t| along(&[300.0, 340.0, 250.0, 190.0], t) * (1.0 + 0.02 * (t * 24.0).sin())),
     }
     s
 }
@@ -206,7 +230,7 @@ fn wave(sound: Sound) -> Vec<f32> {
 mod tests {
     use super::*;
 
-    const ALL: [Sound; 13] = [Sound::Chirp, Sound::Giggle, Sound::Yawn, Sound::Snore, Sound::Thud, Sound::Knock, Sound::Munch, Sound::Purr, Sound::Hop, Sound::Hum, Sound::Rustle, Sound::Pop, Sound::Flap];
+    const ALL: [Sound; 18] = [Sound::Comb, Sound::Buzz, Sound::Snip, Sound::Puff, Sound::Groan, Sound::Chirp, Sound::Giggle, Sound::Yawn, Sound::Snore, Sound::Thud, Sound::Knock, Sound::Munch, Sound::Purr, Sound::Hop, Sound::Hum, Sound::Rustle, Sound::Pop, Sound::Flap];
 
     #[test]
     fn they_are_short_and_neither_click_nor_crack() {

@@ -59,9 +59,10 @@ fn foods() -> [Entry; 4] {
     ]
 }
 
-fn others(asleep: bool) -> [Entry; 6] {
+fn others(asleep: bool) -> [Entry; 7] {
     [
         ("حمّمه", "Wash it", Event::Wash),
+        ("قصّ شعره", "Cut its fur", Event::Cut),
         ("العب معه", "Play with it", Event::Play),
         ("دعه يصنع شيئًا من ورق", "Let it fold some paper", Event::Papers),
         ("دعه يقفز من الأعلى", "Let it jump from high up", Event::Dive),

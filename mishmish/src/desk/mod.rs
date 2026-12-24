@@ -10,6 +10,7 @@ use crate::draw::props::Bubble;
 use crate::event::Event;
 use crate::geom::{v, V2};
 use crate::life::{Life, Status, Time, FRAME};
+use crate::look::Lived;
 use crate::see;
 use crate::settings::Settings;
 use crate::wish::Wish;
@@ -162,6 +163,7 @@ struct Drawn {
     unit: f32,
     /// Where the window was then.
     corner: Box4,
+    lived: Lived,
 }
 
 struct Desk {
@@ -381,7 +383,7 @@ impl Desk {
             Order::Event(event) => {
                 let time = self.time();
                 self.life.event(&event, time);
-                if matches!(event, Event::Feed { .. } | Event::Wash | Event::Play) {
+                if matches!(event, Event::Feed { .. } | Event::Wash | Event::Cut | Event::Play | Event::Anew) {
                     if self.resting {
                         self.save();
                     } else {
@@ -487,7 +489,7 @@ impl Desk {
         self.gone = None;
         let (unit, at) = (self.life.unit(), self.life.feet());
         // As large as it takes, around its middle.
-        let (aside, up, down) = reach(&self.life.settings().look, &sight);
+        let (aside, up, down) = reach(self.life.looks(), &sight);
         let middle = sight.feet + v(0.0, -48.0).turned(sight.pose.lean) * unit;
         let (left, top) = whole(middle - v(aside, up) * unit);
         let (wide, high) = ((aside * 2.0 * unit).ceil() as i32 + 1, ((up + down) * unit).ceil() as i32 + 1);
@@ -495,7 +497,7 @@ impl Desk {
         let from = v(left as f32, top as f32);
 
         let bubble = self.life.bubble();
-        let same = self.drawn.as_ref().is_some_and(|d| d.unit == unit && d.bubble == bubble && d.corner == corner && d.sight.feet == sight.feet && alike(&d.sight, &sight));
+        let same = self.drawn.as_ref().is_some_and(|d| d.unit == unit && d.lived == self.life.looks().lived && d.bubble == bubble && d.corner == corner && d.sight.feet == sight.feet && alike(&d.sight, &sight));
         if !same || !self.windows.is_visible() {
             if self.soft.is_some_and(|until| now > until) {
                 (self.stage, self.soft) = (None, None);
@@ -505,7 +507,7 @@ impl Desk {
             }
             let stage = self.stage.as_mut().unwrap();
             let within = sight.within.map(|w| rect(w.left - from.x, w.top - from.y, w.right - from.x, w.bottom - from.y));
-            stage.draw(&sight, bubble, &self.life.settings().look, unit, sight.feet - from, (wide as u32, high as u32), within)?;
+            stage.draw(&sight, bubble, self.life.looks(), unit, sight.feet - from, (wide as u32, high as u32), within)?;
             // Nobody sees an empty window, or one that is where it was.
             if self.windows.is_visible() {
                 self.windows.place(corner);
@@ -520,10 +522,10 @@ impl Desk {
         // Where it feels the pointer matters only when that is near.
         let near = Rect { left: left as f32 - 60.0, top: top as f32 - 60.0, right: (left + wide) as f32 + 60.0, bottom: (top + high) as f32 + 60.0 };
         if near.has(hand) || !self.windows.has_shape() {
-            let lines = crate::body::figure::outline(&self.life.settings().look, &sight.pose);
+            let lines = crate::body::figure::outline(self.life.looks(), &sight.pose);
             self.windows.shape(lines.into_iter().map(|l| l.into_iter().map(|p| { let p = p * unit + sight.feet - from; POINT { x: p.x.round() as i32, y: p.y.round() as i32 } }).collect()).collect());
         }
-        self.drawn = Some(Drawn { sight, bubble, at, unit, corner });
+        self.drawn = Some(Drawn { sight, bubble, at, unit, corner, lived: self.life.looks().lived });
         Ok(())
     }
 
@@ -560,7 +562,7 @@ fn exclusive() -> bool {
 /// Nobody could tell these two apart.
 fn alike(a: &Sight, b: &Sight) -> bool {
     let quiet = |s: &Sight| s.stars.is_none() && s.hearts < 0.01 && s.show.is_none() && s.dance.is_none() && s.chute.is_none() && s.balloon.is_none();
-    quiet(a) && quiet(b) && a.above == b.above && a.within == b.within && a.pose.off(&b.pose) < 0.001
+    quiet(a) && quiet(b) && a.above == b.above && a.cane == b.cane && a.within == b.within && a.pose.off(&b.pose) < 0.001
 }
 
 impl Drop for Desk {

@@ -7,6 +7,7 @@ use crate::body::figure::HEAD;
 use crate::body::motion::Sight;
 use crate::body::moves::{long, BALL};
 use crate::body::pose::Pose;
+use crate::clothes::HandKind;
 use crate::color::{hex, Rgb};
 use crate::geom::{mix, smooth, v, V2};
 use crate::look::Look;
@@ -114,6 +115,9 @@ impl Painter {
                 self.faded(shown, v(12.0, 12.0), |me| me.note(n % 3 == 1, NOTES[n % 3]))?;
             }
         }
+        if s.cane > 0.0 && look.clothes.hand.kind == HandKind::None {
+            self.cane(s.cane, s, look, view)?;
+        }
         if let Some((show, t)) = s.show {
             self.with(show, t, s, look, view)?;
         }
@@ -176,7 +180,7 @@ impl Painter {
                     self.heart(at, mix(2.0, 8.0, k), smooth(1.0, 0.65, k), view)?;
                 }
             }
-            _ => {}
+            _ => self.habit(show, t, s, look, view)?,
         }
         Ok(())
     }

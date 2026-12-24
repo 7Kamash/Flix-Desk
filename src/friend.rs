@@ -71,9 +71,15 @@ pub fn wake(at: [i32; 2]) {
     }
 }
 
+/// How he looks at this moment: his fur grows, gets dirty, and grey.
+fn look() -> Option<Look> {
+    let look = LOOK.lock().unwrap().clone()?;
+    Some(Look { lived: alive().map_or(look.lived, |its| its.state().lived), ..look })
+}
+
 /// One breath of him asleep: width, height and pixels of each picture.
 pub fn asleep(high: u32) -> Vec<(u32, u32, Vec<u8>)> {
-    let Some(look) = LOOK.lock().unwrap().clone() else { return Vec::new() };
+    let Some(look) = look() else { return Vec::new() };
     mishmish::asleep(&look, high, 16).map(|all| all.into_iter().map(|p| (p.width, p.height, p.pixels)).collect()).unwrap_or_default()
 }
 

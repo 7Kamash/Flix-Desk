@@ -265,6 +265,77 @@ mod tests {
     }
 
     #[test]
+    fn long_dirty_and_old_fur_is_seen_and_fits_into_the_picture() {
+        use crate::look::Lived;
+        let (w, h) = (150u32, 180u32);
+        let lived = [(0.0, 0.0, 0.0), (1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0), (1.0, 1.0, 1.0)];
+        for length in [10, 50, 100] {
+            let looks: Vec<Look> = lived.iter().map(|(hair, dirt, old)| { let mut l = Look { lived: Lived::of(*hair, *dirt, *old), ..Look::default() }; l.fur.length = length; l }).collect();
+            let all = portraits(&looks, w, h).unwrap();
+            let solid = |p: &Picture, x: u32, y: u32| p.pixels[((y * w + x) * 4 + 3) as usize];
+            for (n, p) in all.iter().enumerate() {
+                let edge = (0..w).map(|x| solid(p, x, 0).max(solid(p, x, h - 1))).chain((0..h).map(|y| solid(p, 0, y).max(solid(p, w - 1, y)))).max();
+                assert_eq!(edge, Some(0), "{length}, {:?} is cut off", lived[n]);
+                assert!(n == 0 || p.pixels.iter().zip(&all[0].pixels).filter(|(a, b)| a.abs_diff(**b) > 16).count() > 2000, "{length}, {:?}", lived[n]);
+            }
+            let many = |p: &Picture| p.pixels.iter().skip(3).step_by(4).filter(|a| **a > 128).count();
+            assert!(many(&all[1]) > many(&all[0]) * 104 / 100, "{length}: longer fur takes more room");
+        }
+    }
+
+    /// Everything of its fur and its habits on one sheet, for the eye.
+    #[test]
+    fn its_habits_can_be_drawn() {
+        use crate::body::habits;
+        use crate::look::Lived;
+        use crate::wish::Show;
+        let (w, h, across) = (210u32, 230u32, 8u32);
+        let mut painter = painter().unwrap();
+        let shows = [Show::Trim, Show::Blow, Show::Groom, Show::Dust, Show::Peekaboo, Show::Drum, Show::Butterfly, Show::Bubbles, Show::Juggle, Show::Ache];
+        let mut all: Vec<Picture> = Vec::new();
+        let mut put = |lived: Lived, s: &Sight, painter: &mut Painter| {
+            let look = Look { lived, ..Look::default() };
+            let doll = Doll::new(&look, 1.4);
+            let to = view(1.4, w as f32 / 2.0, h as f32 - 16.0);
+            let one = take(painter, w, h, |p| p.shadow(s, &to).and_then(|_| p.behind(s, &look, &to)).and_then(|_| p.creature(&doll, &s.pose, &to)).and_then(|_| p.around(s, &look, &to))).unwrap();
+            assert!(one.pixels.iter().skip(3).step_by(4).filter(|a| **a > 0).count() > 3000);
+            all.push(one);
+        };
+        for (hair, dirt, old) in [(0.0, 0.0, 0.0), (0.5, 0.0, 0.0), (1.0, 0.0, 0.0), (0.0, 0.5, 0.0), (0.0, 1.0, 0.0), (1.0, 1.0, 0.0), (0.0, 0.0, 1.0), (1.0, 0.0, 1.0)] {
+            let pose = habits::stoop(moves::stand(0.0), old);
+            put(Lived::of(hair, dirt, old), &Sight { pose, above: Some(0.0), cane: old, ..Sight::default() }, &mut painter);
+        }
+        for show in shows {
+            let long = habits::long(show);
+            let times = if show == Show::Trim { 16 } else { 8 };
+            for n in 0..times {
+                let t = long * (n as f32 + 0.5) / times as f32;
+                let stance = moves::show(show, t);
+                let hair = if show == Show::Trim { 1.0 - habits::shorn(t) } else if show == Show::Blow { 1.0 } else { 0.0 };
+                let lived = Lived::of(hair, if show == Show::Dust { 0.8 } else { 0.0 }, if show == Show::Ache { 1.0 } else { 0.0 });
+                put(lived, &Sight { pose: stance.pose, above: Some(0.0), show: Some((show, t)), clock: t, ..Sight::default() }, &mut painter);
+            }
+        }
+        for n in 0..8 {
+            let t = habits::SKID * (n as f32 + 0.5) / 8.0;
+            put(Lived::default(), &Sight { pose: habits::skid(moves::climb(20.0, 1.0), t), ..Sight::default() }, &mut painter);
+        }
+        if let Ok(to) = std::env::var("MM_OUT") {
+            let rows = all.len() as u32 / across;
+            let mut sheet = Picture { width: w * across, height: h * rows, pixels: vec![0; (w * across * h * rows * 4) as usize] };
+            for (n, one) in all.iter().enumerate() {
+                let (x, y) = (n as u32 % across * w, n as u32 / across * h);
+                for row in 0..h {
+                    let from = (row * w * 4) as usize;
+                    let at = (((y + row) * w * across + x) * 4) as usize;
+                    sheet.pixels[at..at + w as usize * 4].copy_from_slice(&one.pixels[from..from + w as usize * 4]);
+                }
+            }
+            sheet.save(std::path::Path::new(&format!("{to}/habits.png"))).unwrap();
+        }
+    }
+
+    #[test]
     fn every_kind_can_be_drawn_in_every_pose() {
         let mut painter = painter().unwrap();
         let base = Pose::default();

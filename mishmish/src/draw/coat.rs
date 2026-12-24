@@ -215,18 +215,22 @@ fn warm(own: Ramp, fur: Ramp) -> Ramp {
 impl Dye {
     pub fn of(look: &Look) -> Dye {
         let read = |text: &str, or: Rgb| Rgb::read(text).unwrap_or(or);
-        let own = read(&look.fur.color, hex(0xEDAA7C));
+        let (_, dirt, old) = look.lived.much();
+        // Dust and mud lie on all of it, and with the years it gets grey.
+        let worn = |c: Rgb, by: f32| c.to(hex(0xD9D6D2), 0.42 * old * by).to(hex(0x6E5A41), 0.50 * dirt * by);
+        let chosen = read(&look.fur.color, hex(0xEDAA7C));
+        let own = worn(chosen, 1.0);
         // Without a color of its own it is the fur, much lighter.
-        let [light, strong, which] = own.lch();
+        let [light, strong, which] = chosen.lch();
         let pale = |by: f32, of: f32| Rgb::from_lch([(light + by).min(0.95), strong * of, which + 12.0]);
-        let second = read(&look.fur.second, pale(0.13, 0.45));
+        let second = worn(read(&look.fur.second, pale(0.13, 0.45)), 0.95);
         let blush = read(&look.cheeks.color, hex(0xF58F7C));
-        let skin = read(&look.skin, pale(0.09, 0.62));
+        let skin = worn(read(&look.skin, pale(0.09, 0.62)), 0.36);
         let fur = Ramp::of(own);
         // A color of their own has shadows of its own too. They are small and
         // lie low, so they are drawn with the darker half of their colors.
         let low = |c: Rgb| { let r = Ramp::of(c); Ramp(std::array::from_fn(|i| r.at(i as f32 * 0.25 + 0.18))) };
-        let bare = |text: &str| Rgb::read(text).map_or(warm(Ramp::of(skin), fur), low);
+        let bare = |text: &str| Rgb::read(text).map_or(warm(Ramp::of(skin), fur), |c| low(worn(c, 0.5)));
         let c = &look.clothes;
         let two = |colors: [Option<Rgb>; 2]| colors.map(|c| Ramp::of(c.unwrap_or(hex(0xF4F5F8))));
         // Some leave the fingers bare.
@@ -234,7 +238,7 @@ impl Dye {
         Dye {
             fur,
             second: warm(Ramp::of(second), fur),
-            hair: Ramp::of(read(&look.hair.color, own)),
+            hair: Ramp::of(Rgb::read(&look.hair.color).map_or(own, |c| worn(c, 0.8))),
             leaf: Ramp::of(read(&look.hair.color, hex(0x8DB45C))),
             stem: Ramp::of(fur.at(0.0).to(hex(0x6F5A33), 0.6)),
             inner: warm(Ramp::of(second.to(blush, 0.34)), fur),
@@ -280,11 +284,12 @@ impl Coat {
     pub fn new(look: &Look, piece: &Piece, dye: &Dye, fine: f32) -> Option<Coat> {
         let length = look.fur.length.min(100) as f32 / 100.0;
         // On the screen a lock is never smaller than about three pixels.
-        let long = mix(1.5, 15.0, length.powf(1.1)).max(3.4 / fine);
+        let (grown, dirt, _) = look.lived.much();
+        let long = mix(1.5, 15.0, (length + 0.62 * grown).powf(1.1)).min(15.0 + 4.5 * grown).max(3.4 / fine);
         let wide = (long * 0.46).clamp(1.2, 5.0).max(2.6 / fine);
         let seed = match piece.part { Part::Tail => 1, Part::Leg(i) => 10 + i as u64, Part::Trunk => 2, Part::Arm(i) => 20 + i as u64, Part::Ear(i) => 30 + i as u64, Part::Head => 3, Part::Lock(i) => 40 + i as u64, Part::Bobble => 4, _ => 0 } * 17 + 100;
-        let base = Cut { long, wide, cover: 4.6, comb: 1.0, lift: 0.40, fall: 0.40, mess: 0.38, grain: 1.0, stray: 0.05, seed };
-        let short = |most: f32| { let long = long.min(most).max(3.0 / fine); Cut { long, wide: (long * 0.46).clamp(1.1, 5.0).max(2.4 / fine), ..base } };
+        let base = Cut { long, wide, cover: 4.6, comb: 1.0, lift: 0.40, fall: 0.40 + 0.45 * grown, mess: 0.38 + 0.26 * grown + 0.10 * dirt, grain: 1.0 + 0.3 * dirt, stray: 0.05 + 0.10 * grown, seed };
+        let short = |most: f32| { let long = long.min(most * (1.0 + 0.55 * grown)).max(3.0 / fine); Cut { long, wide: (long * 0.46).clamp(1.1, 5.0).max(2.4 / fine), ..base } };
         let (mut ramp, mut other) = (dye.fur, dye.second);
         let mut strands = match (&piece.solid, piece.part) {
             // Bare skin, and what it wears.
@@ -369,6 +374,12 @@ impl Coat {
                 all
             }
         };
+        if dirt > 0.0 && !matches!(piece.part, Part::Lock(_) | Part::Bobble) {
+            // Some places have more of it.
+            for s in &mut strands {
+                s.tone -= 0.20 * dirt * smooth(0.05, 0.45, hills(s.at.x * 2.9 + 3.0, s.at.y * 2.9 + s.at.z * 2.1, seed + 77));
+            }
+        }
         strands.retain(|s| !wear::covers(look, piece.part, s.at));
         Some(Coat { part: piece.part, strands, ramp, other, long })
     }
@@ -388,12 +399,12 @@ mod tests {
 
     #[test]
     fn a_coat_grows_the_same_each_time_and_not_too_thick() {
-        for length in [0, 20, 50, 100] {
-            let look = Look { fur: Fur { length, belly: true, ..Fur::default() }, ears: Ears { shape: EarShape::Round, size: 100 }, tail: Tail::Bushy, ..Look::default() };
+        for (length, lived) in [(0, 0.0), (20, 0.0), (50, 0.0), (100, 0.0), (50, 1.0), (100, 1.0)] {
+            let look = Look { lived: crate::look::Lived::of(lived, lived, lived), fur: Fur { length, belly: true, ..Fur::default() }, ears: Ears { shape: EarShape::Round, size: 100 }, tail: Tail::Bushy, ..Look::default() };
             let count = |fine: f32| {
                 let (a, b) = (coats(&look, fine), coats(&look, fine));
                 assert!(a.iter().zip(&b).all(|(a, b)| a.strands.len() == b.strands.len() && a.strands.iter().zip(&b.strands).all(|(a, b)| a.way == b.way && a.tone == b.tone)));
-                assert!(a.iter().flat_map(|c| &c.strands).all(|s| s.way.len() < 30.0 && s.tone.abs() < 0.6));
+                assert!(a.iter().flat_map(|c| &c.strands).all(|s| s.way.len() < 36.0 && s.tone.abs() < 0.75));
                 a.iter().map(|c| c.strands.len()).sum::<usize>()
             };
             let (small, large) = (count(1.2), count(5.0));

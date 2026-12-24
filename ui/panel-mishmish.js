@@ -3,7 +3,8 @@
 const FRIEND_TEXT = {
   ar: {
     mishmish: 'مشمش', 'mishmish.lead': 'كائن صغير من فرو يعيش على شاشتك: يمشي على شريط المهام، ويجلس فوق نوافذك، ويكبر معك.',
-    'm.call': 'نادِه إليك', 'm.name': 'اسمه', 'm.feed': 'أطعمه', 'm.age': n => n === 1 ? 'يومه الأول معك' : n === 2 ? 'يومه الثاني معك' : `معك منذ ${n} ${n <= 10 ? 'أيام' : 'يومًا'}`, 'm.away': 'شغّله ليأتي إلى شاشتك',
+    'm.call': 'نادِه إليك', 'm.name': 'اسمه', 'm.feed': 'أطعمه', 'm.age': n => n === 1 ? 'يومه الأول معك' : n === 2 ? 'يومه الثاني معك' : `معك منذ ${n} ${n <= 10 ? 'أيام' : 'يومًا'}`, 'm.old': 'كبير في السن',
+    'm.short': 'الشعر', 'm.cut': 'قصّ شعره', 'm.life': 'عمره', 'm.anew': 'ابدأ عمره من جديد', 'm.anew.note': 'يكبر خلال أسبوعين حتى يصير بطيئًا وسريع التعب، ويبقى كذلك. ومن هنا يعود إلى يومه الأول، وينسى ما تعلّمه من حركات. شكله وملابسه لا تتغير.', 'm.anew.done': 'عاد إلى يومه الأول', 'm.away': 'شغّله ليأتي إلى شاشتك',
     'm.food': 'الشبع', 'm.energy': 'الطاقة', 'm.clean': 'النظافة', 'm.joy': 'المزاج',
     'm.feed.apricot': 'مشمش', 'm.feed.cookie': 'بسكويت', 'm.feed.milk': 'حليب', 'm.feed.candy': 'حلوى', 'm.wash': 'حمّمه', 'm.play': 'العب معه', 'm.sleep': 'دعه ينام', 'm.wake': 'أيقظه',
     'm.do.stand': 'واقف ينظر حوله', 'm.do.sit': 'جالس', 'm.do.walk': 'يمشي', 'm.do.leap': 'يقفز', 'm.do.fall': 'يقع', 'm.do.climb': 'يتسلق', 'm.do.dazed': 'وقع قبل قليل', 'm.do.held': 'بين يديك', 'm.do.show': 'مشغول', 'm.do.dance': 'يرقص', 'm.do.sleep': 'نائم', 'm.do.leave': 'يغادر الشاشة', 'm.do.peek': 'يطل عليك', 'm.do.away': 'خارج الشاشة', 'm.do.glide': 'يهبط بسرواله مثل المظلة', 'm.do.hang': 'متعلق بنافذة', 'm.do.soar': 'يطير ببالون', 'm.do.bed': 'نائم في سريره في نوتشي', 'm.papers': 'دعه يصنع شيئًا من ورق',
@@ -20,7 +21,8 @@ const FRIEND_TEXT = {
   },
   en: {
     mishmish: 'Mishmish', 'mishmish.lead': 'A small furry creature that lives on your screen: it walks on the taskbar, sits on your windows, and grows up with you.',
-    'm.call': 'Call it to you', 'm.name': 'Its name', 'm.feed': 'Feed it', 'm.age': n => n === 1 ? 'Its first day with you' : `With you for ${n} days`, 'm.away': 'Turn it on, and it comes to your screen',
+    'm.call': 'Call it to you', 'm.name': 'Its name', 'm.feed': 'Feed it', 'm.age': n => n === 1 ? 'Its first day with you' : `With you for ${n} days`, 'm.old': 'Grown old',
+    'm.short': 'Hair', 'm.cut': 'Cut its fur', 'm.life': 'Its age', 'm.anew': 'Start its age over', 'm.anew.note': 'Within two weeks it grows old, slow and quickly tired, and stays that way. From here it goes back to its first day, and forgets the tricks it has learnt. Its look and its clothes stay.', 'm.anew.done': 'It is back on its first day', 'm.away': 'Turn it on, and it comes to your screen',
     'm.food': 'Fed', 'm.energy': 'Energy', 'm.clean': 'Clean', 'm.joy': 'Mood',
     'm.feed.apricot': 'An apricot', 'm.feed.cookie': 'A cookie', 'm.feed.milk': 'Milk', 'm.feed.candy': 'Candy', 'm.wash': 'Wash it', 'm.play': 'Play', 'm.sleep': 'Let it sleep', 'm.wake': 'Wake it up',
     'm.do.stand': 'Looking around', 'm.do.sit': 'Sitting', 'm.do.walk': 'Walking', 'm.do.leap': 'Leaping', 'm.do.fall': 'Falling', 'm.do.climb': 'Climbing', 'm.do.dazed': 'It has just fallen', 'm.do.held': 'In your hands', 'm.do.show': 'Busy', 'm.do.dance': 'Dancing', 'm.do.sleep': 'Asleep', 'm.do.leave': 'Leaving the screen', 'm.do.peek': 'Peeking at you', 'm.do.away': 'Off the screen', 'm.do.glide': 'Floating down on its shorts', 'm.do.hang': 'Hanging from a window', 'm.do.soar': 'Flying with a balloon', 'm.do.bed': 'Asleep in its bed in Notchi', 'm.papers': 'Let it fold some paper',
@@ -44,7 +46,7 @@ const FRIEND_ICON = {
 };
 /// Ready-made ones: what each leaves out is as at first.
 const FRIEND_LOOKS = [
-  ['مشمش', 'Mishmish', {}],
+  ['المعتاد', 'The usual one', {}],
   ['كراميل', 'Caramel', { fur: { color: '#E2CBAA', second: '#F6E8D2', length: 30, belly: false }, skin: '#F3D9B8', hair: { style: 'none' }, nose: { on: false }, eyes: { shape: 'bead', color: '#2E2522' } }],
   ['ورقة', 'Leaf', { fur: { color: '#EDAA7C', second: '#FBDDBD', length: 55, belly: false }, hair: { style: 'leaf', color: '#7DB35A' } }],
   ['دبدوب', 'Bear', { fur: { color: '#C99A66', second: '#F0DBB8', belly: true, length: 45 }, skin: '#F2D3AC', hair: { style: 'tuft' }, ears: { shape: 'round', size: 110 }, eyes: { shape: 'bead', color: '#3A2A20' } }],
@@ -176,7 +178,8 @@ const friendTabs = {
     const [get, set] = friendSet('sound');
     return [fRows(screens.length > 1 ? fRow('where', seg(where, ...friendSet('screen'))) : null, fNumber('high', 'size', 60, 300), fNumber('activity', 'activity', 0, 100),
       fRow('sound', toggle(get, v => { set(v); again(friendBody); }, t('m.sound'))), get() ? fNumber('volume', 'volume', 0, 100) : null),
-      group('m.does'), h('div', { className: 'rows two', 'data-rows': 'mishmish' }, ...['walk', 'climb', 'sleep', 'dream', 'dance', 'watch', 'knock', 'remind', 'peek', 'think', 'paper', 'tricks', 'slip'].map(k => fFlip('does.' + k, 'does.' + k)))];
+      group('m.does'), h('div', { className: 'rows two', 'data-rows': 'mishmish' }, ...['walk', 'climb', 'sleep', 'dream', 'dance', 'watch', 'knock', 'remind', 'peek', 'think', 'paper', 'tricks', 'slip'].map(k => fFlip('does.' + k, 'does.' + k))),
+      group('m.life'), h('div', { className: 'rows', 'data-rows': 'mishmish' }, row(t('m.anew'), t('m.anew.note'), friendAnew()))];
   },
 };
 function friendBody() {
@@ -198,13 +201,30 @@ setInterval(friendAsk, 1500);
 function friendFeels() {
   const n = friendNow;
   if (!$('#friend-doing')) return;
-  $('#friend-doing').textContent = n ? `${t('m.do.' + n.doing)} · ${t('m.age', n.age)}` : t(S.mishmish.on ? 'st.starting' : 'm.away');
-  for (const k of ['food', 'energy', 'clean', 'joy']) {
-    const now = Math.round((n?.needs[k] ?? 0) * 100), el = $(`[data-need=${k}]`);
+  $('#friend-doing').textContent = n ? `${t('m.do.' + n.doing)} · ${t('m.age', n.age)}${n.old >= .7 ? ' · ' + t('m.old') : ''}` : t(S.mishmish.on ? 'st.starting' : 'm.away');
+  for (const k of ['food', 'energy', 'clean', 'short', 'joy']) {
+    const now = Math.round((k === 'short' ? 1 - (n?.hair ?? 1) : n?.needs[k] ?? 0) * 100), el = $(`[data-need=${k}]`);
     $('.now', el).setAttribute('stroke-dasharray', now + ' 200'); $('b', el).textContent = n ? '\u200e' + now + '%' : ''; el.classList.toggle('low', !!n && now < 25);
   }
   const sleeps = n?.doing === 'sleep' || n?.doing === 'bed', bed = $('#friend-bed');
   bed.value = sleeps ? 'wake' : 'sleep'; bed.innerHTML = pcIcon(sleeps ? 'sunny' : 'sleep') + `<span>${t('m.' + bed.value)}</span>`;
+}
+
+/// Its new name, wherever the window says it.
+function friendNamed() {
+  for (const el of [$('#nav [value=mishmish] span'), $('#mishmish .page-head h2'), $('#mishmish .master b'), $('#title'), $('#parts [data-on=mishmish] b')]) if (el) el.textContent = t('mishmish');
+  document.querySelectorAll('.mod[data-on=mishmish] input, #mishmish .master input').forEach(el => { el.ariaLabel = t('mishmish'); });
+}
+/// Back to its first day: that has to be pressed twice.
+function friendAnew() {
+  const b = h('button', { id: 'friend-anew', className: 'ghost', textContent: t('m.anew'), onclick: () => {
+    clearTimeout(friendAnew.t);
+    const sure = b.classList.toggle('sure');
+    b.textContent = t(sure ? 'sure' : 'm.anew');
+    if (sure) friendAnew.t = setTimeout(() => { b.classList.remove('sure'); b.textContent = t('m.anew'); }, 4000);
+    else invoke('friend_do', { event: { kind: 'anew' } }).then(() => { toast(t('m.anew.done')); setTimeout(friendAsk, 300); }).catch(fail);
+  } });
+  return b;
 }
 
 function friendPage() {
@@ -212,7 +232,7 @@ function friendPage() {
   const act = (text, event, more = {}, sign) => h('button', { className: 'ghost', ...sign ? { html: pcIcon(sign) + `<span>${text}</span>` } : { textContent: text }, onclick: () => tell(event), ...more });
   const top = master('mishmish', 'mishmish', 'mishmish', t('mishmish'), '', () => setTimeout(friendAsk, 900));
   $('.switch', top).before(act(t('m.call'), { kind: 'call' }, { 'data-rows': 'mishmish' }));
-  const name = h('input', { className: 'friend-name', type: 'text', maxLength: 24, spellcheck: false, value: m.name, placeholder: t('mishmish'), ariaLabel: t('m.name'), title: t('m.name'), onchange: () => { S.mishmish.name = name.value.trim(); changed(true); } });
+  const name = h('input', { className: 'friend-name', type: 'text', maxLength: 24, spellcheck: false, value: m.name, placeholder: FRIEND_TEXT[S.lang === 'en' ? 'en' : 'ar'].mishmish, ariaLabel: t('m.name'), title: t('m.name'), onchange: () => { S.mishmish.name = name.value.trim(); changed(true); friendNamed(); } });
   setTimeout(() => { friendBody(); friendDraw(true); friendFeels(); });
   return [
     head('mishmish', () => S.mishmish = { ...copy(D.mishmish), on: m.on, name: m.name }),
@@ -220,9 +240,9 @@ function friendPage() {
     h('div', { className: 'friend' },
       h('div', { className: 'friend-room' }, h('img', { id: 'friend-now', alt: '', draggable: false })),
       h('div', { className: 'friend-side' }, name, h('p', { id: 'friend-doing', className: 'muted' }),
-        h('div', { className: 'needs' }, ...['food', 'energy', 'clean', 'joy'].map(k => h('div', { 'data-need': k }, h('div', { className: 'ring', html: `<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="28"/><circle class="now" cx="32" cy="32" r="28" pathLength="100" stroke-dasharray="0 200"/></svg>${pcIcon({ food: 'bowl', energy: 'charge', clean: 'drop', joy: 'heart' }[k])}` }), h('div', {}, h('b'), h('span', { textContent: t('m.' + k) }))))),
+        h('div', { className: 'needs' }, ...['food', 'energy', 'clean', 'short', 'joy'].map(k => h('div', { 'data-need': k }, h('div', { className: 'ring', html: `<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="28"/><circle class="now" cx="32" cy="32" r="28" pathLength="100" stroke-dasharray="0 200"/></svg>${pcIcon({ food: 'bowl', energy: 'charge', clean: 'drop', short: 'scissors', joy: 'heart' }[k])}` }), h('div', {}, h('b'), h('span', { textContent: t('m.' + k) }))))),
         h('div', { className: 'cares', 'data-rows': 'mishmish' }, h('span', { className: 'muted', textContent: t('m.feed') }), ...['apricot', 'cookie', 'milk', 'candy'].map(food => act(t('m.feed.' + food), { kind: 'feed', food }, {}, food))),
-        h('div', { className: 'cares', 'data-rows': 'mishmish' }, act(t('m.wash'), { kind: 'wash' }, {}, 'bath'), act(t('m.play'), { kind: 'play' }, {}, 'ball'), act(t('m.papers'), { kind: 'papers' }, {}, 'plane'), h('button', { id: 'friend-bed', className: 'ghost', value: 'sleep', textContent: t('m.sleep'), onclick: e => tell({ kind: e.target.value }) })))),
+        h('div', { className: 'cares', 'data-rows': 'mishmish' }, act(t('m.wash'), { kind: 'wash' }, {}, 'bath'), act(t('m.cut'), { kind: 'cut' }, {}, 'scissors'), act(t('m.play'), { kind: 'play' }, {}, 'ball'), act(t('m.papers'), { kind: 'papers' }, {}, 'plane'), h('button', { id: 'friend-bed', className: 'ghost', value: 'sleep', textContent: t('m.sleep'), onclick: e => tell({ kind: e.target.value }) })))),
     h('div', { className: 'tabs', role: 'tablist' }, ...FRIEND_TABS.map(k => h('button', { className: 'tab', role: 'tab', value: k, html: icon('m.' + k) + `<span>${t('m.tab.' + k)}</span>`, onclick: () => { friendTab = k; friendBody(); } }))),
     h('div', { id: 'friend-body', className: 'stack' }),
     h('p', { className: 'foot-note', textContent: t('m.foot') }),

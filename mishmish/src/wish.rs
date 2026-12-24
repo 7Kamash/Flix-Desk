@@ -82,6 +82,28 @@ pub enum Show {
     Sneeze,
     /// On one leg.
     Balance,
+    /// Throws three apricots around.
+    Juggle,
+    // What it does with its fur.
+    /// Combs it and cuts it.
+    Trim,
+    /// Blows the hair out of its eyes.
+    Blow,
+    /// Washes its face as a cat does.
+    Groom,
+    /// Beats the dust out.
+    Dust,
+    // And just so.
+    /// Hides behind its hands.
+    Peekaboo,
+    /// On its belly.
+    Drum,
+    /// One comes and sits on its nose.
+    Butterfly,
+    /// Of soap.
+    Bubbles,
+    /// Its back hurts: it is old.
+    Ache,
 }
 
 /// What it tries with its whole body.

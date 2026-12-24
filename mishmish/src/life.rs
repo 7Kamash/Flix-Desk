@@ -6,7 +6,9 @@ use crate::body::moves::KNOCKS;
 use crate::body::stunts;
 use crate::body::wear::{hat, thick};
 use crate::draw::props::Bubble;
+use crate::body::habits;
 use crate::event::Event;
+use crate::look::{Lived, Look};
 use crate::geom::{mix, v, V2};
 use crate::mind::{Mind, Needs, Seen, State, Thought};
 use crate::settings::Settings;
@@ -33,6 +35,12 @@ pub struct Status {
     pub age: u32,
     /// 0 when it is new, 1 when it has grown up.
     pub grown: f32,
+    /// 0 while it is young, 1 when it is as old as it gets.
+    pub old: f32,
+    /// How much too long its fur is, from 0 to 1.
+    pub hair: f32,
+    /// The same, and more, as it is drawn.
+    pub lived: Lived,
     pub needs: Needs,
     /// From -1 to 1.
     pub joy: f32,
@@ -49,6 +57,10 @@ pub struct Status {
 
 pub struct Life {
     set: Settings,
+    /// Its look, with what its days have done to that.
+    looks: Look,
+    /// How long and how dirty its fur was before somebody began to change that.
+    fur: (f32, f32),
     mind: Mind,
     body: Body,
     world: World,
@@ -62,6 +74,7 @@ pub struct Life {
     snored: f64,
     /// Whether its balloon carried it at the last step, or its shorts did.
     flew: (bool, bool),
+    skidded: bool,
     sounds: Vec<Sound>,
     /// Where its bed is on the desktop, as long as one can see that.
     bed: Option<Rect>,
@@ -74,11 +87,41 @@ impl Life {
     pub fn new(set: Settings, state: State, seed: u64) -> Life {
         let mut body = Body::new(set.high() / 100.0, seed);
         body.hat = hat(&set.look);
-        Life { set, mind: Mind::new(state, seed ^ 0x5eed), body, world: World::default(), time: Time::default(), pointer: V2::default(), think_at: 0.0, shown: None, bubble: None, snored: 0.0, flew: (false, false), sounds: Vec::new(), bed: None }
+        let mut life = Life { looks: set.look.clone(), fur: (state.hair, state.needs.dirt()), set, mind: Mind::new(state, seed ^ 0x5eed), body, world: World::default(), time: Time::default(), pointer: V2::default(), think_at: 0.0, shown: None, bubble: None, snored: 0.0, flew: (false, false), skidded: false, sounds: Vec::new(), bed: None };
+        life.live();
+        life
+    }
+
+    /// What it looks like just now.
+    pub fn looks(&self) -> &Look {
+        &self.looks
+    }
+
+    /// Its fur grows and gets dirty, and in the bath or below the scissors that
+    /// goes away little by little.
+    fn live(&mut self) {
+        let state = self.mind.state();
+        let now = (state.hair, state.needs.dirt());
+        let part = |show: Show, done: fn(f32) -> f32| match self.body.showing() {
+            Some((s, t)) if s == show => done(t),
+            // It is about to.
+            _ if self.mind.shows(show) => 0.0,
+            _ => 1.0,
+        };
+        let (cut, washed) = (part(Show::Trim, habits::shorn), part(Show::Wash, habits::washed));
+        if cut >= 1.0 {
+            self.fur.0 = now.0;
+        }
+        if washed >= 1.0 {
+            self.fur.1 = now.1;
+        }
+        self.looks.lived = Lived::of(mix(self.fur.0, now.0, cut), mix(self.fur.1, now.1, washed), self.mind.old());
+        (self.body.hair, self.body.old) = (now.0, self.mind.old());
     }
 
     pub fn set(&mut self, set: Settings) {
         self.set = set;
+        self.looks = Look { lived: self.looks.lived, ..self.set.look.clone() };
         self.body.hat = hat(&self.set.look);
         // In its bed all of that can wait, unless it gets up by itself.
         self.think_at = if self.is_in_bed() && !self.state().by_itself { f64::INFINITY } else { 0.0 };
@@ -127,6 +170,9 @@ impl Life {
         Status {
             age: self.mind.age(),
             grown: self.mind.grown(),
+            old: self.mind.old(),
+            hair: self.state().hair,
+            lived: self.looks.lived,
             needs: self.state().needs,
             joy: self.mind.mood().joy,
             tricks: self.state().tricks().collect(),
@@ -245,6 +291,7 @@ impl Life {
     pub fn pass(&mut self, time: Time) {
         self.time = time;
         self.ask(|mind, seen, _| { mind.pass(seen); None });
+        self.live();
     }
 
     pub fn touch(&mut self, at: Option<V2>) {
@@ -308,6 +355,9 @@ impl Life {
         // What carried it has closed.
         self.sounds.extend((self.flew.1 && self.body.doing() == "fall").then_some(Sound::Chirp));
         self.flew = flies;
+        let skids = self.body.is_skidding();
+        self.sounds.extend((skids && !self.skidded).then_some(Sound::Chirp));
+        self.skidded = skids;
         if self.body.doing() == "sleep" && self.time.now - self.snored > 14.0 {
             // Not at once, and not all night long.
             if self.snored > 0.0 && (self.time.now / 14.0) as u64 % 5 < 2 {
@@ -320,6 +370,7 @@ impl Life {
     pub fn event(&mut self, event: &Event, time: Time) {
         self.time = time;
         self.ask(|mind, seen, set| mind.event(event, seen, set));
+        self.live();
         self.think_at = self.mind.quiet_until(&self.set);
     }
 
@@ -345,6 +396,7 @@ impl Life {
             self.ask(|mind, seen, set| mind.step(seen, set));
             self.think_at = self.mind.quiet_until(&self.set).max(time.now + 1.0);
         }
+        self.live();
         self.think(dt.min(0.1));
     }
 
@@ -405,6 +457,15 @@ fn voices(show: Show) -> &'static [(f32, Sound)] {
         Show::PushUps => &[(3.10, Sound::Thud)],
         Show::Sneeze => &[(1.16, Sound::Chirp)],
         Show::Ball | Show::Wash => &[(0.5, Sound::Hum), (2.4, Sound::Hum)],
+        Show::Trim => &[(0.55, Sound::Comb), (1.27, Sound::Comb), (1.99, Sound::Comb), (3.05, Sound::Buzz), (4.20, Sound::Buzz), (5.80, Sound::Snip), (6.19, Sound::Snip), (6.57, Sound::Snip), (6.96, Sound::Snip), (7.34, Sound::Snip), (8.1, Sound::Chirp)],
+        Show::Blow => &[(0.60, Sound::Puff), (1.45, Sound::Puff)],
+        Show::Bubbles => &[(0.60, Sound::Puff), (2.95, Sound::Puff), (4.9, Sound::Chirp)],
+        Show::Dust => &[(0.35, Sound::Comb), (0.98, Sound::Comb), (1.61, Sound::Comb)],
+        Show::Peekaboo => &[(1.45, Sound::Giggle), (3.35, Sound::Giggle)],
+        Show::Drum => &[(0.3, Sound::Hum), (1.8, Sound::Hum)],
+        Show::Butterfly => &[(5.5, Sound::Chirp)],
+        Show::Juggle => &[(4.9, Sound::Chirp)],
+        Show::Ache => &[(0.7, Sound::Groan)],
         Show::Rummage(_) => &[(0.95, Sound::Rustle), (1.75, Sound::Rustle), (2.6, Sound::Rustle), (3.2, Sound::Rustle)],
         Show::Fold(_) => &[(0.45, Sound::Rustle), (1.05, Sound::Rustle), (1.65, Sound::Rustle)],
         _ => &[],
@@ -572,6 +633,31 @@ mod tests {
         assert_eq!(run.life.status().doing, "fall");
         run.go(15.0, |_, _| {});
         assert!(run.life.body.place().is_some() && !run.life.is_in_bed());
+    }
+
+    #[test]
+    fn its_fur_gets_shorter_below_the_scissors_and_clean_in_the_bath() {
+        let state = State { hair: 1.0, needs: Needs { clean: 0.1, ..Needs::default() }, ..State::default() };
+        let mut run = Run::new(desk(&[]), Settings::default());
+        run.life = Life::new(Settings::default(), state, 5);
+        run.life.look(desk(&[]));
+        run.go(12.0, |_, _| {});
+        assert_eq!((run.life.looks().lived.hair, run.life.looks().lived.dirt), (12, 12));
+        for (event, show) in [(Event::Cut, Show::Trim), (Event::Wash, Show::Wash)] {
+            let time = run.time();
+            run.life.event(&event, time);
+            let of = |life: &Life| if event == Event::Cut { life.looks().lived.hair } else { life.looks().lived.dirt };
+            assert_eq!(of(&run.life), 12, "not before it has begun");
+            let mut all = vec![12];
+            let mut seen = false;
+            run.go(12.0, |life, _| {
+                seen |= life.body.showing().is_some_and(|(s, _)| s == show);
+                all.push(of(life));
+            });
+            all.dedup();
+            assert!(seen && all.len() > 8 && *all.last().unwrap() == 0 && all.windows(2).all(|w| w[1] < w[0]), "{all:?}");
+        }
+        assert!(run.life.sounds().iter().any(|s| *s == Sound::Snip));
     }
 
     #[test]

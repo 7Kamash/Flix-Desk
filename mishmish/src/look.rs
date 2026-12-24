@@ -128,6 +128,35 @@ pub struct Look {
     pub ears: Ears,
     pub tail: Tail,
     pub clothes: Clothes,
+    /// What its days have done to it. Nobody chooses that, and no file has it.
+    #[serde(skip)]
+    pub lived: Lived,
+}
+
+/// Each in so many steps, for with every one of them its fur grows anew.
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Lived {
+    /// How much longer its fur is than it should be.
+    pub hair: u8,
+    pub dirt: u8,
+    /// How old it is: its fur gets lighter.
+    pub old: u8,
+}
+
+impl Lived {
+    pub const STEPS: f32 = 12.0;
+
+    /// Each from 0 to 1.
+    pub fn of(hair: f32, dirt: f32, old: f32) -> Lived {
+        let step = |much: f32| (much.clamp(0.0, 1.0) * Lived::STEPS).round() as u8;
+        Lived { hair: step(hair), dirt: step(dirt), old: step(old) }
+    }
+
+    /// The same, as numbers from 0 to 1.
+    pub fn much(self) -> (f32, f32, f32) {
+        let much = |step: u8| (step as f32 / Lived::STEPS).min(1.0);
+        (much(self.hair), much(self.dirt), much(self.old))
+    }
 }
 
 impl Default for Fur {
@@ -180,6 +209,7 @@ impl Default for Look {
             ears: Ears::default(),
             tail: Tail::None,
             clothes: Clothes::default(),
+            lived: Lived::default(),
         }
     }
 }

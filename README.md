@@ -31,7 +31,7 @@ Mishmish (Arabic for *apricot*) is what makes a desktop feel lived in. It doesn'
 
 - **It moves in your world.** It walks on the taskbar and the dock, climbs up the side of a window and sits on top. Close that window and it falls, and floats down with a parachute, a flying carpet or a bunch of balloons. Pick it up with the mouse, carry it, throw it.
 - **It takes part in what you do.** A song plays and it dances to the beat. A notification comes and it knocks on your screen from inside. It tells you of the time to pray and of a low battery.
-- **It has a life of its own.** Four needs (food, energy, cleanliness and mood) change through the day. It gets tired and sleeps, dreams of what happened, grows with the days and learns new tricks. It turns somersaults, and not all of them work.
+- **It has a life of its own.** Four needs (food, energy, cleanliness and mood) change through the day. It gets tired and sleeps, dreams of what happened, grows with the days, and so does its fur, and learns new tricks. It turns somersaults, and not all of them work.
 - **It knows when to go.** A game or a film fills the screen and it walks off. Now and then it peeks in from the edge; there is a switch for that.
 
 It is off at first. Turn it on at the *Mishmish* page.
@@ -46,7 +46,11 @@ Eleven ready-made looks and 40 outfits to begin with. Then choose each thing alo
 
 ### Take care of it, and put it to bed
 
-Right-click it for its card: how it is, four things to eat, a bath, a game, or a sheet of paper that it folds into something.
+Right-click it for its card: how it is, four things to eat, a bath, a haircut, a game, or a sheet of paper that it folds into something.
+
+**It needs you every two or three days.** Its fur grows beyond the length you chose, and it trips over it. It gets the color of dust, and it asks for a bath. Cut its fur with a comb, a clipper and scissors, and it is as long as before. **And it grows old**: within two weeks it gets slower, tires sooner and walks with a cane, and stays with you like that. On its page you can start its age over.
+
+<p align="center"><img src="docs/readme/en/mishmish-days.webp" alt="Mishmish clean, then with long fur, then dirty, then at its haircut, and old with its cane" width="860"></p>
 
 When it is tired, it flies to its bed in Notchi with its balloon, and it comes out again by itself when it is rested. Or put it to bed yourself: drag it to Notchi, and it stays there until you take it out or call it. It lies down and pulls up the blanket. **The room follows the real world**: morning, sunset or night in the window, with the rain, snow or sun of your city. When it is cold the blanket is a thick one up to its chin, and when it is hot there is a fan and no blanket. Click the window to draw the curtains: some of the sun still comes through the cloth, and at night the room gets darker still. The lamp and the ball are yours to play with, too.
 

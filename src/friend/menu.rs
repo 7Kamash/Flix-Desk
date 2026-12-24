@@ -110,9 +110,9 @@ impl Menu {
         let head = row(10.0, vec![him.wide(64.0).high(72.0), col(1.0, words).grow()]).pads([14.0, 12.0, 14.0, 10.0]);
 
         let mut all = vec![head];
-        if let Some(needs) = self.state.as_ref().map(|s| s.needs.clone()) {
-            let one = |sign, color, name: &'static str, part: f32| mid(4.0, vec![ring(sign, color, part), text(name, 11.0, 500, faint)]).wide(56.5);
-            all.push(row(6.0, vec![one("bowl", 0xFF9F45, t("الشبع", "Food"), needs.food), one("charge", 0xFFD24A, t("الطاقة", "Energy"), needs.energy), one("drop", 0x56C7F5, t("النظافة", "Clean"), needs.clean), one("heart", 0xFF7FA3, t("المزاج", "Mood"), needs.joy)]).pads([14.0, 0.0, 14.0, 12.0]));
+        if let Some((needs, fur)) = self.state.as_ref().map(|s| (s.needs.clone(), 1.0 - s.hair)) {
+            let one = |sign, color, name: &'static str, part: f32| mid(4.0, vec![ring(sign, color, part), text(name, 11.0, 500, faint)]).wide(44.0);
+            all.push(row(6.0, vec![one("bowl", 0xFF9F45, t("الشبع", "Food"), needs.food), one("charge", 0xFFD24A, t("الطاقة", "Energy"), needs.energy), one("drop", 0x56C7F5, t("النظافة", "Clean"), needs.clean), one("scissors", 0xB79CFF, t("الشعر", "Hair"), fur), one("heart", 0xFF7FA3, t("المزاج", "Mood"), needs.joy)]).pads([14.0, 0.0, 14.0, 12.0]));
         }
         let food = |name: &'static str, ar, en, food| {
             mid(4.0, vec![sign(name, 27.0, WHITE), text(t(ar, en), 11.5, 500, WHITE.fade(0.86))]).wide(56.5).high(62.0).round(13.0).fill(WHITE.fade(0.06)).near(accent.fade(0.34)).act(Event::Feed { food })
@@ -127,6 +127,7 @@ impl Menu {
         all.push(
             col(0.0, vec![
                 line("bath", "حمّمه", "Wash it", Event::Wash),
+                line("scissors", "قصّ شعره", "Cut its fur", Event::Cut),
                 line("ball", "العب معه", "Play with it", Event::Play),
                 line("plane", "دعه يصنع شيئًا من ورق", "Let it fold some paper", Event::Papers),
                 line("chute", "دعه يهبط بمظلته", "Let it come down by parachute", Event::Dive),
@@ -293,7 +294,7 @@ fn place(p: (i32, i32), (w, h): (i32, i32), area: &RECT, k: f32, arabic: bool) -
 
 /// His picture for the head, as large as it is shown.
 fn face(k: f32) -> Option<Photo> {
-    let look = super::LOOK.lock().unwrap().clone()?;
+    let look = super::look()?;
     let p = mishmish::portrait(&look, (64.0 * k) as u32, (72.0 * k) as u32).ok()?;
     Photo::new(p.width, p.height, p.pixels)
 }
@@ -375,7 +376,7 @@ mod tests {
             m.draw();
             let laid = m.laid.as_ref().unwrap();
             let acts: Vec<Event> = laid.spots.iter().filter_map(|s| s.act.clone()).collect();
-            assert_eq!(acts.len(), 10);
+            assert_eq!(acts.len(), 11);
             assert_eq!((acts.contains(&Event::Sleep), acts.contains(&Event::Wake)), (!asleep, asleep));
             assert!(laid.spots.iter().all(|s| s.at[0] >= 0.0 && s.at[2] <= WIDE && s.at[3] <= m.high));
             // With the keys: all of them, and around again.

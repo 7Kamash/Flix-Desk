@@ -459,7 +459,7 @@ fn head(look: &Look, pose: &Pose, pieces: &mut Vec<Piece>) {
         }
     }
 
-    let by = look.hair.size.clamp(50, 160) as f32 / 100.0;
+    let by = look.hair.size.clamp(50, 160) as f32 / 100.0 * (1.0 + 0.40 * look.lived.much().0);
     let style = if wear::hides_hair(look) { HairStyle::None } else { look.hair.style };
     let locks: Vec<(Piece, f32)> = hair(style).into_iter().enumerate().map(|(n, (points, wide, lies))| {
         let last = points.len() as f32 - 1.0;

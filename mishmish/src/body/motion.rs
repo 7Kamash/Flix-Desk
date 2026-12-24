@@ -4,6 +4,7 @@
 //! desktop, everything about the body itself in units.
 use super::chutes;
 use super::figure::reaching;
+use super::habits;
 use super::moves::{self, Stance};
 use super::paper;
 use super::peek::Peek;
@@ -41,6 +42,8 @@ const SLIPS: f32 = 5600.0;
 const TRIPS: (f32, f32) = (0.07, 0.18);
 const SHORT: f32 = 160.0;
 const STEADY: f32 = 40.0;
+/// On so many of a hundred ways up the side of a window it loses its hold.
+const SKIDS: f32 = 0.20;
 /// So often what carries it down closes by mistake, and with less than that
 /// below it, in units, it would be no fun.
 const CLOSES: f32 = 0.20;
@@ -191,6 +194,8 @@ pub struct Sight {
     pub stars: Option<f32>,
     /// Hearts, for having been stroked.
     pub hearts: f32,
+    /// How much of its cane is there.
+    pub cane: f32,
     pub show: Option<(Show, f32)>,
     /// The beats since it began to dance.
     pub dance: Option<f32>,
@@ -217,6 +222,14 @@ pub struct Body {
     /// How often its feet slip, and what carries it down closes by mistake: 0
     /// is never, and 1 as usual.
     pub clumsy: f32,
+    /// How much too long its fur is, which it trips over, and how old it is:
+    /// both from 0 to 1.
+    pub hair: f32,
+    pub old: f32,
+    /// Where it loses its hold on the side of a window.
+    skid: Option<Skid>,
+    /// How much it leans on its cane.
+    cane: f32,
     /// As on a clock, about its feet.
     angle: f32,
     speed: V2,
@@ -288,6 +301,16 @@ pub struct Body {
     felt: Vec<Felt>,
 }
 
+/// Down the side of a window, all in units.
+#[derive(Clone, Copy, Debug)]
+struct Skid {
+    /// So far below the upper edge it begins, and so far it goes.
+    at: f32,
+    far: f32,
+    /// For how long it has been slipping, in seconds.
+    since: Option<f32>,
+}
+
 /// The pointer on its fur.
 #[derive(Clone, Copy, Debug, Default)]
 struct Stroke {
@@ -312,6 +335,10 @@ impl Body {
             thick: 0.0,
             hat: 0.0,
             clumsy: 0.0,
+            hair: 0.0,
+            old: 0.0,
+            skid: None,
+            cane: 0.0,
             chute: ChuteKind::None,
             with: ChuteKind::Shorts,
             failed: None,
@@ -709,11 +736,27 @@ impl Body {
 
     /// Whether its foot slides away on a way that long, in units, and where.
     fn stumbles(&mut self, long: f32, fast: bool) -> Option<(f32, bool)> {
-        let often = if fast { TRIPS.1 } else { TRIPS.0 } * self.clumsy;
+        let often = if fast { TRIPS.1 } else { TRIPS.0 } * self.clumsy * (1.0 + 2.6 * self.hair);
         if often <= 0.0 || long < SHORT || self.clock - self.slid < STEADY || self.dice.roll() >= often {
             return None;
         }
         Some(((long * self.dice.between(0.35, 0.75)).max(96.0), self.dice.roll() < 0.55))
+    }
+
+    /// Whether it loses its hold on a way up that begins so far below the edge.
+    fn skids(&mut self, down: f32) -> Option<Skid> {
+        let long = down - moves::TOP;
+        if long < 70.0 || self.dice.roll() >= SKIDS * self.clumsy {
+            return None;
+        }
+        // Not further than it has come by then.
+        let come = long * self.dice.between(0.40, 0.80);
+        Some(Skid { at: down - come, far: (come * 0.85).min(self.dice.between(55.0, 130.0)), since: None })
+    }
+
+    /// Whether it is slipping down there just now.
+    pub fn is_skidding(&self) -> bool {
+        matches!(self.doing, Doing::Climb { .. }) && self.skid.is_some_and(|s| s.since.is_some())
     }
 
     /// Turns to where there is room for something that takes it so far, in
@@ -1200,7 +1243,7 @@ impl Body {
                 // It begins and ends slowly.
                 // What is far away makes it run.
                 let top = if fast { 84.0 + ((gap.abs() / u - 250.0) * 0.12).clamp(0.0, 150.0) } else { 33.0 } * u;
-                let speed = top * smooth(0.05, 0.40, t).max(0.05) * mix(0.35, 1.0, smooth(0.0, 12.0 * u, gap.abs())) * (1.0 - self.fear());
+                let speed = top * (1.0 - 0.45 * self.old) * smooth(0.05, 0.40, t).max(0.05) * mix(0.35, 1.0, smooth(0.0, 12.0 * u, gap.abs())) * (1.0 - self.fear());
                 if let Some((_, falls)) = self.trips.filter(|(left, _)| self.clumsy > 0.0 && gap.abs() < left * u) {
                     // Then it goes on.
                     (self.trips, self.slid) = (None, self.clock);
@@ -1245,11 +1288,22 @@ impl Body {
                     self.next(world);
                 }
             }
-            Doing::Climb { pane, side, down, way } => {
+            Doing::Climb { pane, side, mut down, way } => {
                 let Some(p) = world.pane(pane).map(|p| p.at) else { return self.lose(Felt::Fell) };
                 // Hand over hand: it goes up when it pulls. A long way it goes
                 // faster.
-                let step = 47.0 * dt * moves::pull(way) * smooth(0.0, 0.4, t) * (1.0 + smooth(250.0, 900.0, down / u) * 0.9);
+                let step = 47.0 * dt * moves::pull(way) * smooth(0.0, 0.4, t) * (1.0 + smooth(250.0, 900.0, down / u) * 0.9) * (1.0 - 0.35 * self.old);
+                let mut step = step;
+                if let Some(s) = self.skid.as_mut().filter(|s| s.since.is_some() || down / u <= s.at) {
+                    let was = s.since.unwrap_or(0.0);
+                    s.since = Some(was + dt);
+                    // Down, and its hands stay as they are.
+                    let slid = s.far * (habits::slides(was + dt) - habits::slides(was));
+                    if was + dt >= habits::SKID {
+                        self.skid = None;
+                    }
+                    (down, step) = (down + slid * u, 0.0);
+                }
                 let down = down - step * u;
                 let edge = if side < 0.0 { p.left } else { p.right };
                 self.at = v(edge + side * ASIDE * u, p.top + down);
@@ -1568,7 +1622,11 @@ impl Body {
                 let edge = world.pane(pane).map(|p| if side < 0.0 { p.at.left } else { p.at.right } + side * ASIDE * u);
                 let near = edge.is_some_and(|x| (x - to.x).abs() < 30.0 * u);
                 match world.pane(pane) {
-                    Some(p) if near && p.at.bottom > self.at.y - 60.0 * u => return self.begin(Doing::Climb { pane, side, down: self.at.y - p.at.top, way: 0.0 }),
+                    Some(p) if near && p.at.bottom > self.at.y - 60.0 * u => {
+                        let down = self.at.y - p.at.top;
+                        self.skid = self.skids(down / u);
+                        return self.begin(Doing::Climb { pane, side, down, way: 0.0 });
+                    }
                     _ => self.doing = Doing::Fly { jump: None, spin: 0.0, hard: None },
                 }
             }
@@ -1640,7 +1698,10 @@ impl Body {
                 moves::leap((-self.speed.y / (420.0 * self.unit)).clamp(-1.0, 1.0), side).into()
             }
             Doing::Fly { jump: None, .. } => moves::tumble(self.clock, (self.speed.y.abs() / (900.0 * self.unit)).min(1.0)).into(),
-            Doing::Climb { side, way, .. } => moves::climb(way, -side).into(),
+            Doing::Climb { side, way, .. } => {
+                let climbs = moves::climb(way, -side);
+                self.skid.and_then(|s| s.since).map_or(climbs, |t| habits::skid(climbs, t)).into()
+            }
             Doing::Over { side, .. } => moves::over(t, -side).1.into(),
             Doing::Float => moves::floating(t).into(),
             Doing::Chute { .. } => self.failed.map_or(chutes::pose(self.with, t, self.clock, self.angle), |at| stunts::dropped(self.clock - at)).into(),
@@ -1660,7 +1721,7 @@ impl Body {
             Doing::Show(show) => {
                 let mut s = moves::show(show, t);
                 // What takes the whole body can't be done sitting.
-                let whole = matches!(show, Show::Hop | Show::Flip | Show::Spin | Show::Shake | Show::Stretch | Show::Knock | Show::Bow | Show::Fold(_));
+                let whole = matches!(show, Show::Hop | Show::Flip | Show::Spin | Show::Shake | Show::Stretch | Show::Knock | Show::Bow | Show::Fold(_) | Show::Trim | Show::Juggle | Show::Ache);
                 if self.sits() && !whole {
                     let sit = moves::sit(self.clock, edge);
                     (s.pose.up, s.pose.feet) = (sit.up + s.pose.up, sit.feet);
@@ -1743,9 +1804,19 @@ impl Body {
         if fear > 0.0 {
             target = target.to(&moves::clutch(self.clock), fear);
         }
+        if self.old > 0.0 && matches!(self.doing, Doing::Stand { .. } | Doing::Sit { .. } | Doing::Walk { .. } | Doing::Land) {
+            target = habits::stoop(target, self.old);
+        }
+        // Then it walks with a cane.
+        let leans = self.old > 0.7 && fear <= 0.0 && matches!(self.doing, Doing::Stand { .. } | Doing::Walk { fast: false, .. });
+        self.cane = if leans { (self.cane + dt / 0.4).min(1.0) } else { (self.cane - dt / 0.25).max(0.0) };
+        if self.cane > 0.0 {
+            let holds = super::pose::Arm { up: 0.30, forward: target.arms[1].forward * 0.4 + 0.30, bend: 0.10, more: 0.0 };
+            target.arms[1] = target.arms[1].to(&holds, self.cane);
+        }
         target.busy = match self.doing {
             Doing::Climb { .. } | Doing::Over { .. } | Doing::Dangle { .. } | Doing::Up { .. } | Doing::Chute { .. } | Doing::Covered | Doing::Soar { .. } | Doing::Peek { .. } => 1.0,
-            Doing::Show(Show::Rummage(_) | Show::Fold(_) | Show::Eat(_) | Show::Ball | Show::Clap | Show::Wash | Show::Think | Show::Bow | Show::Sulk | Show::Spin | Show::Hop | Show::Flip) => 1.0,
+            Doing::Show(Show::Rummage(_) | Show::Fold(_) | Show::Eat(_) | Show::Ball | Show::Clap | Show::Wash | Show::Think | Show::Bow | Show::Sulk | Show::Spin | Show::Hop | Show::Flip | Show::Trim | Show::Groom | Show::Dust | Show::Peekaboo | Show::Drum | Show::Bubbles | Show::Juggle | Show::Ache) => 1.0,
             _ => target.busy.max(fear),
         };
 
@@ -1949,6 +2020,7 @@ impl Body {
                 _ => None,
             },
             hearts: self.stroke.good,
+            cane: self.cane,
             show: self.showing(),
             dance: matches!(self.doing, Doing::Dance { .. }).then_some(self.beat),
             chute: match self.doing {
@@ -2058,6 +2130,35 @@ mod tests {
             assert!(did.contains(&how), "{how}");
             assert!(b.place() == Some(Place::Pane(7)) && (b.at.x - 900.0).abs() < 2.0 && b.at.y == window.top, "{:?}", b.at);
         }
+    }
+
+    #[test]
+    fn on_one_way_up_of_five_it_loses_its_hold_slides_down_and_climbs_on() {
+        let w = desk(&[(7, HIGH)]);
+        let mut skids = [0, 0];
+        for (n, clumsy) in [0.0, 1.0].into_iter().enumerate() {
+            for seed in 0..if n == 0 { 10 } else { 120 } {
+                let mut b = there(&w, 300.0);
+                (b.dice, b.clumsy) = (Dice::new(seed * 7 + 1), clumsy);
+                b.wish(Wish::Go { place: Place::Pane(7), x: 900.0, fast: false }, &w);
+                let (mut slid, mut low, mut steps) = (0.0f32, f32::MIN, 0);
+                while b.busy() && steps < 4200 {
+                    let (was, before) = (b.at.y, b.is_skidding());
+                    run(&mut b, &w, 0.017);
+                    steps += 1;
+                    if before && b.is_skidding() {
+                        slid += b.at.y - was;
+                        low = low.max(b.at.y);
+                        assert!(b.at.y >= was - 0.01 && b.at.y - was < 14.0 && b.sight(&w).unwrap().pose.is_sound(), "{was} {} {}", b.at.y, b.unit);
+                    }
+                }
+                skids[n] += (slid > 0.0) as u32;
+                assert!(low < 1392.0 && b.place() == Some(Place::Pane(7)) && (b.at.x - 900.0).abs() < 2.0, "{seed}: {:?}", b.at);
+                assert!(slid == 0.0 || slid > 25.0, "{slid}");
+            }
+        }
+        println!("{} of 120", skids[1]);
+        assert!(skids[0] == 0 && (12..=36).contains(&skids[1]), "{skids:?}");
     }
 
     #[test]
