@@ -1,7 +1,7 @@
 # Flix Desk: one program for the look of Windows. GPL-3.0-or-later, as the modules in native/mods are.
 [package]
 name = "flix-desk"
-version = "2.7.0"
+version = "2.8.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
 publish = false
@@ -24,9 +24,11 @@ serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }
 pdb = "0.8"
 # Runs the device files in src/battery/hub.
+# The creature on the desktop, in its own folder.
+mishmish = { path = "mishmish", features = ["sources"] }
 rquickjs = { version = "0.15", default-features = false }
 # Only for COM: the interfaces of the desktop and of drag and drop, which windows-sys leaves out.
-windows = { version = "0.62", features = ["ApplicationModel", "Data_Xml_Dom", "Devices_Bluetooth", "Devices_Enumeration", "Devices_Radios", "Foundation", "Foundation_Collections", "Graphics_Effects", "Media_Control", "Networking_Connectivity", "Networking_NetworkOperators", "Storage_Streams", "System", "UI_Composition_Desktop", "UI_Notifications", "UI_Notifications_Management", "Win32_Foundation", "Win32_Graphics_Direct2D", "Win32_Graphics_Direct2D_Common", "Win32_Graphics_DirectWrite", "Win32_Graphics_Dxgi_Common", "Win32_Graphics_Gdi", "Win32_Media_Audio", "Win32_Media_Audio_Endpoints", "Win32_Media_KernelStreaming", "Win32_Storage_FileSystem", "Win32_System_Com", "Win32_System_Com_StructuredStorage", "Win32_System_DataExchange", "Win32_System_Memory", "Win32_System_Ole", "Win32_System_SystemServices", "Win32_System_TaskScheduler", "Win32_System_Variant", "Win32_System_WinRT", "Win32_System_WinRT_Composition", "Win32_System_WinRT_Graphics_Direct2D", "Win32_UI_Shell", "Win32_UI_Shell_Common", "Win32_UI_Shell_PropertiesSystem"] }
+windows = { version = "0.62", features = ["ApplicationModel", "Data_Xml_Dom", "Devices_Bluetooth", "Devices_Enumeration", "Devices_Radios", "Foundation", "Foundation_Collections", "Graphics_Effects", "Media_Control", "Networking_Connectivity", "Networking_NetworkOperators", "Storage_Streams", "System", "UI_Composition_Desktop", "UI_Notifications", "UI_Notifications_Management", "Win32_Foundation", "Win32_Graphics_Direct2D", "Win32_Graphics_Direct2D_Common", "Win32_Graphics_DirectWrite", "Win32_Graphics_Dxgi_Common", "Win32_Graphics_Gdi", "Win32_Graphics_Imaging", "Win32_Media_Audio", "Win32_Media_Audio_Endpoints", "Win32_Media_MediaFoundation", "Win32_Media_KernelStreaming", "Win32_Storage_FileSystem", "Win32_System_Com", "Win32_System_Com_StructuredStorage", "Win32_System_DataExchange", "Win32_System_LibraryLoader", "Win32_System_Memory", "Win32_System_Ole", "Win32_System_SystemServices", "Win32_System_TaskScheduler", "Win32_System_Threading", "Win32_System_Variant", "Win32_System_WinRT", "Win32_System_WinRT_Composition", "Win32_System_WinRT_Graphics_Direct2D", "Win32_UI_Shell", "Win32_UI_Shell_Common", "Win32_UI_Shell_PropertiesSystem"] }
 windows-core = "0.62"
 # The engine of the pages, that Tauri brings: how much memory it may keep.
 webview2-com = "0.39"
@@ -38,6 +40,7 @@ windows-sys = { version = "0.61", features = [
   "Win32_Devices_HumanInterfaceDevice",
   "Win32_Devices_Properties",
   "Win32_Foundation",
+  "Win32_Globalization",
   "Win32_Graphics_Dwm",
   "Win32_Graphics_Gdi",
   "Win32_Graphics_GdiPlus",
@@ -66,6 +69,7 @@ windows-sys = { version = "0.61", features = [
   "Win32_System_RestartManager",
   "Win32_System_Shutdown",
   "Win32_System_Threading",
+  "Win32_System_Time",
   "Win32_System_WindowsProgramming",
   "Win32_UI_Accessibility",
   "Win32_UI_Controls",

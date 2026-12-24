@@ -1,14 +1,15 @@
 //! What is on the desktop: the clock, the date, the prayer times, the adhkar
-//! and the verse. Each chosen screen has one see-through window for all of
-//! them, below every other window and above the wallpaper and its icons. The
-//! page in it is `ui/desk`.
+//! the verse and the hadith, below every other window and above the wallpaper
+//! and its icons (desk/widgets.rs). While they are arranged, or something is
+//! read, a chosen screen has a see-through window with the page `ui/desk`.
+mod widgets;
 use crate::battery::{screens, Screen};
 use crate::icons::{self, Icons, Place};
 use crate::process::wide;
 use crate::settings;
 use serde::Deserialize;
 use serde_json::{json, Map, Value};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{Arc, Mutex};
@@ -19,6 +20,7 @@ use windows::Win32::UI::Shell::{DesktopWallpaper, IDesktopWallpaper, IShellDispa
 use windows_sys::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
 use windows_sys::Win32::Graphics::Dwm::{DwmSetWindowAttribute, DWMWA_EXCLUDED_FROM_PEEK};
 use windows_sys::Win32::Graphics::Gdi::{CombineRgn, CreateRectRgn, DeleteObject, SetWindowRgn, RGN_OR};
+use windows_sys::Win32::System::Ole::OleInitialize;
 use windows_sys::Win32::System::Threading::{GetCurrentProcessId, GetCurrentThreadId};
 use windows_sys::Win32::UI::Accessibility::{SetWinEventHook, HWINEVENTHOOK};
 use windows_sys::Win32::UI::Shell::{DefSubclassProc, SetWindowSubclass};
@@ -29,6 +31,8 @@ const CHANGED: u32 = WM_APP + 1;
 /// What `CHANGED` is about, when it isn't the settings.
 const FRONT: usize = 1;
 const ICONS: usize = 2;
+const KEPT: usize = 3;
+const SOUND: usize = 4;
 
 /// The wallpaper of one screen, as Windows shows it there.
 #[derive(Clone, PartialEq, Default)]
@@ -56,6 +60,12 @@ struct Shared {
     through: AtomicBool,
     thread: AtomicU32,
     arranging: AtomicBool,
+    /// What is read in a page, and on which screen.
+    sheet: Mutex<Option<(String, &'static str)>>,
+    /// The pages that have drawn themselves.
+    ready: Mutex<HashSet<String>>,
+    /// What the sound said, and which one.
+    heard: Mutex<Vec<(u32, crate::voice::Heard)>>,
 }
 
 #[derive(Clone)]
@@ -83,10 +93,19 @@ impl Desk {
             through: AtomicBool::new(false),
             thread: AtomicU32::new(0),
             arranging: AtomicBool::new(false),
+            sheet: Mutex::default(),
+            ready: Mutex::default(),
+            heard: Mutex::default(),
         });
         let own = shared.clone();
         crate::process::task("desktop", move || run(own));
         Self(shared)
+    }
+
+    /// Only what is kept, for the tests of others.
+    #[cfg(test)]
+    pub fn still(app: &AppHandle, file: std::path::PathBuf, kept: Value) -> Self {
+        Self(Arc::new(Shared { app: app.clone(), settings: Mutex::new(part(&settings::Settings::defaults())), kept: Mutex::new(kept), file, shown: Mutex::default(), walls: Mutex::default(), icons: Mutex::default(), through: AtomicBool::new(false), thread: AtomicU32::new(0), arranging: AtomicBool::new(false), sheet: Mutex::default(), ready: Mutex::default(), heard: Mutex::default() }))
     }
 
     pub fn apply(&self, all: &settings::Settings) {
@@ -110,7 +129,6 @@ impl Desk {
     pub fn load(&self, label: &str) -> Value {
         let s = self.0.settings.lock().unwrap().clone();
         let shown = self.0.shown.lock().unwrap();
-        let first = shown.keys().min().is_some_and(|l| l == label);
         json!({
             "desk": s.0,
             "lang": s.1,
@@ -118,8 +136,10 @@ impl Desk {
             "text": s.3,
             "kept": *self.0.kept.lock().unwrap(),
             "screen": shown.get(label),
-            "here": of_desk(&s.0).contains_key(label),
-            "lead": first,
+            "here": self.0.arranging.load(Ordering::Relaxed) && of_desk(&s.0).contains_key(label),
+            // Another verse, and what a prayer's time brings, is up to the widgets.
+            "lead": false,
+            "sheet": self.0.sheet.lock().unwrap().as_ref().filter(|s| s.0 == label).map(|s| s.1),
             "wall": wall_json(&self.0, label, shown.get(label)),
             "arranging": self.0.arranging.load(Ordering::Relaxed),
             "icons": shown.get(label).map(|s| icons_json(&self.0, label, s)),
@@ -142,14 +162,19 @@ impl Desk {
 
     /// Changes only what `patch` names; every page hears of it.
     pub fn keep(&self, patch: Map<String, Value>) -> Result<(), String> {
-        let mut kept = self.0.kept.lock().unwrap();
-        for (key, value) in patch.iter() {
-            kept[key] = value.clone();
-        }
-        let part = self.0.file.with_extension("part");
-        std::fs::write(&part, kept.to_string()).and_then(|_| std::fs::rename(&part, &self.0.file)).map_err(|e| e.to_string())?;
-        let _ = self.0.app.emit("desk-kept", patch);
-        Ok(())
+        self.0.keep(patch)
+    }
+
+    /// A page has drawn itself: it can take the place of the widgets.
+    pub fn ready(&self, label: &str) {
+        self.0.ready.lock().unwrap().insert(label.to_owned());
+        self.wake();
+    }
+
+    /// The person has read enough.
+    pub fn close_sheet(&self) {
+        *self.0.sheet.lock().unwrap() = None;
+        self.wake();
     }
 
     /// The desktop comes up with everything on it ready to be dragged, and
@@ -158,6 +183,7 @@ impl Desk {
         if self.0.arranging.swap(on, Ordering::Relaxed) == on {
             return;
         }
+        *self.0.sheet.lock().unwrap() = None;
         self.wake();
         let _ = self.0.app.emit("desk-arrange", on);
         let own = self.0.clone();
@@ -169,6 +195,12 @@ impl Desk {
             if on {
                 // The page has the keyboard for Ctrl+Z and Escape until something else is clicked.
                 std::thread::sleep(std::time::Duration::from_millis(700));
+                for _ in 0..50 {
+                    if !own.ready.lock().unwrap().is_empty() {
+                        break;
+                    }
+                    std::thread::sleep(std::time::Duration::from_millis(100));
+                }
                 let first = own.shown.lock().unwrap().keys().min().cloned();
                 if let Some(window) = first.filter(|_| own.arranging.load(Ordering::Relaxed)).and_then(|l| own.app.get_webview_window(&l)) {
                     let _ = window.set_focus();
@@ -183,6 +215,40 @@ impl Shared {
         let thread = self.thread.load(Ordering::Acquire);
         if thread != 0 {
             unsafe { PostThreadMessageW(thread, CHANGED, about, 0) };
+        }
+    }
+
+    fn keep(&self, patch: Map<String, Value>) -> Result<(), String> {
+        {
+            let mut kept = self.kept.lock().unwrap();
+            for (key, value) in patch.iter() {
+                kept[key] = value.clone();
+            }
+            let part = self.file.with_extension("part");
+            std::fs::write(&part, kept.to_string()).and_then(|_| std::fs::rename(&part, &self.file)).map_err(|e| e.to_string())?;
+        }
+        let _ = self.app.emit("desk-kept", patch);
+        self.post(KEPT);
+        Ok(())
+    }
+
+    /// The tafsir, the whole surah, the adhkar or what a hadith means.
+    fn open_sheet(&self, label: &str, what: &'static str) {
+        let was = self.sheet.lock().unwrap().replace((label.to_owned(), what));
+        if was.is_some_and(|w| w.0 == label) {
+            let _ = self.app.emit_to(label, "desk-sheet", what);
+        }
+        self.post(0);
+    }
+}
+
+/// What was dragged may be another icon's place now.
+fn settled(shared: &Shared, dragged: bool) {
+    if dragged {
+        // Explorer needs a moment to put it down.
+        for wait in [120, 500] {
+            std::thread::sleep(std::time::Duration::from_millis(wait));
+            shared.post(ICONS);
         }
     }
 }
@@ -209,13 +275,7 @@ fn let_through(shared: &Arc<Shared>, window: &WebviewWindow, buttons: Vec<Piece>
         let on = |places: &[Place], x, y| places.iter().any(|p| icons::holds(p, x, y));
         let dragged = icons::let_through(hwnd, |x, y| on(&shared.icons.lock().unwrap(), x, y) && !on(&buttons, x, y));
         shared.through.store(false, Ordering::Release);
-        if dragged {
-            // Explorer needs a moment to put it down.
-            for wait in [120, 500] {
-                std::thread::sleep(std::time::Duration::from_millis(wait));
-                shared.post(ICONS);
-            }
-        }
+        settled(&shared, dragged);
     });
 }
 
@@ -477,30 +537,55 @@ fn place(window: HWND, screen: &Screen) {
 
 struct Keeper {
     shared: Arc<Shared>,
-    windows: HashMap<String, HWND>,
+    widgets: widgets::Widgets,
+    /// The pages, and whether they are there to arrange things.
+    windows: HashMap<String, (HWND, bool)>,
     wallpaper: Option<IDesktopWallpaper>,
     icons: Icons,
 }
 
 impl Keeper {
-    fn update(&mut self) {
+    /// `about` the settings, or only to look whether Windows changed something.
+    fn update(&mut self, about: bool) {
         let (desk, _, dock, _) = self.shared.settings.lock().unwrap().clone();
-        let wanted = wanted(&desk, self.shared.arranging.load(Ordering::Relaxed).then_some(&dock));
+        let arranging = self.shared.arranging.load(Ordering::Relaxed);
+        let mut wanted = wanted(&desk, arranging.then_some(&dock));
         let was = std::mem::replace(&mut *self.shared.shown.lock().unwrap(), wanted.clone());
-        let app = self.shared.app.clone();
-        self.windows.retain(|label, hwnd| {
-            let keep = wanted.contains_key(label) && unsafe { IsWindow(*hwnd) } != 0;
+        let new = self.walls(&wanted);
+        if about || new || was != wanted {
+            self.widgets.set(&if desk.on { of_desk(&desk) } else { HashMap::new() });
+            if about {
+                self.widgets.turn();
+            }
+        }
+        // The widgets are back before the page goes.
+        let there = wanted.keys().all(|l| self.shared.ready.lock().unwrap().contains(l));
+        self.widgets.hide(arranging && there);
+        if !arranging {
+            let sheet = self.shared.sheet.lock().unwrap().clone();
+            wanted.retain(|label, _| sheet.as_ref().is_some_and(|s| s.0 == *label));
+        }
+        let (app, ready) = (self.shared.app.clone(), &self.shared.ready);
+        self.windows.retain(|label, (hwnd, how)| {
+            let keep = wanted.contains_key(label) && *how == arranging && unsafe { IsWindow(*hwnd) } != 0;
             if !keep {
+                ready.lock().unwrap().remove(label);
                 if let Some(w) = app.get_webview_window(label) {
                     let _ = w.destroy();
+                }
+                // Its name is free again a moment later.
+                for _ in 0..100 {
+                    if app.get_webview_window(label).is_none() {
+                        break;
+                    }
+                    std::thread::sleep(std::time::Duration::from_millis(20));
                 }
             }
             keep
         });
-        self.walls(&wanted);
         for (label, screen) in &wanted {
             match self.windows.get(label) {
-                Some(hwnd) if was.get(label) != Some(screen) => {
+                Some((hwnd, _)) if was.get(label) != Some(screen) => {
                     place(*hwnd, screen);
                     let _ = app.emit_to(label.as_str(), "desk-wall", wall_json(&self.shared, label, Some(screen)));
                     let _ = app.emit_to(label.as_str(), "desk-icons", icons_json(&self.shared, label, screen));
@@ -508,7 +593,7 @@ impl Keeper {
                 Some(_) => {}
                 None => {
                     if let Some(hwnd) = create(&self.shared, label, screen) {
-                        self.windows.insert(label.clone(), hwnd);
+                        self.windows.insert(label.clone(), (hwnd, arranging));
                     }
                 }
             }
@@ -517,28 +602,32 @@ impl Keeper {
     }
 
     fn order(&self) {
-        order(&self.windows.values().copied().collect::<Vec<_>>());
+        // The pages are over the widgets.
+        order(&self.windows.values().map(|w| w.0).chain(self.widgets.windows()).collect::<Vec<_>>());
     }
 
     /// Asks Explorer where its icons are, and tells the pages when that is new.
     fn icons(&mut self) {
-        if self.windows.is_empty() {
+        if self.shared.shown.lock().unwrap().is_empty() {
             return;
         }
         let new = self.icons.places().unwrap_or_default();
         if std::mem::replace(&mut *self.shared.icons.lock().unwrap(), new.clone()) == new {
             return;
         }
+        self.widgets.stale = true;
         for (label, screen) in self.shared.shown.lock().unwrap().clone() {
             let _ = self.shared.app.emit_to(label.as_str(), "desk-icons", icons_json(&self.shared, &label, &screen));
         }
     }
 
-    /// Asks Windows for the wallpapers, and tells the pages of a new one.
-    fn walls(&mut self, wanted: &HashMap<String, Screen>) {
+    /// Asks Windows for the wallpapers, and tells the pages of a new one. Says
+    /// whether there is one.
+    fn walls(&mut self, wanted: &HashMap<String, Screen>) -> bool {
         if wanted.is_empty() {
-            return;
+            return false;
         }
+        let mut changed = false;
         let new = self.read_walls(wanted);
         if new.is_none() {
             // Explorer was restarted: it is asked anew next time.
@@ -554,9 +643,11 @@ impl Keeper {
                 }
                 wall.version += 1;
                 *old = wall;
+                changed = true;
             }
             let _ = self.shared.app.emit_to(label.as_str(), "desk-wall", wall_json(&self.shared, &label, wanted.get(&label)));
         }
+        changed
     }
 
     fn read_walls(&mut self, wanted: &HashMap<String, Screen>) -> Option<Vec<(String, Wall)>> {
@@ -593,34 +684,67 @@ unsafe extern "system" fn foreground(_: HWINEVENTHOOK, _: u32, _: HWND, _: i32, 
 
 fn run(shared: Arc<Shared>) {
     unsafe {
-        let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
+        // Files that are dragged over the widgets need more than COM.
+        OleInitialize(std::ptr::null());
         let mut message: MSG = std::mem::zeroed();
         // Gives the thread its queue before anyone writes to it.
         PeekMessageW(&mut message, std::ptr::null_mut(), WM_USER, WM_USER, PM_NOREMOVE);
         shared.thread.store(GetCurrentThreadId(), Ordering::Release);
         SetWinEventHook(EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_FOREGROUND, std::ptr::null_mut(), Some(foreground), 0, 0, WINEVENT_OUTOFCONTEXT);
-        let mut keeper = Keeper { shared, windows: HashMap::new(), wallpaper: None, icons: Icons::default() };
-        keeper.update();
+        let mut keeper = Keeper { widgets: widgets::Widgets::new(shared.clone()), shared, windows: HashMap::new(), wallpaper: None, icons: Icons::default() };
+        keeper.icons();
+        keeper.update(true);
         keeper.icons();
         let (mut turn, timer) = (0u32, SetTimer(std::ptr::null_mut(), 0, 1000, None));
-        while GetMessageW(&mut message, std::ptr::null_mut(), 0, 0) > 0 {
+        let (mut soon, mut due) = (0, None);
+        loop {
+            // Drawn when nothing else waits, so that nothing is drawn twice.
+            if keeper.widgets.stale && PeekMessageW(&mut message, std::ptr::null_mut(), 0, 0, PM_NOREMOVE) == 0 {
+                keeper.widgets.refresh();
+            }
+            if due != keeper.widgets.due() {
+                due = keeper.widgets.due();
+                soon = match due {
+                    Some(at) => SetTimer(std::ptr::null_mut(), soon, at.saturating_duration_since(std::time::Instant::now()).as_millis().clamp(10, 60_000) as u32, None),
+                    None => {
+                        KillTimer(std::ptr::null_mut(), soon);
+                        0
+                    }
+                };
+            }
+            if GetMessageW(&mut message, std::ptr::null_mut(), 0, 0) <= 0 {
+                break;
+            }
             match message.message {
                 CHANGED if message.wParam == FRONT => keeper.order(),
                 CHANGED if message.wParam == ICONS => keeper.icons(),
+                CHANGED if message.wParam == KEPT => keeper.widgets.kept_changed(),
+                CHANGED if message.wParam == SOUND => keeper.widgets.sounded(),
                 CHANGED => {
-                    keeper.update();
+                    keeper.update(true);
                     keeper.icons();
                 }
                 WM_TIMER if message.wParam == timer => {
                     turn += 1;
-                    if turn % 5 == 0 { keeper.update() } else { keeper.order() }
+                    if turn % 5 == 0 { keeper.update(false) } else { keeper.order() }
+                    keeper.widgets.tick();
                     // Programs put files there as well.
                     if keeper.icons.stirred() || turn % 60 == 0 {
                         keeper.icons();
                     }
                 }
+                WM_TIMER if message.wParam == soon => {
+                    keeper.widgets.on_time();
+                    // The timer goes on: the next one may be at another time.
+                    due = None;
+                    if keeper.widgets.due().is_none() {
+                        KillTimer(std::ptr::null_mut(), soon);
+                        soon = 0;
+                    }
+                }
                 _ => {
                     DispatchMessageW(&message);
+                    keeper.widgets.mouse();
                 }
             }
         }
@@ -664,6 +788,60 @@ mod tests {
         for url in ["https://example.com/a.mp3", "https://everyayah.com/data/../x.mp3", "https://everyayah.com/data/a.exe", "https://everyayah.com/data/a.mp3?x", "file:///c:/a.mp3"] {
             assert_eq!(recitation(&dir, url), Err("not a recitation".into()), "{url}");
         }
+    }
+
+    /// The widgets where they are at home: behind everything on the desktop,
+    /// for some seconds. It says what they cost.
+    #[test]
+    #[ignore]
+    fn on_the_real_desktop() {
+        use windows_sys::Win32::System::Threading::GetCurrentProcessId;
+        use windows_sys::Win32::Foundation::RECT;
+        use crate::process::costs;
+        fn mine() -> Vec<(HWND, RECT, bool)> {
+            unsafe {
+                let (mut all, mut w) = (Vec::new(), std::ptr::null_mut());
+                loop {
+                    w = FindWindowExW(std::ptr::null_mut(), w, wide("FlixDeskWidget").as_ptr(), std::ptr::null());
+                    if w.is_null() {
+                        return all;
+                    }
+                    let (mut of, mut r) = (0, std::mem::zeroed());
+                    windows_sys::Win32::UI::WindowsAndMessaging::GetWindowThreadProcessId(w, &mut of);
+                    GetWindowRect(w, &mut r);
+                    if of == GetCurrentProcessId() {
+                        all.push((w, r, IsWindowVisible(w) != 0));
+                    }
+                }
+            }
+        }
+        let app = tauri::Builder::default().any_thread().build(tauri::generate_context!()).unwrap();
+        println!("before: {:?}", costs());
+        let mut all = serde_json::to_value(settings::Settings::defaults()).unwrap();
+        all["desk"]["on"] = true.into();
+        all["desk"]["prayer_notify"] = false.into();
+        let mut all: settings::Settings = serde_json::from_value(all).unwrap();
+        let dir = std::env::temp_dir().join("flix-desk-real");
+        std::fs::create_dir_all(&dir).unwrap();
+        let desk = Desk::start(app.handle(), &dir, &all);
+        std::thread::sleep(std::time::Duration::from_secs(5));
+        let there = mine();
+        for (w, r, seen) in &there {
+            let front = unsafe { GetForegroundWindow() };
+            println!("{w:?} {} {} {}x{} {seen}", r.left, r.top, r.right - r.left, r.bottom - r.top);
+            assert_ne!(front, *w);
+        }
+        assert!(there.iter().filter(|w| w.2).count() >= 4);
+        let first = costs();
+        std::thread::sleep(std::time::Duration::from_secs(20));
+        let then = costs();
+        println!("at rest: {then:?}, {:.3} % of one core", (then.2 - first.2) / 200.0);
+        assert!(then.2 - first.2 < 200.0);
+        all.desk.on = false;
+        desk.apply(&all);
+        std::thread::sleep(std::time::Duration::from_secs(2));
+        assert!(mine().iter().all(|w| !w.2));
+        println!("off: {:?}", costs());
     }
 
     /// Needs the internet.

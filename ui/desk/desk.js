@@ -755,7 +755,9 @@ function openSheet(title) {
   settle();
   return $('sheetBody');
 }
-$('sheetClose').onclick = () => { $('sheet').hidden = true; $('sheetBody').replaceChildren(); settle(); };
+/// It is what the page is there for.
+$('sheetClose').onclick = () => { $('sheet').hidden = true; $('sheetBody').replaceChildren(); settle(); invoke('desk_closed'); };
+const openFor = what => ({ tafsir: () => tafsir(current), read: () => readSurah(current), adhkar: () => adhkar(adhkarKind()), meaning: () => need('hadith.js').then(meaning) })[what]?.();
 const tool = (label, svg, onclick, props = {}) => $('sheetTools').append(h('button', { className: 'stool', innerHTML: svg, onclick, ...props }, h('span', { textContent: label })));
 const BACK = '<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>', ON = '<svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>';
 const refName = i => { const { s, a } = where(i); return en() ? `${Q.surahs[s][1]} ${s + 1}:${a}` : `سورة ${Q.surahs[s][0]} · ${t('ayahN', { a })}`; };
@@ -904,6 +906,7 @@ listen('desk-kept', e => {
 });
 listen('desk-wall', e => { newWall(e.payload); apply(); });
 listen('desk-arrange', e => editing.turn(e.payload));
+listen('desk-sheet', e => openFor(e.payload));
 /// One screen at a time has the sound.
 listen('desk-reciting', e => { if (e.payload.label === SCREEN.name) return; elsewhere = e.payload.on; if (elsewhere) { if (reciting) stopAudio(); stopVoice(); } });
 addEventListener('resize', () => C && apply());
@@ -917,6 +920,9 @@ document.fonts.addEventListener('loadingdone', () => C && settle());
   apply();
   if (all.arranging) editing.turn(true);
   await newWall(all.wall);
+  if (all.sheet) await openFor(all.sheet);
+  // Drawn: the widgets can leave their place to it.
+  requestAnimationFrame(() => requestAnimationFrame(() => invoke('desk_ready')));
   // On the minute.
   const again = () => setTimeout(() => { turn(); turnHadith(); tick(); times(); again(); }, 60000 - Date.now() % 60000 + 20);
   again();

@@ -293,3 +293,20 @@ pub fn exports(dll: &[u8]) -> HashMap<String, usize> {
         })
         .collect()
 }
+
+/// Its own memory and the part in use, in KB, and the time it worked, in ms.
+#[cfg(test)]
+pub fn costs() -> (usize, usize, f64) {
+    use windows_sys::Win32::Foundation::FILETIME;
+    use windows_sys::Win32::System::ProcessStatus::{GetProcessMemoryInfo, PROCESS_MEMORY_COUNTERS, PROCESS_MEMORY_COUNTERS_EX};
+    use windows_sys::Win32::System::Threading::{GetCurrentProcess, GetProcessTimes};
+    unsafe {
+        let mut m: PROCESS_MEMORY_COUNTERS_EX = std::mem::zeroed();
+        GetProcessMemoryInfo(GetCurrentProcess(), (&raw mut m).cast::<PROCESS_MEMORY_COUNTERS>(), size_of::<PROCESS_MEMORY_COUNTERS_EX>() as u32);
+        let mut t = [std::mem::zeroed::<FILETIME>(); 4];
+        let [a, b, c, d] = &mut t;
+        GetProcessTimes(GetCurrentProcess(), a, b, c, d);
+        let of = |t: FILETIME| ((t.dwHighDateTime as u64) << 32 | t.dwLowDateTime as u64) as f64 / 10_000.0;
+        (m.PrivateUsage / 1024, m.WorkingSetSize / 1024, of(t[2]) + of(t[3]))
+    }
+}

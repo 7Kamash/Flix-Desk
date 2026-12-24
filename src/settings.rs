@@ -42,6 +42,17 @@ pub struct Settings {
     pub dock: Dock,
     pub control: Control,
     pub notch: Notch,
+    pub mishmish: Friend,
+}
+
+/// The creature on the desktop: whether it is there, and what its own part of
+/// the program (the folder mishmish) lets one choose. Without a name it has
+/// the one everybody knows.
+#[derive(Serialize, Deserialize, Clone, PartialEq)]
+pub struct Friend {
+    pub on: bool,
+    #[serde(flatten)]
+    pub own: mishmish::Settings,
 }
 
 /// The words on the desktop, in the control center and in Notchi.
@@ -649,7 +660,13 @@ impl Settings {
                 }
             }
         }
+        // Value by value, so that one that can't be read takes no other along.
+        let friend: Friend = serde_json::from_value(base()["mishmish"].take()).map_err(|e| e.to_string())?;
+        all["mishmish"] = serde_json::to_value(mishmish::settings::read_over(&friend, &all["mishmish"].to_string())).map_err(|e| e.to_string())?;
         let mut s: Settings = serde_json::from_value(all).map_err(|e| e.to_string())?;
+        let f = &mut s.mishmish.own;
+        (f.size, f.activity, f.volume) = (f.size.clamp(60, 300), f.activity.min(100), f.volume.min(100));
+        f.name = f.name.chars().filter(|c| !c.is_control()).take(24).collect();
         s.window_size = s.window_size.clamp(crate::panel::SIZES.0, crate::panel::SIZES.1);
         s.window_wide = s.window_wide.clamp(crate::panel::LEAST.0, 20000);
         s.window_tall = s.window_tall.clamp(crate::panel::LEAST.1, 20000);
@@ -965,6 +982,15 @@ mod tests {
         assert!(!icons(serde_json::json!({"logo": {"tidy": false}})));
         assert!(!icons(serde_json::json!({"logo": {"center": true}})));
         assert!(!icons(serde_json::json!({})));
+    }
+
+    #[test]
+    fn mishmish_keeps_what_can_be_read() {
+        let s = Settings::from_value(serde_json::json!({"mishmish": {"on": true, "size": 9000, "activity": "wild", "look": {"tail": "square", "fur": {"color": "#112233"}}}})).unwrap().mishmish;
+        assert!(s.on && s.own.size == 300 && s.own.activity == Settings::defaults().mishmish.own.activity);
+        assert_eq!((s.own.look.fur.color.as_str(), s.own.look.tail), ("#112233", mishmish::look::Tail::None));
+        // What is written down there is what the library has by itself, but for the name.
+        assert!(Settings::defaults().mishmish.own == mishmish::Settings { name: String::new(), ..Default::default() });
     }
 
     #[test]

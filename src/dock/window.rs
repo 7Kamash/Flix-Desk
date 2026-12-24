@@ -895,6 +895,9 @@ impl Ui {
         // Again and again: another window can get below it, and "show desktop"
         // lifts the desktop.
         crate::desk::lay_down(&low);
+        // Whoever walks on the windows can stand on it, too.
+        let look = &self.look;
+        crate::friend::shelves(self.bars.iter().filter(|b| b.visible && b.want && b.front == Some(true)).map(|b| (b.window as isize, b.area(look).map(|v| v.round() as i32))).collect());
     }
 
     /// Does the pointer ask for a hidden dock, or is it done with it?

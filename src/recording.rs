@@ -68,6 +68,11 @@ fn name(kind: &str) -> Option<(String, String)> {
     (!from.is_empty()).then(|| (file, format!("{FROM}{from}")))
 }
 
+/// Whether this voice is there for that time.
+pub fn has(who: &str, evening: bool) -> bool {
+    VOICES.iter().any(|v| v.0 == who && !(evening && v.2.is_empty()))
+}
+
 /// The bytes of a recording that a player asks for ("bytes=5-"), with where
 /// they begin and the length of the whole.
 pub fn part(dir: &Path, kind: &str, range: Option<&str>) -> Option<(Vec<u8>, u64, u64)> {

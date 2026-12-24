@@ -683,8 +683,12 @@
     },
     "place": null,
     "adhkar": true,
-    "adhkarMorning": ["alafasy"],
-    "adhkarEvening": ["alafasy"],
+    "adhkarMorning": [
+      "alafasy"
+    ],
+    "adhkarEvening": [
+      "alafasy"
+    ],
     "virtue": true,
     "verseMode": "random",
     "verseEvery": 60,
@@ -932,7 +936,9 @@
     },
     "weather": {
       "fahrenheit": false,
-      "wind": "km"
+      "wind": "km",
+      "effect": false,
+      "sky": "auto"
     },
     "keys": {
       "open": "",
@@ -940,6 +946,138 @@
       "shelf": "",
       "control": "",
       "capture": ""
+    }
+  },
+  "mishmish": {
+    "on": false,
+    "name": "",
+    "size": 140,
+    "look": {
+      "fur": {
+        "color": "#EDAA7C",
+        "second": "#FFF8EE",
+        "belly": true,
+        "length": 50
+      },
+      "skin": "#F4CFA8",
+      "hands": "",
+      "feet": "",
+      "hair": {
+        "style": "curl",
+        "color": "",
+        "size": 100
+      },
+      "eyes": {
+        "shape": "bead",
+        "color": "#6B4030",
+        "size": 100
+      },
+      "nose": {
+        "on": true,
+        "color": "#C67F62"
+      },
+      "cheeks": {
+        "on": true,
+        "color": "#F58F7C",
+        "strength": 60
+      },
+      "ears": {
+        "shape": "none",
+        "size": 100
+      },
+      "tail": "none",
+      "clothes": {
+        "hat": {
+          "kind": "none",
+          "color": "",
+          "second": ""
+        },
+        "glasses": {
+          "kind": "none",
+          "color": "",
+          "second": ""
+        },
+        "tie": {
+          "kind": "none",
+          "color": "",
+          "second": ""
+        },
+        "scarf": {
+          "kind": "none",
+          "color": "",
+          "second": ""
+        },
+        "shirt": {
+          "kind": "none",
+          "color": "",
+          "second": ""
+        },
+        "jacket": {
+          "kind": "none",
+          "color": "",
+          "second": ""
+        },
+        "trousers": {
+          "kind": "none",
+          "color": "",
+          "second": ""
+        },
+        "socks": {
+          "kind": "none",
+          "color": "",
+          "second": ""
+        },
+        "gloves": {
+          "kind": "none",
+          "color": "",
+          "second": ""
+        },
+        "shoes": {
+          "kind": "none",
+          "color": "",
+          "second": ""
+        },
+        "back": {
+          "kind": "none",
+          "color": "",
+          "second": ""
+        },
+        "umbrella": {
+          "kind": "none",
+          "color": "",
+          "second": ""
+        },
+        "hand": {
+          "kind": "none",
+          "color": "",
+          "second": ""
+        },
+        "chute": {
+          "kind": "none",
+          "color": "",
+          "second": ""
+        }
+      }
+    },
+    "screen": "",
+    "activity": 50,
+    "sound": false,
+    "volume": 40,
+    "language": "auto",
+    "does": {
+      "walk": true,
+      "climb": true,
+      "watch": true,
+      "knock": true,
+      "dance": true,
+      "peek": true,
+      "sleep": true,
+      "dream": true,
+      "think": true,
+      "remind": true,
+      "paper": true,
+      "tricks": true,
+      "slip": true
     }
   }
 }

@@ -25,9 +25,10 @@ const CONTROL_SHADES = ['#223044', '#0c0d11', '#2b2140', '#12382f', '#4a1f2b', '
 const CONTROL_TILES = ['wifi', 'media', 'bluetooth', 'hotspot', 'quiet', 'lock', 'airplane', 'light', 'sound', 'capture', 'power', 'settings'];
 
 /// Ready-made colors and one of the person's own.
-/// `words` are those that aren't a color: how their dot looks and its name.
+/// `words` are those that aren't a color: how their dot looks, its name, and
+/// what color that is now, if not the program's.
 function shades(list, get, set, name, words = { '': ['mine', t('q.mine')] }) {
-  const shown = c => /^#/.test(c) ? c : '#' + getComputedStyle(document.documentElement).getPropertyValue('--a').trim().split(/\s+/).map(n => (+n).toString(16).padStart(2, '0')).join('');
+  const shown = c => /^#/.test(c) ? c : words[c]?.[2] ?? '#' + getComputedStyle(document.documentElement).getPropertyValue('--a').trim().split(/\s+/).map(n => (+n).toString(16).padStart(2, '0')).join('');
   const own = color(() => shown(get()), v => { set(v); mark(); }, name);
   const dots = list.map(c => h('button', { className: 'dot ' + (words[c]?.[0] ?? ''), style: words[c] ? '' : `--c:${c}`, title: words[c]?.[1] ?? '', ariaLabel: `${name}: ${words[c]?.[1] ?? c}`, onclick: () => { set(c); own.value = shown(c); mark(); changed(true); } }));
   const mark = () => dots.forEach((d, i) => d.classList.toggle('on', list[i] === get()));

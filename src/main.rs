@@ -4,32 +4,44 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod battery;
+mod calendar;
 mod control;
 mod desk;
 mod edit;
 mod dock;
 mod early;
 mod engine;
+mod face;
+mod friend;
 mod hold;
 mod icons;
+mod ink;
+mod lay;
 mod look;
 mod looks;
 mod near;
 mod net;
 mod notch;
 mod notes;
+mod numbers;
 mod panel;
 mod over;
 mod paint;
 mod pc;
+mod plate;
+mod prayer;
 mod process;
 mod recording;
 mod settings;
 mod setup;
+mod sky;
 mod symbols;
 mod text;
+mod texts;
 mod toast;
 mod update;
+mod voice;
+mod wall;
 
 use battery::Battery;
 use control::Control;
@@ -37,6 +49,7 @@ use desk::Desk;
 use edit::Edit;
 use dock::Dock;
 use engine::{Engine, Part, State};
+use friend::Friend;
 use notch::Notch;
 use pc::Pc;
 use serde_json::{json, Value};
@@ -57,6 +70,7 @@ struct App {
     pc: Pc,
     control: Control,
     notch: Notch,
+    friend: Friend,
     updates: Updates,
     settings: Mutex<Settings>,
     /// What was done while things are arranged on the desktop.
@@ -90,6 +104,7 @@ fn change(app: &AppHandle, new: Settings) -> Result<(), String> {
     state.dock.apply(&new);
     state.control.apply(&new);
     state.notch.apply(&new);
+    state.friend.apply(&new);
     state.updates.automatic(new.updates);
     state.engine.apply(new);
     renew_menu(app);
@@ -137,11 +152,35 @@ fn status(app: tauri::State<App>) -> Value {
         "dock": app.dock.status(),
         "control": app.control.status(),
         "notch": app.notch.status(),
+        "mishmish": app.friend.status(),
         "notchKeys": app.notch.taken(),
         "devices": devices,
         "icue": icue,
         "symbolsError": s.symbols_error,
     })
+}
+
+/// How Mishmish is, or nothing while it is away.
+#[tauri::command]
+async fn friend_state(app: tauri::State<'_, App>) -> Result<Option<mishmish::Status>, ()> {
+    Ok(app.friend.state())
+}
+
+/// Fed, washed, called: what the person does with it.
+#[tauri::command]
+fn friend_do(app: tauri::State<App>, event: mishmish::Event) {
+    app.friend.event(event);
+}
+
+#[tauri::command]
+async fn friend_pictures(looks: Vec<mishmish::Look>, width: u32, height: u32, falling: bool) -> tauri::ipc::Response {
+    tauri::ipc::Response::new(friend::pictures(&looks, width, height, falling))
+}
+
+/// All it can wear.
+#[tauri::command]
+fn friend_wardrobe() -> Value {
+    friend::wardrobe()
 }
 
 #[tauri::command]
@@ -199,6 +238,18 @@ fn icue_page() {
 #[tauri::command]
 fn desk_keep(app: tauri::State<App>, patch: serde_json::Map<String, Value>) -> Result<(), String> {
     app.desk.keep(patch)
+}
+
+/// The page has drawn itself.
+#[tauri::command]
+fn desk_ready(app: tauri::State<App>, window: WebviewWindow) {
+    app.desk.ready(window.label());
+}
+
+/// The panel in it was closed.
+#[tauri::command]
+fn desk_closed(app: tauri::State<App>) {
+    app.desk.close_sheet();
 }
 
 /// Without pieces the whole window is there.
@@ -341,19 +392,7 @@ async fn recite(url: String) -> Result<tauri::ipc::Response, String> {
     desk::recitation(&setup::dir(), &url).map(tauri::ipc::Response::new)
 }
 
-/// What the control center starts from.
-#[tauri::command]
-fn control_load(app: tauri::State<App>) -> Value {
-    app.control.load()
-}
-
-#[tauri::command]
-fn control_lay(app: tauri::State<App>, tiles: Vec<control::Tile>) {
-    app.control.lay(tiles);
-}
-
 /// What was changed in the control center itself.
-#[tauri::command]
 fn control_set(app: AppHandle, patch: Value) -> Result<(), String> {
     let mut all = serde_json::to_value(app.state::<App>().settings()).map_err(|e| e.to_string())?;
     for name in ["hidden", "color", "tiles"] {
@@ -375,19 +414,7 @@ fn pc_do(app: tauri::State<App>, what: String, value: Value) {
     app.pc.act(what, value);
 }
 
-/// What Notchi starts from.
-#[tauri::command]
-fn notch_load(app: tauri::State<App>) -> Value {
-    app.notch.load(&app.desk)
-}
-
-#[tauri::command]
-fn notch_shape(app: tauri::State<App>, shape: [f64; 4], open: bool) {
-    app.notch.shape(shape, open);
-}
-
 /// What was changed in Notchi itself.
-#[tauri::command]
 fn notch_set(app: AppHandle, patch: Value) -> Result<(), String> {
     let mut all = serde_json::to_value(app.state::<App>().settings()).map_err(|e| e.to_string())?;
     settings::merge(&mut all["notch"], patch);
@@ -398,16 +425,10 @@ fn notch_set(app: AppHandle, patch: Value) -> Result<(), String> {
     Ok(())
 }
 
-/// It follows the pointer along the edge until the button is let go.
-#[tauri::command]
-fn notch_drag(app: tauri::State<App>) {
-    app.notch.drag();
-}
-
 /// Opens it on one of its pages.
 #[tauri::command]
-fn notch_open(app: AppHandle, page: String) {
-    let _ = app.emit_to("notch", "notch-key", page);
+fn notch_open(app: tauri::State<App>, page: String) {
+    app.notch.open(&page);
 }
 
 /// A sound file of the person's own, chosen in Windows' dialog.
@@ -418,29 +439,23 @@ async fn choose_sound(app: AppHandle) -> Option<String> {
 }
 
 #[tauri::command]
-fn notch_typing(app: tauri::State<App>, on: bool) {
-    app.notch.typing(on);
-}
-
-#[tauri::command]
-fn notch_file(path: String, folder: bool) {
-    notch::file(&path, folder);
-}
-
-#[tauri::command]
 async fn notes_list(ask: bool) -> Value {
     notes::list(ask)
 }
 
 #[tauri::command]
-async fn notes_remove(id: Option<u32>) {
-    notes::remove(id);
+async fn desk_notify(app: AppHandle, title: String, text: String, stay: Option<bool>) {
+    tell(&app, title, text, stay.unwrap_or(false));
 }
 
-#[tauri::command]
-async fn desk_notify(app: tauri::State<'_, App>, title: String, text: String, stay: Option<bool>) -> Result<(), ()> {
+/// A notification of Windows; one for a prayer stays.
+fn tell(app: &AppHandle, title: String, text: String, stay: bool) {
+    // At the very start not everything is there yet.
+    let Some(app) = app.try_state::<App>() else { return battery::notify(&title, &text) };
     let s = app.settings();
-    let stay = stay.unwrap_or(false);
+    if stay {
+        app.friend.event(mishmish::Event::Prayer { name: title.clone() });
+    }
     // Notchi plays the sound of a prayer.
     let silent = stay && s.notch.on && s.notch.word("prayer", "sound") != "none" && !s.notch.flag("notice", "calm");
     let close = if s.lang == "en" { "Close" } else { "إغلاق" };
@@ -450,13 +465,12 @@ async fn desk_notify(app: tauri::State<'_, App>, title: String, text: String, st
             battery::notify(&title, &text);
         }
     });
-    Ok(())
 }
 
 /// Shows and plays what happens at a prayer.
 #[tauri::command]
-fn prayer_try(app: AppHandle) {
-    let _ = app.emit_to("notch", "notch-prayer", ());
+fn prayer_try(app: tauri::State<App>) {
+    app.notch.prayer();
 }
 
 #[tauri::command]
@@ -604,6 +618,7 @@ fn quit(app: &AppHandle) {
         }
         let state = app.state::<App>();
         state.control.stop();
+        state.friend.stop();
         let states = state.engine.status().states;
         let explorer = states.get(&Part::Explorer) == Some(&State::On) || states.get(&Part::Folders) == Some(&State::Restart);
         state.engine.stop();
@@ -706,6 +721,7 @@ fn tray_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
         ("dock", t("شريط الأيقونات", "Dock"), s.dock.on),
         ("control", t("لوحة التحكم", "Control center"), s.control.on),
         ("notch", t("نوتشي", "Notchi"), s.notch.on),
+        ("mishmish", t("مشمش", "Mishmish"), s.mishmish.on),
     ] {
         menu.append(&CheckMenuItem::with_id(app, id, text, true, on, None::<&str>)?)?;
     }
@@ -733,6 +749,7 @@ fn on_menu(app: &AppHandle, id: &str) {
         "dock" => &mut s.dock.on,
         "control" => &mut s.control.on,
         "notch" => &mut s.notch.on,
+        "mishmish" => &mut s.mishmish.on,
         _ => return,
     };
     *on = !*on;
@@ -806,10 +823,11 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             load, status, save, wide, set_autostart, restart_explorer, hold_start, retry, refresh_batteries, export, import, look_save, look_open, stop, uninstall,
             check_update, install_update, project_page,
-            get_icue, icue_page, desk_load, desk_keep, desk_region, desk_through, desk_arrange, desk_cancel, desk_edit, desk_undo, desk_reset, desk_before, desk_pick, desk_more, desk_notify, prayer_try, recite, copy_text, open_verse, open_hadith, open_settings,
+            get_icue, icue_page, desk_load, desk_ready, desk_closed, desk_keep, desk_region, desk_through, desk_arrange, desk_cancel, desk_edit, desk_undo, desk_reset, desk_before, desk_pick, desk_more, desk_notify, prayer_try, recite, copy_text, open_verse, open_hadith, open_settings,
             dock_picture, dock_choose, dock_item, dock_icon, dock_reset,
-            control_load, control_lay, control_set, control_open, pc_do,
-            notch_load, notch_shape, notch_set, notch_drag, notch_open, choose_sound, notch_typing, notch_file, notes_list, notes_remove
+            control_open, pc_do,
+            notch_open, choose_sound, notes_list,
+            friend_state, friend_do, friend_pictures, friend_wardrobe
         ])
         // The cover of the music that plays.
         .register_uri_scheme_protocol("pc", |context, _| {
@@ -911,8 +929,9 @@ fn main() {
             });
             let pc = Pc::start(&handle);
             let control = Control::start(&handle, &pc, &settings);
-            let notch = Notch::start(&handle, &pc, &settings);
-            app.manage(App { engine, battery, desk, dock, pc, control, notch, updates, settings: Mutex::new(settings), edit: Mutex::default() });
+            let notch = Notch::start(&handle, &pc, &desk, &settings);
+            let friend = Friend::start(&settings);
+            app.manage(App { engine, battery, desk, dock, pc, control, notch, friend, updates, settings: Mutex::new(settings), edit: Mutex::default() });
             TrayIconBuilder::with_id("main")
                 .icon(tauri::image::Image::from_bytes(include_bytes!("../icons/icon.ico"))?)
                 .tooltip("Flix Desk")
@@ -929,6 +948,7 @@ fn main() {
             setup::listen(move |signal| match signal {
                 setup::Signal::Show => show(&listener, ""),
                 setup::Signal::Quit => {
+                    listener.state::<App>().friend.stop();
                     engine::wait_for_explorer();
                     listener.exit(0);
                 }

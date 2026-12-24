@@ -1,4 +1,20 @@
 {
+  "2.8.0": {
+    "ar": [
+      ["mishmish","مشمش يعيش على شاشتك","كائن صغير من فرو له طبعه وعمره: يمشي على شريط المهام، ويجلس فوق نوافذك، ويرقص مع أغانيك، ويدق الشاشة حين يصل إشعار، وينام حين يتعب. أطعمه وألبسه واختر شكله من صفحته. هو مطفأ حتى تشغّله."],
+      ["mishmish","خزانة كبيرة ومظلات هبوط","أطقم كثيرة جاهزة، وقطع من القبعات إلى الجوارب والأجنحة، كل واحدة بصورتها ولونها. وحين يقع من مكان عالٍ ينزل بمظلة أو بساط طائر أو بالونات أو ما تختاره له."],
+      ["notch","غرفة لمشمش في نوتشي","اسحبه إلى نوتشي فيدخل سريره ويسحب الغطاء وينام. نافذة الغرفة تعرض الوقت والجو في مدينتك، وفيها مصباح وألعاب، ومروحة في الحر."],
+      ["notch","مطر وثلج وشمس من نوتشي","قطرات في المطر وثلج في الثلج وتوهج أعلى في الشمس، حسب الجو عندك أو كما تختار. شغّله من صفحة نوتشي."],
+      ["program","أخف على جهازك","سطح المكتب ونوتشي ولوحة التحكم يرسمها البرنامج بنفسه بدل صفحات ويب، فتأخذ ذاكرة أقل بكثير وتتحرك بسلاسة أكبر."]
+    ],
+    "en": [
+      ["mishmish","Mishmish lives on your screen","A small furry creature with a mind and an age of its own: it walks on the taskbar, sits on your windows, dances to your songs, knocks on the screen at a notification and sleeps when it is tired. Feed it, dress it and choose its looks on its page. It is off until you turn it on."],
+      ["mishmish","A large wardrobe, and parachutes","Many ready-made outfits, and pieces from hats to socks and wings, each with its picture and its colors. When it falls from high up, it comes down with a parachute, a flying carpet, balloons or whatever you choose for it."],
+      ["notch","A room for Mishmish in Notchi","Drag it to Notchi and it lies down in its bed, pulls up the blanket and sleeps. The window of the room shows the hour and the weather of your city, and there are a lamp, toys, and a fan when it is hot."],
+      ["notch","Rain, snow and sun from Notchi","Drops when it rains, flakes when it snows and a stronger glow in the sun, by the weather outside or as you choose. Turn it on at Notchi's page."],
+      ["program","Lighter on your computer","The desktop, Notchi and the control center are drawn by the program itself and are no web pages any longer. They take far less memory and move more smoothly."]
+    ]
+  },
   "2.7.0": {
     "ar": [
       ["start","قائمة ابدأ كما تريدها","اللون والشفافية والضبابية والحواف والقياس، وأماكن الأشياء، وما يظهر منها وما يختفي. كلها في صفحة القائمة، مع معاينة صغيرة وزر يبقي القائمة مفتوحة لترى التغيير عليها."],

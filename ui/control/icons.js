@@ -1,4 +1,4 @@
-// The drawings of the control center and Notchi, all in one hand. Wi-Fi and
+// The drawings of the control center, Notchi and the settings, all in one hand. Wi-Fi and
 // sound are full shapes in three parts, p1 to p3: with data-parts="2" around
 // them the last one is faint.
 const PC_ICON = {
@@ -55,6 +55,18 @@ const PC_ICON = {
   strip: '<rect x="3" y="8.500" width="18" height="7" rx="3.500"/><path d="M7 12h.01M10 12h.01" stroke-width="2.600"/><path d="M14 12h3.500"/>',
   pages: '<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>',
   keys: '<rect x="3" y="6.500" width="18" height="11" rx="2.300"/><path d="M6.500 10h.01M10 10h.01M14 10h.01M17.500 10h.01" stroke-width="2.400"/><path d="M8 14h8"/>',
+  chute: '<path d="M3.500 11a8.500 8.500 0 0 1 17 0c-1.400-1.300-3-1.300-4.250 0-1.300-1.300-2.900-1.300-4.250 0-1.300-1.300-2.900-1.300-4.250 0-1.300-1.300-2.900-1.300-4.250 0zM3.500 11 12 20l8.500-9M7.750 11 12 20l4.250-9"/>',
+  apricot: '<path d="M12 7.500c-4.800-1.600-8 1.500-8 5.700 0 4.300 3.500 7.300 8 7.300s8-3 8-7.300c0-4.200-3.200-7.300-8-5.700z" fill="#FFA552" stroke="#E9823A" stroke-width="1"/><path d="M12.200 7.700c-1.600 3-1.700 6.200-.5 9.300" stroke="#D96F2C" stroke-width="1.300"/><path d="M12.200 7.200c.3-3 2.500-4.500 5.600-4.200-.2 3-2.400 4.700-5.600 4.200z" fill="#7DB35A" stroke="#5E9440" stroke-width="0.8"/>',
+  cookie: '<circle cx="12" cy="12" r="8.500" fill="#D9A05F" stroke="#B87B3C" stroke-width="1"/><path d="M9 9h.01M14.500 8.500h.01M8.500 14h.01M12.500 12.500h.01M15.800 14.200h.01M12 17h.01" stroke="#5B3420" stroke-width="2.300"/>',
+  milk: '<path d="M7 4h10l-1.300 16.500H8.300z" fill="#CFE3F5" fill-opacity="0.35" stroke="#CFE3F5" stroke-width="1.200"/><path d="M7.500 9.500h9l-.9 10.200H8.400z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="0.600"/>',
+  candy: '<path d="M8 12L3 8.500v7zM16 12l5-3.500v7z" fill="#F2A7C6" stroke="#F2A7C6" stroke-width="1"/><circle cx="12" cy="12" r="5" fill="#EC5F92" stroke="#EC5F92" stroke-width="1"/><path d="M9.300 13.800c2.600.6 4.800-1 5.200-3.600" stroke="#FFFFFF" stroke-width="1.500"/>',
+  bath: '<path d="M3.500 12.500h17v1.500a5 5 0 0 1-5 5h-7a5 5 0 0 1-5-5zM7 19l-1 2M17 19l1 2"/><circle cx="9" cy="8" r="2"/><circle cx="14" cy="5.500" r="1.500"/><path d="M15.500 9.300h.01" stroke-width="2.400"/>',
+  bowl: '<path d="M3.500 11.500h17a8.500 8.500 0 0 1-5 7.500h-7a8.500 8.500 0 0 1-5-7.500zM9 8c-1-1.200 1-2 0-3.500M13.500 8c-1-1.200 1-2 0-3.500"/>',
+  drop: '<path d="M12 3.500c3.500 4.200 6 7 6 10.300a6 6 0 0 1-12 0c0-3.300 2.500-6.100 6-10.300zM9.300 14.200a2.800 2.800 0 0 0 2.300 2.700"/>',
+  heart: '<path d="M12 19.500C6.500 15.500 3.800 12.700 3.800 9.300A4.300 4.300 0 0 1 12 7.500a4.300 4.300 0 0 1 8.200 1.800c0 3.400-2.700 6.200-8.200 10.200z"/>',
+  ball: '<circle cx="12" cy="12" r="8.500"/><path d="M4.500 8.500c4 .5 6.500 5 5.500 11.600M19.500 8.500c-4 .5-6.500 5-5.500 11.600M12 3.500c.3 3-1 5.500-3.300 6.800"/>',
+  plane: '<path d="M20.500 4L3.500 11l6 2.500 2.500 6zM20.500 4l-11 9.500"/>',
+  call: '<circle cx="12" cy="12" r="2.500"/><path d="M12 3v3.500M12 17.500V21M3 12h3.500M17.500 12H21"/>',
   up: '<path d="M6 14.500l6-6 6 6"/>',
   down: '<path d="M6 9.500l6 6 6-6"/>',
 };

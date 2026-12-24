@@ -1,0 +1,71 @@
+//! What it is told from outside. Whoever starts it sends these, so where they
+//! come from can be changed; as JSON, `{ "kind": "feed", "food": "milk" }`.
+use crate::wish::Food;
+use serde::{Deserialize, Serialize};
+
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum Event {
+    /// One has come. What it says stays between the person and Windows.
+    Notification,
+    /// A song has begun, or nothing plays anymore.
+    Music {
+        playing: bool,
+        /// The beats of a minute, if that is known.
+        #[serde(default)]
+        tempo: Option<f32>,
+    },
+    /// One beat of the song, for those who can hear it: 0 to 1.
+    Beat { strength: f32 },
+    /// A game or a film has all of this screen; none when that is over.
+    FullScreen {
+        #[serde(default)]
+        screen: Option<String>,
+        #[serde(default)]
+        game: bool,
+    },
+    Battery { percent: u32, charging: bool },
+    /// It is time to pray.
+    Prayer {
+        #[serde(default)]
+        name: String,
+    },
+    // What the person does.
+    Feed {
+        #[serde(default)]
+        food: Food,
+    },
+    Wash,
+    Play,
+    /// It should come to this point of the desktop, in pixels, or without one
+    /// to where the pointer is.
+    Call {
+        #[serde(default)]
+        at: Option<[i32; 2]>,
+    },
+    /// It should fold something out of paper.
+    Papers,
+    /// It should go up with its balloon and jump down, to see what it takes
+    /// out when it falls.
+    Dive,
+    /// It should look in from the side of the screen, as it does in a game.
+    Peek,
+    Sleep,
+    Wake,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn events_are_read_from_json() {
+        let read = |text: &str| serde_json::from_str::<Event>(text).unwrap();
+        assert_eq!((read(r#"{ "kind": "notification" }"#), read(r#"{ "kind": "papers" }"#)), (Event::Notification, Event::Papers));
+        assert_eq!(read(r#"{ "kind": "feed", "food": "milk" }"#), Event::Feed { food: Food::Milk });
+        assert_eq!(read(r#"{ "kind": "feed" }"#), Event::Feed { food: Food::Apricot });
+        assert_eq!(read(r#"{ "kind": "music", "playing": true }"#), Event::Music { playing: true, tempo: None });
+        assert_eq!(read(r#"{ "kind": "fullScreen", "screen": "\\\\.\\DISPLAY1", "game": true }"#), Event::FullScreen { screen: Some(r"\\.\DISPLAY1".into()), game: true });
+        assert_eq!(read(r#"{ "kind": "fullScreen" }"#), Event::FullScreen { screen: None, game: false });
+    }
+}

@@ -148,6 +148,7 @@ Object.assign(T.ar, UPDATE_TEXT.ar); Object.assign(T.en, UPDATE_TEXT.en); Object
 Object.assign(T.ar, ABOUT_TEXT.ar); Object.assign(T.en, ABOUT_TEXT.en); Object.assign(ICON, ABOUT_ICON);
 Object.assign(T.ar, CONTROL_TEXT.ar); Object.assign(T.en, CONTROL_TEXT.en); Object.assign(ICON, CONTROL_ICON);
 Object.assign(T.ar, NOTCH_TEXT.ar); Object.assign(T.en, NOTCH_TEXT.en); Object.assign(ICON, NOTCH_ICON);
+Object.assign(T.ar, FRIEND_TEXT.ar); Object.assign(T.en, FRIEND_TEXT.en); Object.assign(ICON, FRIEND_ICON);
 Object.assign(T.ar, START_TEXT.ar); Object.assign(T.en, START_TEXT.en); Object.assign(ICON, START_ICON);
 Object.assign(T.ar, DOCK_TEXT.ar); Object.assign(T.en, DOCK_TEXT.en); Object.assign(ICON, DOCK_ICON);
 const icon = k => `<svg viewBox="0 0 24 24">${ICON[k]}</svg>`;
@@ -165,14 +166,14 @@ const THEMES = {
 const LAYOUTS = ['', 'default', 'forceNewLayout', 'newLayoutSideBySide', 'disableNewLayoutKeepPhoneLink', 'legacyClassicLayout'];
 /// The background of folder windows that is a look of its own (settings.rs).
 const GLASSY = 5;
-const PAGES = ['home', 'taskbar', 'start', 'notify', 'settingsApp', 'explorer', 'battery', 'desk', 'dock', 'control', 'notch', 'program', 'about'];
+const PAGES = ['home', 'taskbar', 'start', 'notify', 'settingsApp', 'explorer', 'battery', 'desk', 'dock', 'control', 'notch', 'mishmish', 'program', 'about'];
 const ACCENTS = ['orange', 'blue', 'yellow', 'green', 'purple', 'red'];
 const DEVICES = ['mouse', 'keyboard', 'headset', 'controller', 'laptop', 'other'];
 const FONTS = ['Segoe UI Semibold', 'Segoe UI', 'Tahoma', 'Segoe UI Variable Display', 'Arial', 'Bahnschrift', 'Consolas'];
 /// The parts that switch on and off, the page of each, and whose state it shows.
 const PARTS = [['size', 'taskbar', 'taskbar', 'taskbar'], ['glass', 'taskbar', 'glass', 'taskbar'], ['start', 'start', 'start', 'start'],
   ['notify', 'notify', 'notify', 'notify'], ['settingsApp', 'settingsApp', 'settingsApp', 'settingsApp'], ['explorer', 'explorer', 'explorer', 'explorer'],
-  ['battery', 'battery', 'battery', 'battery'], ['desk', 'desk', 'desk', 'desk'], ['dock', 'dock', 'dock', 'dock'], ['control', 'control', 'control', 'control'], ['notch', 'notch', 'notch', 'notch']];
+  ['battery', 'battery', 'battery', 'battery'], ['desk', 'desk', 'desk', 'desk'], ['dock', 'dock', 'dock', 'dock'], ['control', 'control', 'control', 'control'], ['notch', 'notch', 'notch', 'notch'], ['mishmish', 'mishmish', 'mishmish', 'mishmish']];
 
 /// The screen whose batteries are arranged.
 let seatOf = '';
@@ -267,6 +268,7 @@ const build = {
   dock: dockPage,
   control: controlPage,
   notch: notchPage,
+  mishmish: friendPage,
   taskbar() {
     const b = S.taskbar, g = S.glass;
     const num = (k, min, max) => row(t(k), '', number(min, max, () => b[k], v => b[k] = v, t(k)));
@@ -483,7 +485,7 @@ function home() {
   $('#tones').ariaLabel = t('accent');
   $('#strip').replaceChildren(...[['size', 'taskbar'], ['glass', 'taskbar'], ['radius', 'notify']].map(([k, go]) =>
     h('button', { className: 'stat', onclick: () => show(go) }, h('span', { className: 'stat-icon', html: icon(k) }), h('div', {}, h('strong', { id: 'stat-' + k }), h('span', { textContent: t('stat.' + k) })))));
-  $('#parts').replaceChildren(...PARTS.map(([name, go, key, state]) => h('div', { className: 'mod' + (['battery', 'desk', 'dock'].includes(key) ? ' wide' : ''), 'data-on': key },
+  $('#parts').replaceChildren(...PARTS.map(([name, go, key, state]) => h('div', { className: 'mod' + (['battery', 'desk', 'dock', 'mishmish'].includes(key) ? ' wide' : ''), 'data-on': key },
     h('div', { className: 'mod-badge', html: icon(name) }),
     h('div', { className: 'label', onclick: () => show(go) }, h('b', { textContent: t(name) }), h('span', {}, h('span', { className: 'state', 'data-state': state, 'data-key': key }))),
     key === 'battery' ? h('div', { className: 'chips' }) : key === 'desk' ? h('div', { className: 'marks' }, ...DESK_ITEMS.map(k => h('span', { 'data-mark': k, title: t('i.' + k), html: icon(k) })))
@@ -558,6 +560,7 @@ function show(id) {
   document.querySelectorAll('.nav').forEach(b => { b.classList.toggle('on', b.value === id); b.ariaCurrent = b.value === id ? 'page' : null; });
   $('#title').textContent = t(id);
   $('#' + id).scrollTop = 0;
+  if (id === 'mishmish') friendAsk();
 }
 /// Drawn again, whoever reads it stays at the same place.
 function again(draw) {

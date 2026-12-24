@@ -1,15 +1,15 @@
 **English** · [العربية](README.ar.md)
 
-<p align="center"><img src="docs/readme/en/cover.webp" alt="Flix Desk over a desktop with its clock, prayer times and taskbar" width="860"></p>
+<p align="center"><img src="docs/readme/en/cover.webp" alt="Flix Desk over a desktop with a glass clock. Mishmish sits on its window, and another walks on the taskbar" width="860"></p>
 
 <h1 align="center">Flix Desk</h1>
-<p align="center"><b>The look of Windows 11, from one place.</b><br>Taskbar, Start menu, notifications, File Explorer, the desktop, a dock, a control center, a notch and your batteries, in one small program.<br><sub>Until version 1.3 it was called GlassBar.</sub></p>
+<p align="center"><b>The look of Windows 11, from one place.</b><br>Taskbar, Start menu, notifications, File Explorer, the desktop, a dock, a control center, a notch and your batteries, in one small program.<br><b>And <a href="#meet-mishmish">Mishmish</a>, a small furry creature that lives in all of it.</b><br><sub>Until version 1.3 it was called GlassBar.</sub></p>
 
 <div align="center">
 
-| 11 parts | 12 clocks | 51 ready-made themes | 1 file to install |
-|:---:|:---:|:---:|:---:|
-| each has its own switch | on the desktop, with dates, prayers and verses | by the Windhawk community | about 10 MB, no administrator needed |
+| 12 parts | 1 Mishmish | 12 clocks | 51 ready-made themes | 1 file to install |
+|:---:|:---:|:---:|:---:|:---:|
+| each has its own switch | 11 looks, 40 outfits, a room of its own | on the desktop, with dates, prayers and verses | by the Windhawk community | about 13 MB, no administrator needed |
 
 [![Version](https://img.shields.io/github/v/release/Sattout-Flix/Flix-Desk?style=for-the-badge&label=Version&color=ff7a00&labelColor=11141c)](https://github.com/Sattout-Flix/Flix-Desk/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/Sattout-Flix/Flix-Desk/total?style=for-the-badge&label=Downloads&color=ff7a00&labelColor=11141c)](https://github.com/Sattout-Flix/Flix-Desk/releases)
@@ -23,7 +23,40 @@
 > [!IMPORTANT]
 > Download Flix Desk only from this repository's [Releases](https://github.com/Sattout-Flix/Flix-Desk/releases). The setup is not signed with a paid certificate, so Windows SmartScreen may say it doesn't know it: *More info*, then *Run anyway*. Every release is built on GitHub from the code you see here, and [you can check that](#is-it-really-this-code).
 
-## What it does
+## Meet Mishmish
+
+<p align="center"><img src="docs/readme/en/mishmish.webp" alt="Mishmish sits on a window, dances to a song, knocks on the glass at a notification and walks on the taskbar" width="860"></p>
+
+Mishmish (Arabic for *apricot*) is what makes a desktop feel lived in. It doesn't stand in a corner as a picture: it knows where your windows, your taskbar and your dock are, and lives on them.
+
+- **It moves in your world.** It walks on the taskbar and the dock, climbs up the side of a window and sits on top. Close that window and it falls, and floats down with a parachute, a flying carpet or a bunch of balloons. Pick it up with the mouse, carry it, throw it.
+- **It takes part in what you do.** A song plays and it dances to the beat. A notification comes and it knocks on your screen from inside. It tells you of the time to pray and of a low battery.
+- **It has a life of its own.** Four needs (food, energy, cleanliness and mood) change through the day. It gets tired and sleeps, dreams of what happened, grows with the days and learns new tricks. It turns somersaults, and not all of them work.
+- **It knows when to go.** A game or a film fills the screen and it walks off. Now and then it peeks in from the edge; there is a switch for that.
+
+It is off at first. Turn it on at the *Mishmish* page.
+
+### Make it yours
+
+Eleven ready-made looks and 40 outfits to begin with. Then choose each thing alone: the color and length of its fur, its hair, eyes, ears and tail. And a wardrobe of 204 pieces, from hats and glasses to socks, wings and umbrellas, each with its picture and in colors of your own. Even the way it comes down from high up is yours to choose, out of 14 ways. Give it a name too.
+
+<p align="center"><img src="docs/readme/en/mishmish-looks.webp" alt="Mishmish in ten of its outfits, coming down in eight ways, and its eleven ready-made looks" width="860"></p>
+
+<p align="center"><img src="docs/readme/en/mishmish-wardrobe.webp" alt="The wardrobe of Mishmish in Flix Desk: hats, each shown on it" width="860"></p>
+
+### Take care of it, and put it to bed
+
+Right-click it for its card: how it is, four things to eat, a bath, a game, or a sheet of paper that it folds into something.
+
+When it should rest, drag it to Notchi. Its room opens, it lies down in its bed and pulls up the blanket. **The room follows the real world**: morning, sunset or night in the window, with the rain, snow or sun of your city. When it is cold the blanket is a thick one up to its chin, and when it is hot there is a fan and no blanket. The lamp and the ball are yours to play with. Drag it out again, and it wakes up.
+
+<p align="center"><img src="docs/readme/en/mishmish-room.webp" alt="The card of Mishmish, and its room in heat, at night, in the rain and in snow" width="860"></p>
+
+<p align="center"><img src="docs/readme/en/mishmish-page.webp" alt="The page of Mishmish in Flix Desk, with its needs and its looks" width="860"></p>
+
+Everything about it is drawn by code, with no pictures and no web page. It reads no notifications, only that one has come; it doesn't watch the keyboard and never touches your files. When it stands still it needs hardly any of your processor, and asleep in its bed none of it runs.
+
+## What else it does
 
 ### Taskbar
 
@@ -96,6 +129,8 @@ A small shape at the top of the screen with two eyes that follow your pointer, a
 
 <p align="center"><img src="docs/readme/en/notchi-eyes.webp" alt="The eight kinds of eyes, looking around" width="860"></p>
 
+**The weather falls from it.** Drops when it rains, flakes when it snows, and a stronger glow when the sun shines, by the weather of your city or whichever you choose. It is off until you turn it on.
+
 **A shine of glass.** A soft light in the color of the program falls in from the corner and the edge catches it, as in the window of Flix Desk itself. It has a switch too.
 
 It tells you when it is time to pray, even while do not disturb is on, when a song starts, the volume changes, your headphones connect or the internet is gone. Nearly everything has a setting: what shows while it is closed, its color, size and place, which pages it has, the sounds, and keyboard shortcuts.
@@ -107,6 +142,10 @@ It tells you when it is time to pray, even while do not disturb is on, when a so
 Your wireless mouse, keyboard, headset and controller on the taskbar, and the battery of the laptop itself, with a warning when a device runs low. Windows' own battery next to the clock goes away meanwhile, so that it isn't there twice. Three looks: a battery with its percentage, the number inside it, or a thin line.
 
 <p align="center"><img src="docs/readme/en/battery.webp" alt="The batteries page of Flix Desk" width="860"></p>
+
+### Light on your computer
+
+The desktop, the dock, Notchi, the control center and Mishmish are drawn by Flix Desk itself. Only the settings and the frames for arranging the desktop are web pages, and they are gone from memory when you close them. On our computer Flix Desk then took about 46 MB in Task Manager, without Mishmish. Mishmish needs more while it is on the screen. During games everything keeps still.
 
 ### Six colors, or one of your own
 
@@ -152,7 +191,7 @@ No account, no ads, and nothing about you is collected. Texts you copy stay in N
 | New versions | github.com |
 | A file that fits your build of Windows | msdl.microsoft.com |
 | Prayer times, and finding your city | api.aladhan.com, geocoding-api.open-meteo.com |
-| The weather on Notchi's page | api.open-meteo.com |
+| The weather, for Notchi and the room of Mishmish | api.open-meteo.com |
 | Lyrics of the song that plays, until you switch them off in Notchi's settings: the song and its artist | lrclib.net |
 | Listening to verses and adhkar (kept afterwards) | cdn.islamic.network, everyayah.com, archive.org |
 | Corsair's iCUE file, only if you ask for it | corsairofficial.github.io |
@@ -187,7 +226,8 @@ To rebuild the DLLs too: `native/build.sh` with [llvm-mingw](https://github.com/
 | Folder | What is in it |
 |---|---|
 | `src` | The program (Rust and [Tauri](https://tauri.app)): engine, settings, updates, dock, control center, Notchi, batteries |
-| `ui` | Its window; `ui/desk`, `ui/control` and `ui/notch` are the desktop, the control center and Notchi |
+| `ui` | Its window; `ui/desk` is for arranging the desktop, and `ui/control` has the drawings that all parts share |
+| `mishmish` | Mishmish: how it thinks, moves, dresses and is drawn (Rust and Direct2D) |
 | `native` | What runs inside Windows' own processes (C++) |
 | `installer` | The setup and the uninstaller |
 | `.github` | Tests and releases |

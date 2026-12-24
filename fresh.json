@@ -126,6 +126,9 @@
       "lyrics": true,
       "line": true
     },
+    "weather": {
+      "effect": true
+    },
     "prayer": {
       "before": 5,
       "sound": "falah",

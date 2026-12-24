@@ -10,7 +10,7 @@ mod widget;
 
 pub use icue::fetch as fetch_icue;
 pub use system::laptop as laptop_level;
-pub use widget::{class_of, covered, notify, pointer, rect_of, screens, Screen};
+pub use widget::{class_of, covered, notify, pointer, rect_of, screen_of, screens, Screen};
 
 use crate::process::{task, wide};
 use crate::settings::Settings;

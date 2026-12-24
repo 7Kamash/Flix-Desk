@@ -1,81 +1,29 @@
-//! Windows over everything else that never take the keyboard from the program
-//! in use: the control center and Notchi. Each is a see-through page, and
-//! live glass can lie below parts of it.
+//! For windows over everything else that never take the keyboard from the
+//! program in use: the control center and Notchi. Live glass can lie below
+//! parts of them. And what all pages have in common.
 use crate::battery::Screen;
 use crate::dock::glass::{compositor, soft, Compositor};
 use crate::process::wide;
 use std::sync::Once;
 use std::time::Duration;
-use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
+use tauri::{AppHandle, Manager};
 use windows::core::{Interface, Result};
 use windows::Win32::Foundation::HWND as Handle;
 use windows::Win32::System::WinRT::Composition::ICompositorDesktopInterop;
 use windows::UI::Composition::Desktop::DesktopWindowTarget;
 use windows::UI::Composition::{CompositionBrush, ContainerVisual, RectangleClip, SpriteVisual};
 use windows_numerics::{Vector2, Vector3};
-use windows_sys::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, RECT, WPARAM};
-use windows_sys::Win32::Graphics::Gdi::{CombineRgn, CreateRectRgn, DeleteObject, MonitorFromPoint, SetWindowRgn, MONITOR_DEFAULTTONEAREST, RGN_OR};
+use windows_sys::Win32::Foundation::{HWND, POINT, RECT};
+use windows_sys::Win32::Graphics::Gdi::{MonitorFromPoint, MONITOR_DEFAULTTONEAREST};
 use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{SendInput, INPUT, INPUT_MOUSE};
 use windows_sys::Win32::UI::HiDpi::{GetDpiForMonitor, MDT_EFFECTIVE_DPI};
-use windows_sys::Win32::UI::Shell::{DefSubclassProc, SetWindowSubclass};
 use windows_sys::Win32::UI::WindowsAndMessaging::*;
-
-/// What the themes send for the parts of the old frame; not in the headers.
-const DRAW_CAPTION: u32 = 0xAE;
-const DRAW_FRAME: u32 = 0xAF;
-
-unsafe extern "system" fn procedure(window: HWND, message: u32, w: WPARAM, l: LPARAM, _: usize, _: usize) -> LRESULT {
-    match message {
-        // Unless it is to be typed in, which takes this mark off.
-        WM_MOUSEACTIVATE if GetWindowLongPtrW(window, GWL_EXSTYLE) as u32 & WS_EX_NOACTIVATE != 0 => MA_NOACTIVATE as LRESULT,
-        WM_NCPAINT | DRAW_CAPTION | DRAW_FRAME => 0,
-        WM_NCACTIVATE => DefSubclassProc(window, message, w, -1),
-        _ => DefSubclassProc(window, message, w, l),
-    }
-}
 
 /// For the engine that shows the pages, the same for all of them. The first
 /// two are what Tauri gives it by itself. All pages are of one site, so that
 /// one process does for all of them instead of one for each.
 pub const BROWSER: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --autoplay-policy=no-user-gesture-required --process-per-site";
-
-/// The page is loaded and laid out, but nothing of it is there yet: neither
-/// to be seen nor to be clicked.
-pub fn create(app: &AppHandle, label: &str, page: &str, place: RECT) -> Option<(WebviewWindow, HWND)> {
-    let window = WebviewWindowBuilder::new(app, label, WebviewUrl::App(page.into()))
-        .title("Flix Desk")
-        .additional_browser_args(BROWSER)
-        .decorations(false)
-        .transparent(true)
-        .shadow(false)
-        .resizable(false)
-        .skip_taskbar(true)
-        .always_on_top(true)
-        .focused(false)
-        .focusable(false)
-        .visible(false)
-        .build()
-        .ok()?;
-    let hwnd = window.hwnd().ok()?.0 as HWND;
-    let number = hwnd as usize;
-    // Only the thread that owns the window can do this.
-    let (done, ready) = std::sync::mpsc::channel();
-    let _ = window.run_on_main_thread(move || unsafe {
-        SetWindowSubclass(number as HWND, Some(procedure), 1, 0);
-        let _ = done.send(());
-    });
-    let _ = ready.recv_timeout(Duration::from_secs(5));
-    unsafe {
-        SetWindowLongPtrW(hwnd, GWL_EXSTYLE, GetWindowLongPtrW(hwnd, GWL_EXSTYLE) & !(WS_EX_APPWINDOW as isize) | (WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE) as isize);
-        let style = GetWindowLongPtrW(hwnd, GWL_STYLE) as u32 & !(WS_CAPTION | WS_THICKFRAME | WS_SYSMENU | WS_MINIMIZEBOX | WS_MAXIMIZEBOX);
-        SetWindowLongPtrW(hwnd, GWL_STYLE, (style | WS_POPUP) as i32 as isize);
-        SetWindowRgn(hwnd, CreateRectRgn(0, 0, 0, 0), 0);
-        SetWindowPos(hwnd, HWND_TOPMOST, place.left, place.top, place.right - place.left, place.bottom - place.top, SWP_NOACTIVATE | SWP_FRAMECHANGED);
-        ShowWindow(hwnd, SW_SHOWNOACTIVATE);
-    }
-    Some((window, hwnd))
-}
 
 /// Windows lets only the program in use hand the keyboard on; an empty
 /// movement of the mouse makes this one count as that.
@@ -111,21 +59,6 @@ pub fn scale(screen: &Screen) -> f64 {
         GetDpiForMonitor(MonitorFromPoint(middle, MONITOR_DEFAULTTONEAREST), MDT_EFFECTIVE_DPI, &mut dpi, &mut other);
     }
     dpi as f64 / 96.0
-}
-
-/// Only these rectangles of the window are there; the mouse goes through
-/// everything else.
-pub fn cut(window: HWND, pieces: impl IntoIterator<Item = [i32; 4]>) {
-    unsafe {
-        let all = CreateRectRgn(0, 0, 0, 0);
-        for [x, y, w, h] in pieces {
-            let part = CreateRectRgn(x, y, x + w, y + h);
-            CombineRgn(all, all, part, RGN_OR);
-            DeleteObject(part);
-        }
-        // The region is the window's from here on.
-        SetWindowRgn(window, all, 1);
-    }
 }
 
 /// Pieces of blurred glass in a window of their own.
