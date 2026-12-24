@@ -232,7 +232,7 @@ cargo test
 | [حصن المسلم](https://hisnmuslim.com) | نص الأذكار |
 | [موسوعة الأحاديث النبوية HadeethEnc.com](https://hadeethenc.com) | نصوص الأحاديث وشرحها وترجمتها، دون تعديل |
 | بقية قرّاء الأذكار | من Internet Archive ([1](https://archive.org/details/adkar-Morning-Evening)، [2](https://archive.org/details/AthkarAlsabahAbdulazizBi356856835685683356568)، [3](https://archive.org/details/20250607_20250607_1005)، [4](https://archive.org/details/20250607_20250607_0959))، تُنزَّل عند الضغط على التشغيل |
-| الشيخ عز العوامي | تسجيل «حي على الفلاح» الذي يعمل وقت الصلاة ([المصدر](https://www.youtube.com/watch?v=oBGBwOMhyDo)). هو ملك لصاحبه ولا تشمله رخصة Flix Desk |
+| الشيخ عز العوامي | تسجيل «حي على الفلاح» الذي يعمل وقت الصلاة (المصدر: ساوند كلاود). هو ملك لصاحبه ولا تشمله رخصة Flix Desk |
 | [Open-Meteo](https://open-meteo.com) | البحث عن مدينتك، والطقس (CC BY 4.0) |
 | [LRCLIB](https://lrclib.net) | كلمات الأغاني |
 

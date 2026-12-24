@@ -226,7 +226,7 @@ Flix Desk stands on the work of these people. Thank you.
 | [Hisn al-Muslim](https://hisnmuslim.com) | The text of the adhkar |
 | [HadeethEnc.com](https://hadeethenc.com) | The hadiths, their explanation and translation, unchanged |
 | Other reciters of the adhkar | From the Internet Archive ([1](https://archive.org/details/adkar-Morning-Evening), [2](https://archive.org/details/AthkarAlsabahAbdulazizBi356856835685683356568), [3](https://archive.org/details/20250607_20250607_1005), [4](https://archive.org/details/20250607_20250607_0959)), fetched when you press play |
-| Sheikh Ezz Al-Awami | The recording of "Hayya ala al-falah" that plays at a prayer ([source](https://www.youtube.com/watch?v=oBGBwOMhyDo)). It belongs to its owner and isn't under the license of Flix Desk |
+| Sheikh Ezz Al-Awami | The recording of "Hayya ala al-falah" that plays at a prayer (source: SoundCloud). It belongs to its owner and isn't under the license of Flix Desk |
 | [Open-Meteo](https://open-meteo.com) | Finding your city, and the weather (CC BY 4.0) |
 | [LRCLIB](https://lrclib.net) | The lyrics |
 
