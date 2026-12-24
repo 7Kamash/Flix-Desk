@@ -27,7 +27,7 @@
 
 ### Taskbar
 
-Height, icon size and button width to the pixel. Fully clear, frosted, or as Windows has it, with any tint. The Windows logo and the search glass each take a color of their own, animations included. The programs can sit in the middle while Start and Search stay in the corner, and the date, the time and the icons can share one line.
+Height, icon size and button width to the pixel. Fully clear, frosted, or as Windows has it, with any tint. The Windows logo and the search glass each take a color of their own, animations included. The programs can sit in the middle while Start and Search stay in the corner, and the date, the time and the icons can share one line. Wi-Fi and sound by the clock can be solid icons of our own.
 
 <p align="center"><img src="docs/readme/en/taskbar.webp" alt="The taskbar page of Flix Desk" width="860"></p>
 
@@ -63,6 +63,10 @@ Drag a program, file, folder or link onto it to add it, and off it to remove it,
 ### Control center
 
 Glass tiles in the place of Windows' quick settings, in the manner of iOS: Wi-Fi, Bluetooth, hotspot, airplane mode, do not disturb, the music that plays, brightness, sound, lock, screenshot and power. They open from the same place by the clock, or with Win + A. Pick the color, the blur and the size, and press Edit controls to move the tiles, change their width and height, or take them off, as on a phone.
+
+Press and hold Wi-Fi or Bluetooth, or right-click any of the three, to choose a network, a device, or where the sound comes out. A new network or a new device still goes through Windows' own settings, so no password is ever typed into Flix Desk. Rest the pointer on a button to read what it is.
+
+<p align="center"><img src="docs/readme/en/control-lists.webp" alt="The lists for sound, Bluetooth and Wi-Fi in the control center" width="860"></p>
 
 <p align="center"><img src="docs/readme/en/control.webp" alt="The control center with its tiles" width="420"></p>
 
@@ -152,6 +156,10 @@ gh attestation verify Flix-Desk-Setup.exe -R Sattout-Flix/Flix-Desk
 ```
 
 The DLLs in `native/out` were built beforehand from the sources in `native`, except `ExplorerBlurMica.dll`, which is its author's own file.
+
+## Code signing policy
+
+Flix Desk is not signed yet. We are preparing to apply to the [SignPath Foundation](https://signpath.org), which signs open source programs free of charge. [Who approves a release, and what will be signed](docs/CODE_SIGNING.md).
 
 ## Build it yourself
 

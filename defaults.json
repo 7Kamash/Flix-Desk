@@ -27,7 +27,8 @@
     "start": "",
     "search": "",
     "center": false,
-    "tidy": false
+    "tidy": false,
+    "icons": false
   },
   "start": {
     "on": true,

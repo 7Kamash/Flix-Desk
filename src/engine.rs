@@ -115,7 +115,7 @@ fn wanted(part: Part, s: &Settings) -> bool {
         Part::SettingsApp => s.settings_app.on,
         Part::Explorer => s.explorer.on,
         Part::Toolbar => s.explorer.on && s.explorer.clear_winui_bg,
-        Part::Logo => s.logo.center || s.logo.tidy || !s.logo.start.is_empty() || !s.logo.search.is_empty() || second_battery(s),
+        Part::Logo => s.logo.center || s.logo.tidy || s.logo.icons || !s.logo.start.is_empty() || !s.logo.search.is_empty() || second_battery(s),
     }
 }
 
@@ -134,8 +134,8 @@ fn cfg(part: Part, s: &Settings) -> String {
         // Both read the same file.
         Part::Explorer | Part::Toolbar => s.explorer_ini(),
         Part::Logo => format!(
-            "start={}\nsearch={}\ncenter={}\ntidy={}\nswitches={}\nbattery={}\n",
-            s.logo.start, s.logo.search, s.logo.center as u8, s.logo.tidy as u8, s.control.on as u8, if second_battery(s) { "hide" } else { "show" }
+            "start={}\nsearch={}\ncenter={}\ntidy={}\nswitches={}\nbattery={}\nicons={}\n",
+            s.logo.start, s.logo.search, s.logo.center as u8, s.logo.tidy as u8, s.control.on as u8, if second_battery(s) { "hide" } else { "show" }, s.logo.icons as u8
         ),
     }
 }

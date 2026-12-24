@@ -713,7 +713,7 @@ impl Ui {
             if self.alone {
                 let height = 13.0 * k;
                 let y = (middle + up * (size + 15.0 * k) - height * 0.58).clamp(1.0, (bar.canvas.height as f32 - height * 1.3).max(1.0));
-                let text = if self.arabic { "اسحب الشريط لمكانه، وكليك يمين لما تخلص" } else { "Drag the dock to its place, right-click when done" };
+                let text = if self.arabic { "اسحب الشريط إلى مكانه، ثم انقر بالزر الأيمن عند الانتهاء" } else { "Drag the dock to its place, right-click when done" };
                 canvas.word(text, &Font::new("Segoe UI", height), 0xFFFF_FFFF, bar.canvas.width as f32 / 2.0, y, 1.0);
             }
         } else if look.labels && bar.label > 0.0 {
@@ -957,9 +957,9 @@ impl Ui {
             let font = Font::new(if self.arabic { "Segoe UI" } else { &self.look.font }, 12.5 * k);
             let stays = self.look.off == "shortcut" && !line;
             let text = match (stays, self.arabic) {
-                (true, true) => "اختصار هون",
+                (true, true) => "اختصار هنا",
                 (true, false) => "Shortcut here",
-                (false, true) => "شيل",
+                (false, true) => "إزالة",
                 (false, false) => "Remove",
             };
             canvas.word(text, &font, 0xFFFF_FFFF, x, size + 5.0 * k, 1.0);
@@ -1211,20 +1211,20 @@ fn menu(window: HWND, n: Option<usize>) {
                 lines.push(Line::new(3, '\u{E838}', t("افتح مكان الملف", "Open file location")));
             }
             if item.path == BIN {
-                lines.push(Line::red(4, '\u{E74D}', t("فضّي سلة المحذوفات", "Empty Recycle Bin")));
+                lines.push(Line::red(4, '\u{E74D}', t("إفراغ سلة المحذوفات", "Empty Recycle Bin")));
             }
             if !windows.is_empty() {
-                lines.push(Line::red(5, '\u{E711}', if windows.len() == 1 { t("سكّر النافذة", "Close window") } else { t("سكّر كل النوافذ", "Close all windows") }));
+                lines.push(Line::red(5, '\u{E711}', if windows.len() == 1 { t("أغلق النافذة", "Close window") } else { t("أغلق كل النوافذ", "Close all windows") }));
             }
             lines.push(Line::gap());
-            lines.push(Line::new(6, '\u{E70F}', t("عدّل…", "Edit…")));
+            lines.push(Line::new(6, '\u{E70F}', t("تعديل…", "Edit…")));
         }
-        lines.push(Line::red(7, '\u{E77A}', t("شيل من الشريط", "Remove from the dock")));
-        lines.push(Line::new(8, '\u{E710}', t("ضيف خط فاصل هون", "Add a line here")));
+        lines.push(Line::red(7, '\u{E77A}', t("إزالة من الشريط", "Remove from the dock")));
+        lines.push(Line::new(8, '\u{E710}', t("أضف خطًا فاصلًا هنا", "Add a line here")));
         lines.push(Line::gap());
     }
     if let Some(name) = undo {
-        lines.push(Line::new(9, '\u{E7A7}', format!("{} «{}»", t("رجّع", "Put back"), short(name))));
+        lines.push(Line::new(9, '\u{E7A7}', format!("{} «{}»", t("تراجع", "Put back"), short(name))));
     }
     lines.push(Line { tick: locked, ..Line::new(10, '\u{E72E}', t("قفل الترتيب", "Lock the icons")) });
     lines.push(Line::new(11, '\u{E713}', t("إعدادات الشريط", "Dock settings")));

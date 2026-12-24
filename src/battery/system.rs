@@ -43,7 +43,7 @@ pub fn address(instance: &str) -> Option<String> {
     low.split(['\\', '&', '_', '#', ':']).find(|p| is(p)).map(str::to_owned)
 }
 
-fn guess(name: &str) -> Option<Kind> {
+pub fn guess(name: &str) -> Option<Kind> {
     let name = name.to_lowercase();
     let has = |words: &[&str]| words.iter().any(|w| name.contains(w));
     Some(match () {
@@ -55,7 +55,7 @@ fn guess(name: &str) -> Option<Kind> {
     })
 }
 
-fn bluetooth() -> Vec<Reading> {
+pub fn bluetooth() -> Vec<Reading> {
     let devices = instances(BLUETOOTH);
     let level = |i: &str| property(i, &BATTERY, 0).and_then(|v| v.first().copied()).filter(|p| *p <= 100);
     let connected = |i: &str| property(i, &CONNECTED, 0).is_none_or(|v| v.first() != Some(&0));

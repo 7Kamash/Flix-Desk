@@ -2,6 +2,7 @@
 //! the sound, the music that plays, Wi-Fi, Bluetooth, the hotspot, airplane
 //! mode, do not disturb and the brightness. Everything goes through Windows'
 //! own interfaces; nothing here needs an administrator.
+use crate::near::{self, Ask};
 use crate::process::wide;
 use serde_json::{json, Map, Value};
 use std::sync::mpsc::{channel, Receiver, RecvTimeoutError, Sender};
@@ -93,15 +94,17 @@ struct Shared {
 pub struct Pc {
     shared: Arc<Shared>,
     todo: Sender<Todo>,
+    near: Sender<Ask>,
 }
 
 impl Pc {
     pub fn start(app: &AppHandle) -> Self {
         let shared = Arc::new(Shared { app: app.clone(), state: Mutex::default(), cover: Mutex::default() });
         let (todo, list) = channel();
-        let (own, back) = (shared.clone(), todo.clone());
+        let (own, back, all) = (shared.clone(), todo.clone(), shared.clone());
+        let near = near::start(move |name, value| all.tell(name, value));
         crate::process::task("computer", move || run(own, list, back));
-        Self { shared, todo }
+        Self { shared, todo, near }
     }
 
     pub fn state(&self) -> Value {
@@ -124,7 +127,22 @@ impl Pc {
         let _ = self.todo.send(Todo::Watch(what));
     }
 
+    /// Which list is on the screen, if any (src/near.rs).
+    pub fn list(&self, what: Option<&str>) {
+        let _ = self.near.send(Ask::Show(what.map(str::to_owned)));
+    }
+
     pub fn act(&self, what: String, value: Value) {
+        match what.as_str() {
+            "list" => return self.list(value.as_str()),
+            "pick" => {
+                if let (Some(what), Some(id)) = (value[0].as_str(), value[1].as_str()) {
+                    let _ = self.near.send(Ask::Pick(what.into(), id.into()));
+                }
+                return;
+            }
+            _ => {}
+        }
         let _ = self.todo.send(Todo::Do(what, value));
     }
 }

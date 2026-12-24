@@ -4,8 +4,8 @@ mod draw;
 mod hid;
 mod hub;
 mod icue;
-mod read;
-mod system;
+pub mod read;
+pub mod system;
 mod widget;
 
 pub use icue::fetch as fetch_icue;
@@ -34,6 +34,20 @@ pub enum Kind {
     Controller,
     #[default]
     Other,
+}
+
+impl Kind {
+    /// As the pages call it.
+    pub fn name(self) -> &'static str {
+        match self {
+            Kind::Laptop => "laptop",
+            Kind::Mouse => "mouse",
+            Kind::Keyboard => "keyboard",
+            Kind::Headset => "headset",
+            Kind::Controller => "controller",
+            Kind::Other => "other",
+        }
+    }
 }
 
 /// Who asks: each has a thread of its own, so that a device that takes its

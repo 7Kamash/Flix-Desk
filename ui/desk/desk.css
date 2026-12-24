@@ -46,14 +46,15 @@ button { font: inherit; color: inherit; }
 
 /* ---- the adhkar, and what is good about the day */
 .rems { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; translate: var(--shift, 0px); transition: translate .35s var(--ease); }
-.rem { display: inline-flex; flex: none; align-items: center; height: 32px; padding: 0 14px; border-radius: 99px; font-size: 12.5px; }
+/* All of one height, open or not: the row stays straight. */
+.rem { display: inline-flex; flex: none; align-items: center; height: 36px; padding: 0 14px; border-radius: 99px; font-size: 12.5px; }
 .rem > span { display: inline-flex; align-items: center; gap: 8px; }
 /* The adhkar's one opens under the pointer, and stays open while it plays. */
-.rem.adhkar { padding: 0; transition: height .35s var(--ease), border-color .3s; } .rem.adhkar:hover { border-color: var(--soft); } .rem.adhkar > span { gap: 0; height: 100%; }
+.rem.adhkar { padding: 0; transition: border-color .3s; } .rem.adhkar:hover { border-color: var(--soft); } .rem.adhkar > span { gap: 0; height: 100%; }
 [dir=rtl] .rem.adhkar > span { flex-direction: row-reverse; } .more { direction: ltr; }
 .rem .name { display: inline-flex; align-items: center; gap: 8px; height: 100%; padding: 0 14px; border: 0; border-radius: 99px; background: none; text-shadow: inherit; cursor: pointer; }
-.rem.open { height: 42px; } .more { display: inline-flex; flex: none; align-items: center; width: 0; height: 100%; overflow: hidden; opacity: 0; visibility: hidden; transition: width .35s var(--ease), opacity .25s, visibility .35s; }
-.rem.open .more { width: 184px; opacity: 1; visibility: visible; } .rem .act { width: 30px; height: 30px; } .rem .act svg { width: 16px; height: 16px; } .rem .vol { flex: 1; height: 34px; margin-inline: 4px; }
+.more { display: inline-flex; flex: none; align-items: center; width: 0; height: 100%; overflow: hidden; opacity: 0; visibility: hidden; transition: width .35s var(--ease), opacity .25s, visibility .35s; }
+.rem.open .more { width: 184px; opacity: 1; visibility: visible; } .rem .act { width: 28px; height: 28px; } .rem .act svg { width: 16px; height: 16px; } .rem .vol { flex: 1; height: 34px; margin-inline: 4px; }
 .rem .listen { color: #1b0f0a; background: var(--soft); } .rem .listen:hover { color: #1b0f0a; background: color-mix(in srgb, var(--soft) 82%, #fff); } .rem .listen svg { width: 15px; height: 15px; } .rem.open .vol input { flex: 1; width: 40px; margin: 0; opacity: 1; } .rem.open .vol > span { width: 24px; opacity: .7; margin-inline: 6px 8px; }
 .rem svg { width: 15px; height: 15px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .rem .star { width: 12px; height: 12px; fill: currentColor; stroke: none; }

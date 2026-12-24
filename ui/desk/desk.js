@@ -22,7 +22,7 @@ const TEXT = {
     inTime: 'بعد {t}', hm: '{h} س {m} د', mOnly: '{m} د', pickCity: 'اختر مدينتك لعرض مواقيت الصلاة', prayerNow: 'حان الآن وقت صلاة {p}', prayerPlace: 'حسب توقيت {c}',
     am: 'صباحًا', pm: 'مساءً', morning: 'صباح الخير', afternoon: 'طاب يومك', evening: 'مساء الخير',
     copied: 'نُسخت الآية', copyFail: 'تعذّر النسخ', added: 'أُضيفت إلى المفضلة', removed: 'أُزيلت من المفضلة', audioFail: 'تعذّر تشغيل الصوت، تحقّق من اتصالك بالإنترنت', adhkarPlay: 'استمع بصوت مشاري العفاسي', adhkarPause: 'إيقاف', reader: 'مشاري راشد العفاسي',
-    khatmaBar: 'الختمة {p}٪', khatmaEnd: 'أتممت ختم القرآن، تقبّل الله منك. تبدأ الآن ختمة جديدة.', arrange: 'اسحب أي قطعة لمكانها', reset: 'رجّعهم لمكانهم', done: 'تم', close: 'إغلاق',
+    khatmaBar: 'الختمة {p}٪', khatmaEnd: 'أتممت ختم القرآن، تقبّل الله منك. تبدأ الآن ختمة جديدة.', arrange: 'اسحب أي قطعة إلى مكانها', reset: 'أعدها إلى أماكنها', done: 'تم', close: 'إغلاق',
   },
   en: {
     prev: 'Previous verse', next: 'Next verse', play: 'Play the recitation', pause: 'Stop the recitation', copy: 'Copy the verse', fav: 'Add to favorites', unfav: 'Remove from favorites',
@@ -375,12 +375,19 @@ function pill(kind) {
   return el;
 }
 function grow(el, open) {
-  open ||= !!listening || !!el.querySelector('input:active');
-  if (el.classList.contains('open') === open) return;
-  // It opens to the right and nothing else moves, so the row goes there by
-  // the half that being in the middle takes it back; not over the edge of the screen.
-  const row = el.parentElement, z = +getComputedStyle(bodyOf('reminders')).zoom || 1, half = 92 * z, r = row.getBoundingClientRect();
-  row.style.setProperty('--shift', open ? Math.max(0, Math.min(half, innerWidth - r.right - half - 8)) / z + 'px' : '0px');
+  const inHand = !!el.querySelector('input:active'), over = inHand || el.matches(':hover'), was = el.classList.contains('open'), row = el.parentElement, before = row.style.getPropertyValue('--shift') || '0px';
+  open ||= !!listening || inHand;
+  let shift = '0px';
+  if (open && over) {
+    // Under the pointer it opens to the right and nothing else moves, so the row
+    // goes there by the half that being in the middle takes it back; not over the
+    // edge of the screen. Without the pointer the row is in the middle, also
+    // while it plays.
+    const z = +getComputedStyle(bodyOf('reminders')).zoom || 1, half = 92 * z;
+    shift = was ? before : Math.max(0, Math.min(half, innerWidth - row.getBoundingClientRect().right - half - 8)) / z + 'px';
+  }
+  if (was === open && shift === before) return;
+  row.style.setProperty('--shift', shift);
   el.classList.toggle('open', open);
   growing = true;
   const until = performance.now() + 420, follow = () => { growing = performance.now() < until; settle(); if (growing) requestAnimationFrame(follow); };

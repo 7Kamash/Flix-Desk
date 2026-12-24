@@ -1,6 +1,7 @@
 //! One program: the installer, then its payload (a zip), then a trailer of
 //! "FLIXDESK" and the payload's offset (u64, little-endian), as pack.js writes
-//! it. A copy without the payload is "Uninstall Flix Desk.exe". No admin
+//! it. A signature would come after all that. A copy without the payload is
+//! "Uninstall Flix Desk.exe". No admin
 //! rights: Flix Desk goes to %LOCALAPPDATA%\Programs\Flix Desk.
 #![windows_subsystem = "windows"]
 
@@ -58,15 +59,52 @@ struct Payload {
     len: u64,
 }
 
+fn part<const N: usize>(file: &mut File, at: u64) -> Option<[u8; N]> {
+    let mut bytes = [0; N];
+    file.seek(SeekFrom::Start(at)).ok()?;
+    file.read_exact(&mut bytes).ok()?;
+    Some(bytes)
+}
+
+/// Where a program says that its signature is, and what it says: 0 without one.
+/// The signature is the end of the file.
+fn signature(file: &mut File) -> Option<(u64, u64)> {
+    let header = u32::from_le_bytes(part(file, 0x3C)?) as u64;
+    // "PE", and of 64 bits.
+    let known = part(file, header)? == *b"PE\0\0" && part(file, header + 24)? == 0x20Bu16.to_le_bytes();
+    let entry = header + 24 + 112 + 4 * 8;
+    known.then_some(())?;
+    Some((entry, u32::from_le_bytes(part(file, entry)?) as u64))
+}
+
 fn payload() -> Option<Payload> {
-    let path = std::env::current_exe().ok()?;
+    payload_of(std::env::current_exe().ok()?)
+}
+
+fn payload_of(path: PathBuf) -> Option<Payload> {
     let mut file = File::open(&path).ok()?;
     let size = file.seek(SeekFrom::End(0)).ok()?;
-    file.seek(SeekFrom::Start(size.checked_sub(16)?)).ok()?;
-    let mut tail = [0u8; 16];
-    file.read_exact(&mut tail).ok()?;
-    let offset = u64::from_le_bytes(tail[8..].try_into().ok()?);
-    (&tail[..8] == MAGIC && offset < size - 16).then(|| Payload { path, offset, len: size - 16 - offset })
+    let end = signature(&mut file).map(|(_, at)| at).filter(|at| (1..size).contains(at)).unwrap_or(size);
+    // Up to seven zeros are put before a signature.
+    (0..8).find_map(|zeros| {
+        let last = end.checked_sub(16 + zeros)?;
+        let tail: [u8; 16] = part(&mut file, last)?;
+        let offset = u64::from_le_bytes(tail[8..].try_into().ok()?);
+        (&tail[..8] == MAGIC && offset < last).then(|| Payload { path: path.clone(), offset, len: last - offset })
+    })
+}
+
+/// This program without its payload. It isn't signed then, and doesn't say so.
+fn bare(p: &Payload, to: &Path) -> Result<(), String> {
+    let mut source = File::open(&p.path).map_err(|e| e.to_string())?;
+    let signed = signature(&mut source).filter(|(_, at)| *at > 0);
+    source.seek(SeekFrom::Start(0)).map_err(|e| e.to_string())?;
+    let mut out = File::create(to).map_err(|e| e.to_string())?;
+    std::io::copy(&mut source.take(p.offset), &mut out).map_err(|_| "disk")?;
+    if let Some((entry, _)) = signed {
+        out.seek(SeekFrom::Start(entry)).and_then(|_| out.write_all(&[0; 8])).map_err(|_| "disk")?;
+    }
+    Ok(())
 }
 
 fn open(p: &Payload) -> Result<zip::ZipArchive<std::io::Cursor<Vec<u8>>>, String> {
@@ -157,7 +195,7 @@ fn taskbar_back() {
 }
 
 fn powershell(script: &str) {
-    let _ = Command::new("powershell").args(["-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", script]).creation_flags(NO_WINDOW).status();
+    let _ = Command::new("powershell").args(["-NoProfile", "-Command", script]).creation_flags(NO_WINDOW).status();
 }
 
 /// Where the shortcuts are, or would be: on the desktop and in the start menu.
@@ -477,9 +515,7 @@ fn do_install(say: &dyn Fn(u64, u64, &str), p: &Payload, choice: &Choice) -> Res
         let _ = std::fs::remove_file(old);
     }
     // The uninstaller: this program without its payload.
-    let source = File::open(&p.path).map_err(|e| e.to_string())?;
-    let mut out = File::create(dir.join(UNINSTALLER)).map_err(|e| e.to_string())?;
-    std::io::copy(&mut source.take(p.offset), &mut out).map_err(|_| "disk")?;
+    bare(p, &dir.join(UNINSTALLER))?;
     files.push(MANIFEST.into());
     std::fs::write(dir.join(MANIFEST), files.join("\n")).map_err(|e| e.to_string())?;
 
@@ -712,6 +748,57 @@ mod tests {
             .filter(|f| f.path().is_file()).map(|f| format!("{}={}", f.file_name().to_string_lossy(), std::fs::read_to_string(f.path()).unwrap().lines().next().unwrap())).collect();
         names.sort();
         names
+    }
+
+    /// A setup as pack.js makes it, and the same one with a signature, as Windows
+    /// has them: zeros up to a multiple of eight, the signature, and where it is.
+    #[test]
+    fn a_signed_setup_still_finds_its_files() {
+        let dir = std::env::temp_dir().join("flix-desk-test-setup").join("signed");
+        std::fs::create_dir_all(&dir).unwrap();
+        for more in 0..8 {
+            let mut own = vec![0u8; 1024];
+            own[0x3C] = 0x80;
+            own[0x80..0x84].copy_from_slice(b"PE\0\0");
+            own[0x98..0x9A].copy_from_slice(&0x20Bu16.to_le_bytes());
+            let zip = vec![7u8; 300 + more];
+            let plain = [&own[..], &zip, MAGIC, &1024u64.to_le_bytes()].concat();
+            let mut signed = plain.clone();
+            signed.resize(plain.len().next_multiple_of(8), 0);
+            let at = signed.len() as u32;
+            signed[0x80 + 168..0x80 + 172].copy_from_slice(&at.to_le_bytes());
+            signed[0x80 + 172..0x80 + 176].copy_from_slice(&520u32.to_le_bytes());
+            signed.extend([9u8; 520]);
+            for (name, bytes) in [("plain.exe", &plain), ("signed.exe", &signed)] {
+                let path = dir.join(name);
+                std::fs::write(&path, bytes).unwrap();
+                let p = payload_of(path).unwrap();
+                assert_eq!((p.offset, p.len), (1024, zip.len() as u64), "{name}, {more}");
+                bare(&p, &dir.join("bare.exe")).unwrap();
+                assert!(std::fs::read(dir.join("bare.exe")).unwrap() == own, "{name}, {more}");
+            }
+            // Without a payload it is the uninstaller.
+            assert!(payload_of(dir.join("bare.exe")).is_none());
+        }
+    }
+
+    /// The same with a real one. GB_SETUP is a setup, signed or not.
+    #[test]
+    #[ignore]
+    fn the_files_in_a_setup() {
+        let p = payload_of(std::env::var("GB_SETUP").unwrap().into()).unwrap();
+        let names: Vec<String> = open(&p).unwrap().file_names().map(str::to_owned).collect();
+        println!("{names:?} from {} on, {} bytes", p.offset, p.len);
+        assert!(names.contains(&PROGRAM.to_string()));
+    }
+
+    #[test]
+    fn a_shortcut_is_made() {
+        let link = std::env::temp_dir().join("flix-desk-test-setup").join("It's a test.lnk");
+        std::fs::create_dir_all(link.parent().unwrap()).unwrap();
+        let _ = std::fs::remove_file(&link);
+        shortcut(&link, &std::env::current_exe().unwrap());
+        assert!(std::fs::metadata(&link).unwrap().len() > 100);
     }
 
     #[test]

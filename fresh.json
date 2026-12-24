@@ -9,7 +9,8 @@
     "start": "#ffffff",
     "search": "#ffffff",
     "center": true,
-    "tidy": true
+    "tidy": true,
+    "icons": true
   },
   "notify": {
     "theme": "FrostyGlass",

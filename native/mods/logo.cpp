@@ -64,6 +64,7 @@ std::atomic<bool> g_center;        // the programs in the middle
 std::atomic<bool> g_tidy;          // the clock and the icons next to it in one line
 std::atomic<bool> g_switches;      // with the sign of the control center
 std::atomic<bool> g_battery;       // Windows' own battery is hidden: ours says the same
+std::atomic<bool> g_drawn;         // Wi-Fi and sound are drawings of our own
 
 std::wstring Beside(PCWSTR file) {
     WCHAR path[MAX_PATH];
@@ -104,6 +105,7 @@ void ReadSettings() {
     g_tidy = ("\n" + text).find("\ntidy=1") != std::string::npos;
     g_switches = ("\n" + text).find("\nswitches=1") != std::string::npos;
     g_battery = ("\n" + text).find("\nbattery=hide") != std::string::npos;
+    g_drawn = ("\n" + text).find("\nicons=1") != std::string::npos;
 }
 
 std::optional<Color> Wanted(int which) {
@@ -767,6 +769,17 @@ struct Sign {
     winrt::weak_ref<wux::Controls::Grid> drawing;
 };
 
+struct Mark {
+    winrt::weak_ref<wux::Controls::TextBlock> letter;
+    winrt::weak_ref<FrameworkElement> theirs;
+    winrt::weak_ref<wux::Controls::Panel> panel;
+    winrt::weak_ref<wux::Controls::Canvas> drawing;
+    winrt::Windows::Foundation::IInspectable before{nullptr};
+    int64_t token = 0;
+    int shown = -1;
+};
+
+std::vector<Mark> g_marks;
 std::vector<Change> g_changes;
 std::vector<Clock> g_clocks;
 std::vector<Sign> g_signs;
@@ -927,7 +940,173 @@ void HideBattery(FrameworkElement const& icons) {
     }
 }
 
+// What a letter of the font with Windows' symbols says: 0x10 and the arcs of
+// Wi-Fi, 0x20 and the waves of the sound, 0x2F for no sound. Windows' own stay
+// for all else (0), as for a cable, or for Wi-Fi without internet.
+int Meaning(std::wstring_view text) {
+    if (text.size() != 1) {
+        return 0;
+    }
+    switch (text[0]) {
+        // The first of each pair is the one of newer Windows (NetworkIcon.dll).
+        case 0xEC3F:
+        case 0xE701:
+            return 0x13;
+        case 0xEC3E:
+        case 0xE874:
+            return 0x12;
+        case 0xEC3D:
+        case 0xE873:
+        case 0xEC3C:
+        case 0xE872:
+            return 0x11;
+        case 0xE995:
+        case 0xE767:
+            return 0x23;
+        case 0xE994:
+            return 0x22;
+        case 0xE993:
+            return 0x21;
+        case 0xE992:
+            return 0x20;
+        case 0xE74F:
+            return 0x2F;
+    }
+    return 0;
+}
+
+void Show(Mark& mark) {
+    auto letter = mark.letter.get();
+    auto theirs = mark.theirs.get();
+    auto drawing = mark.drawing.get();
+    if (!letter || !theirs || !drawing) {
+        return;
+    }
+    auto parts = drawing.Children();
+    int now = Meaning(letter.Text());
+    if (now != mark.shown) {
+        mark.shown = now;
+        bool wifi = now & 0x10, off = now == 0x2F, sound = (now & 0x20) && !off;
+        for (int i = 0; i < 9; i++) {
+            // Three arcs, the loudspeaker, its three waves, then the one that
+            // is off with the line across.
+            bool there = i < 3 ? wifi : i < 7 ? sound : off;
+            int step = i < 3 ? i : i > 3 && i < 7 ? i - 4 : -1;
+            parts.GetAt(i).Visibility(there ? wux::Visibility::Visible : wux::Visibility::Collapsed);
+            parts.GetAt(i).Opacity(step < (now & 0xF) ? 1 : .3);
+        }
+        if (now) {
+            theirs.Opacity(0);
+        } else if (mark.before == wux::DependencyProperty::UnsetValue()) {
+            theirs.ClearValue(wux::UIElement::OpacityProperty());
+        } else {
+            theirs.SetValue(wux::UIElement::OpacityProperty(), mark.before);
+        }
+    }
+    auto color = letter.Foreground();
+    if (parts.GetAt(0).as<wux::Shapes::Path>().Stroke() != color) {
+        for (int i = 0; i < 9; i++) {
+            auto part = parts.GetAt(i).as<wux::Shapes::Path>();
+            part.Stroke(color);
+            if (i < 4 || i == 7) {
+                part.Fill(color);
+            }
+        }
+    }
+}
+
+void Remove(Mark const& mark) {
+    try {
+        if (auto letter = mark.letter.get()) {
+            letter.UnregisterPropertyChangedCallback(wux::Controls::TextBlock::TextProperty(), mark.token);
+        }
+        auto panel = mark.panel.get();
+        auto drawing = mark.drawing.get();
+        uint32_t at;
+        if (panel && drawing && panel.Children().IndexOf(drawing, at)) {
+            panel.Children().RemoveAt(at);
+        }
+        if (auto theirs = mark.theirs.get()) {
+            if (mark.before == wux::DependencyProperty::UnsetValue()) {
+                theirs.ClearValue(wux::UIElement::OpacityProperty());
+            } else {
+                theirs.SetValue(wux::UIElement::OpacityProperty(), mark.before);
+            }
+        }
+    } catch (...) {
+    }
+}
+
+// Windows takes an icon away, or puts another one in its place.
+void Forget() {
+    std::erase_if(g_marks, [](Mark const& mark) {
+        auto theirs = mark.theirs.get();
+        auto panel = mark.panel.get();
+        if (theirs && panel && mark.letter.get() && mark.drawing.get() && VisualTreeHelper::GetParent(theirs) == panel) {
+            return false;
+        }
+        Remove(mark);
+        return true;
+    });
+}
+
+// Our drawing over the letter that is in this place. The letter goes on
+// telling how strong it is.
+void Draw(wux::Controls::Panel const& panel) {
+    for (auto const& child : panel.Children()) {
+        auto theirs = child.try_as<FrameworkElement>();
+        // One below and one above it carry the color of a warning.
+        auto base = theirs ? Child(theirs, L"Base", 6) : nullptr;
+        auto letter = base ? Child(base, L"InnerTextBlock", 4).try_as<wux::Controls::TextBlock>() : nullptr;
+        if (!letter && theirs) {
+            letter = Child(theirs, L"InnerTextBlock", 10).try_as<wux::Controls::TextBlock>();
+        }
+        if (!letter) {
+            continue;
+        }
+        auto known = std::find_if(g_marks.begin(), g_marks.end(), [&](Mark const& mark) { return mark.letter.get() == letter; });
+        if (known == g_marks.end()) {
+            if (!Meaning(letter.Text())) {
+                return;
+            }
+            auto drawing = wux::Markup::XamlReader::Load(LR"(<Canvas xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+            Width="16" Height="16" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">
+            <Path StrokeThickness="0.6" StrokeLineJoin="Round" Data="M8 13.07L5.68 10.67A3.33 3.33 0 0 1 10.32 10.67z"/>
+            <Path StrokeThickness="0.6" StrokeLineJoin="Round" Data="M4.48 9.42L3.04 7.94A7.13 7.13 0 0 1 12.96 7.94L11.52 9.42A5.07 5.07 0 0 0 4.48 9.42z"/>
+            <Path StrokeThickness="0.6" StrokeLineJoin="Round" Data="M1.84 6.69L0.41 5.2A10.93 10.93 0 0 1 15.59 5.2L14.16 6.69A8.87 8.87 0 0 0 1.84 6.69z"/>
+            <Path StrokeThickness="1.13" StrokeLineJoin="Round" Data="M1.27 6.2L3.47 6.2L6.6 3.47L6.6 12.53L3.47 9.8L1.27 9.8z"/>
+            <Path StrokeThickness="1.4" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M8.65 5.88A3.6 3.6 0 0 1 8.65 10.12"/>
+            <Path StrokeThickness="1.4" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M10.38 4.1A6.07 6.07 0 0 1 10.38 11.9"/>
+            <Path StrokeThickness="1.4" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M12.07 2.29A8.53 8.53 0 0 1 12.07 13.71"/>
+            <Path StrokeThickness="1.13" StrokeLineJoin="Round" Data="M7.81 5.67L10.33 3.47L10.33 8.2zM10.33 12.47L10.33 12.53L7.2 9.8L5 9.8L5 7.13z"/>
+            <Path StrokeThickness="1.26" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M2.67 2.67L13.33 13.33"/>
+            </Canvas>)").as<wux::Controls::Canvas>();
+            Mark mark{letter, theirs, panel, drawing, theirs.ReadLocalValue(wux::UIElement::OpacityProperty())};
+            mark.token = letter.RegisterPropertyChangedCallback(wux::Controls::TextBlock::TextProperty(), [which = winrt::make_weak(letter)](auto const&, auto const&) {
+                for (auto& mark : g_marks) {
+                    if (mark.letter.get() == which.get()) {
+                        try {
+                            Show(mark);
+                        } catch (...) {
+                        }
+                    }
+                }
+            });
+            panel.Children().Append(drawing);
+            g_marks.push_back(mark);
+            Show(g_marks.back());
+        } else {
+            Show(*known);
+        }
+        return;
+    }
+}
+
 void Untidy() {
+    for (auto const& mark : g_marks) {
+        Remove(mark);
+    }
+    g_marks.clear();
     for (auto const& clock : g_clocks) {
         try {
             if (auto time = clock.time.get()) {
@@ -985,6 +1164,14 @@ void Tidy(Frame& frame) {
     if (icons && g_battery) {
         HideBattery(icons);
     }
+    if (icons && g_drawn) {
+        for (int i = VisualTreeHelper::GetChildrenCount(icons) - 1; i >= 0; i--) {
+            auto icon = OfType(VisualTreeHelper::GetChild(icons, i).as<FrameworkElement>(), L"SystemTray.IconView", 2);
+            if (auto content = icon ? Child(icon, L"ContentGrid", 3).try_as<wux::Controls::Panel>() : nullptr) {
+                Draw(content);
+            }
+        }
+    }
     if (!g_tidy) {
         return;
     }
@@ -1040,12 +1227,13 @@ void LookAll() {
     std::erase_if(g_changes, [](Change const& change) { return !change.element.get(); });
     std::erase_if(g_clocks, [](Clock const& clock) { return !clock.panel.get(); });
     std::erase_if(g_signs, [](Sign const& sign) { return !sign.panel.get(); });
+    Forget();
     g_frameCount = (int)g_frames.size();
     for (auto& frame : g_frames) {
         try {
             if (auto element = frame.element.get()) {
                 Center(frame);
-                if (g_tidy || g_battery) {
+                if (g_tidy || g_battery || g_drawn) {
                     Tidy(frame);
                 }
                 Look(element, -1, 12);

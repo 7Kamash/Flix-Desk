@@ -8,12 +8,12 @@ const ABOUT_ICON = {
 };
 const ABOUT_TEXT = {
   ar: {
-    about: 'حول', 'about.lead': 'مين عمل البرنامج، ووين مشروعه، وعلى شو مبني.', 'about.by': 'من صنع فليكس',
-    'about.text': 'Flix Desk بيجمع شكل ويندوز كله ببرنامج واحد: الشريط والقوائم وسطح المكتب وشريط الأيقونات ولوحة التحكم ونوتشي.',
-    'about.flix': 'فليكس على GitHub', 'about.project': 'المشروع على GitHub', 'about.project.note': 'الكود مفتوح للكل، ومعه الشرح والصور',
-    'about.version': 'الإصدار', 'about.news': 'شو الجديد', 'about.releases': 'كل الإصدارات', 'about.releases.note': 'كل نسخة وشو تغيّر فيها',
-    'about.issues': 'في مشكلة أو فكرة؟', 'about.issues.note': 'اكتبها على صفحة المشروع', 'about.license': 'الرخصة', 'about.license.note': 'GPL-3.0: مجاني، وفيك تعدّل عليه وتشاركه بنفس الرخصة',
-    'about.open': 'افتح', 'about.write': 'اكتبها', 'about.thanks': 'شكرًا لكل اللي اعتمد عليهم', 'about.all': 'القائمة كاملة',
+    about: 'حول', 'about.lead': 'من صنع البرنامج، وأين مشروعه، وعلى ماذا بُني.', 'about.by': 'من صنع فليكس',
+    'about.text': 'يجمع Flix Desk شكل ويندوز كله في برنامج واحد: الشريط والقوائم وسطح المكتب وشريط الأيقونات ولوحة التحكم ونوتشي.',
+    'about.flix': 'فليكس على GitHub', 'about.project': 'المشروع على GitHub', 'about.project.note': 'الكود مفتوح للجميع، ومعه الشرح والصور',
+    'about.version': 'الإصدار', 'about.news': 'ما الجديد', 'about.releases': 'كل الإصدارات', 'about.releases.note': 'كل نسخة وما تغيّر فيها',
+    'about.issues': 'لديك مشكلة أو فكرة؟', 'about.issues.note': 'اكتبها على صفحة المشروع', 'about.license': 'الرخصة', 'about.license.note': 'GPL-3.0: مجاني، ويمكنك تعديله ومشاركته بالرخصة نفسها',
+    'about.open': 'افتح', 'about.write': 'اكتبها', 'about.thanks': 'شكرًا لكل من اعتمدنا على عملهم', 'about.all': 'القائمة كاملة',
   },
   en: {
     about: 'About', 'about.lead': 'Who made the program, where its project is, and what it is built on.', 'about.by': 'Made by Flix',
@@ -38,7 +38,7 @@ const THANKS = [
   ['Hisn al-Muslim', 'نص الأذكار', 'The text of the adhkar'],
   ['Open-Meteo', 'الطقس والمدن', 'The weather and the cities'],
   ['LRCLIB', 'كلمات الأغاني', 'The lyrics'],
-  ['Tauri · MinHook · QuickJS', 'الأدوات اللي انبنى فيها', 'The tools it is built with'],
+  ['Tauri · MinHook · QuickJS', 'الأدوات المستخدمة في بنائه', 'The tools it is built with'],
 ];
 function aboutPage() {
   const link = (what, name, cls = 'ghost') => h('button', { className: cls, textContent: t(name), onclick: () => invoke('project_page', { what }) });

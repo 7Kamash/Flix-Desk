@@ -160,6 +160,8 @@ pub struct Logo {
     pub center: bool,
     /// The clock, the date and the icons next to them in one line.
     pub tidy: bool,
+    /// Wi-Fi and sound as drawings of our own.
+    pub icons: bool,
 }
 
 #[derive(Serialize, Deserialize, Clone)]
@@ -500,6 +502,12 @@ impl Settings {
 
     pub fn from_value(mut value: Value) -> Result<Self, String> {
         new_batteries(&mut value);
+        // Who has had the corner by the clock in our hand gets the icons with it.
+        if let Some(logo) = value.get_mut("logo").and_then(Value::as_object_mut).filter(|logo| !logo.contains_key("icons")) {
+            if let Some(tidy) = logo.get("tidy").cloned() {
+                logo.insert("icons".into(), tidy);
+            }
+        }
         let mut all = base();
         merge(&mut all, value);
         same_kind(&base()["notch"], &mut all["notch"]);
@@ -752,6 +760,16 @@ mod tests {
         let s = Settings::from_value(serde_json::json!({"taskbar": {"height": 9000}, "explorer": {"dark": {"a": 5}}, "desk": {"clockStyle": "words"}})).unwrap();
         assert_eq!((s.taskbar.height, s.taskbar.icon, s.explorer.dark.a, s.explorer.light.a), (120, 18, 5, 200));
         assert_eq!(s.desk.clock_style, "glass");
+    }
+
+    #[test]
+    fn the_new_icons_come_with_the_corner_by_the_clock() {
+        let icons = |v| Settings::from_value(v).unwrap().logo.icons;
+        assert!(icons(serde_json::json!({"logo": {"tidy": true}})));
+        assert!(!icons(serde_json::json!({"logo": {"tidy": true, "icons": false}})));
+        assert!(!icons(serde_json::json!({"logo": {"tidy": false}})));
+        assert!(!icons(serde_json::json!({"logo": {"center": true}})));
+        assert!(!icons(serde_json::json!({})));
     }
 
     #[test]

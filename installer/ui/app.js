@@ -1,10 +1,10 @@
 const T = {
   ar: {
-    'step.setup': 'الإعداد', 'step.work': 'التثبيت', 'step.done': 'جاهز', title: 'تثبيت Flix Desk', update: 'تحديث Flix Desk', 'setup.lead': 'كل شكل ويندوزك ببرنامج واحد، بنفس إعداداتك.',
-    dir: 'مكان التثبيت', change: 'تغيير', autostart: 'يشتغل مع ويندوز', 'autostart.note': 'بدونه بيرجع شكل ويندوز الأصلي بعد كل إعادة تشغيل', desktop: 'اختصار على سطح المكتب', start: 'اختصار بقائمة ابدأ',
-    size: n => `الحجم ${n} MB تقريبًا`, go: 'ثبّت', goUpdate: 'حدّث', installing: 'عم يتثبّت…', removing: 'عم ينشال…', done: 'تم التثبيت', updated: 'تم التحديث', doneLead: 'كل شي جاهز. شغّل Flix Desk وبيتطبق شكلك فورًا.', run: 'شغّل Flix Desk', close: 'إغلاق',
-    'rm.title': 'إزالة Flix Desk', 'rm.lead': 'بيرجع شكل ويندوز الأصلي، وبتنشال ملفات البرنامج واختصاراته.', 'rm.settings': 'احذف إعداداتي كمان', 'rm.settings.note': 'إذا تركتها مطفية، بترجع إعداداتك لما تثبّته مرة ثانية', 'rm.note': 'رح يعيد Explorer تشغيل نفسه، وبيختفي شريط المهام كم ثانية وبيرجع.', 'rm.go': 'أزل Flix Desk',
-    removed: 'انشال Flix Desk', removedLead: 'رجع ويندوز لشكله الأصلي.', running: 'Flix Desk بعده شغال. سكّره وجرّب مرة ثانية', folder: 'ما قدرنا نكتب بهالمجلد، جرّب غيره', disk: 'ما في مساحة كافية', failed: 'ما زبط: ', version: v => `الإصدار ${v}`,
+    'step.setup': 'الإعداد', 'step.work': 'التثبيت', 'step.done': 'جاهز', title: 'تثبيت Flix Desk', update: 'تحديث Flix Desk', 'setup.lead': 'كل شكل ويندوز في برنامج واحد، بإعداداتك نفسها.',
+    dir: 'مكان التثبيت', change: 'تغيير', autostart: 'التشغيل مع ويندوز', 'autostart.note': 'بدونه يعود شكل ويندوز الأصلي بعد كل إعادة تشغيل', desktop: 'اختصار على سطح المكتب', start: 'اختصار في قائمة ابدأ',
+    size: n => `الحجم ${n} MB تقريبًا`, go: 'تثبيت', goUpdate: 'تحديث', installing: 'جارٍ التثبيت…', removing: 'جارٍ الإزالة…', done: 'تم التثبيت', updated: 'تم التحديث', doneLead: 'كل شيء جاهز. شغّل Flix Desk ليُطبَّق شكلك فورًا.', run: 'شغّل Flix Desk', close: 'إغلاق',
+    'rm.title': 'إزالة Flix Desk', 'rm.lead': 'يعود شكل ويندوز الأصلي، وتُحذف ملفات البرنامج واختصاراته.', 'rm.settings': 'احذف إعداداتي أيضًا', 'rm.settings.note': 'إذا تركته مطفأً، تعود إعداداتك عند تثبيته مرة أخرى', 'rm.note': 'سيعيد Explorer تشغيل نفسه، ويختفي شريط المهام بضع ثوانٍ ثم يعود.', 'rm.go': 'أزل Flix Desk',
+    removed: 'أُزيل Flix Desk', removedLead: 'عاد ويندوز إلى شكله الأصلي.', running: '‏Flix Desk ما زال يعمل. أغلقه وحاول مرة أخرى', folder: 'تعذّرت الكتابة في هذا المجلد، جرّب غيره', disk: 'المساحة غير كافية', failed: 'حدث خطأ: ', version: v => `الإصدار ${v}`,
   },
   en: {
     'step.setup': 'Setup', 'step.work': 'Install', 'step.done': 'Ready', title: 'Install Flix Desk', update: 'Update Flix Desk', 'setup.lead': "The whole look of your Windows in one program, with your own settings.",

@@ -269,9 +269,9 @@ impl Ui {
                     if alerts {
                         note = Some(match (d.kind, ar) {
                             (Kind::Mouse, true) => format!("بطارية الماوس منخفضة: {percent}%"),
-                            (Kind::Keyboard, true) => format!("بطارية الكيبورد منخفضة: {percent}%"),
+                            (Kind::Keyboard, true) => format!("بطارية لوحة المفاتيح منخفضة: {percent}%"),
                             (Kind::Headset, true) => format!("بطارية السماعة منخفضة: {percent}%"),
-                            (Kind::Controller, true) => format!("بطارية اليد منخفضة: {percent}%"),
+                            (Kind::Controller, true) => format!("بطارية يد اللعب منخفضة: {percent}%"),
                             (Kind::Controller, false) => format!("The controller battery is low: {percent}%"),
                             (Kind::Mouse, false) => format!("The mouse battery is low: {percent}%"),
                             (Kind::Keyboard, false) => format!("The keyboard battery is low: {percent}%"),

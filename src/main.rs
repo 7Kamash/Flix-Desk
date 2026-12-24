@@ -11,6 +11,7 @@ mod early;
 mod engine;
 mod icons;
 mod look;
+mod near;
 mod net;
 mod notch;
 mod notes;
@@ -558,7 +559,7 @@ fn tray_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
     let menu = Menu::new(app)?;
     menu.append(&MenuItem::with_id(app, "open", t("افتح Flix Desk", "Open Flix Desk"), true, None::<&str>)?)?;
     if let Some(new) = app.state::<App>().updates.found() {
-        menu.append(&MenuItem::with_id(app, "update", format!("{} {}", t("في تحديث جديد:", "Update available:"), new.version), true, None::<&str>)?)?;
+        menu.append(&MenuItem::with_id(app, "update", format!("{} {}", t("يوجد تحديث جديد:", "Update available:"), new.version), true, None::<&str>)?)?;
     }
     menu.append(&PredefinedMenuItem::separator(app)?)?;
     for (id, text, on) in [
@@ -578,7 +579,7 @@ fn tray_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
     }
     menu.append(&PredefinedMenuItem::separator(app)?)?;
     menu.append(&MenuItem::with_id(app, "restart", t("إعادة تشغيل Explorer", "Restart Explorer"), true, None::<&str>)?)?;
-    menu.append(&MenuItem::with_id(app, "quit", t("إيقاف ورجوع شكل ويندوز", "Quit and restore Windows' look"), true, None::<&str>)?)?;
+    menu.append(&MenuItem::with_id(app, "quit", t("إيقاف وإعادة شكل ويندوز", "Quit and restore Windows' look"), true, None::<&str>)?)?;
     Ok(menu)
 }
 
@@ -747,7 +748,7 @@ fn main() {
                 let _ = on.emit_to("main", "update", new);
                 if tell {
                     let ar = on.state::<App>().settings().lang == "ar";
-                    let (title, text) = if ar { ("في تحديث لـ Flix Desk", "افتح البرنامج واضغط حدّث الآن. النسخة") } else { ("Flix Desk has an update", "Open it and press Update now. Version") };
+                    let (title, text) = if ar { ("يوجد تحديث لـ Flix Desk", "افتح البرنامج واضغط حدّث الآن. النسخة") } else { ("Flix Desk has an update", "Open it and press Update now. Version") };
                     battery::notify(title, &format!("{text} {}", new.version));
                 }
             });

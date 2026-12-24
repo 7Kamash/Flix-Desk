@@ -315,6 +315,7 @@ impl Keeper {
         if self.shared.open.swap(false, Ordering::Relaxed) {
             unsafe { UnhookWindowsHookEx(self.keys) };
             self.shared.pc.look(WHO, false);
+            self.shared.pc.list(None);
             let _ = self.shared.app.emit_to(LABEL, "control-open", json!({ "open": false }));
             if let (Some(panes), Some((_, hwnd))) = (&self.panes, &self.window) {
                 panes.fade(false, *hwnd, self.place, GO);

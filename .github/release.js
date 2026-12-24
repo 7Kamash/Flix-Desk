@@ -45,6 +45,7 @@ Flix Desk was called GlassBar until 1.3. A copy of that time can't fetch this ve
 
 SHA-256: \`${sha256}\`
 Built on GitHub from this tag. To check: \`gh attestation verify ${setup} -R ${process.env.GITHUB_REPOSITORY || 'Sattout-Flix/Flix-Desk'}\`
+[Code signing policy](https://github.com/${process.env.GITHUB_REPOSITORY || 'Sattout-Flix/Flix-Desk'}/blob/main/docs/CODE_SIGNING.md)
 `);
   console.log(`${setup}: ${file.length} bytes, ${sha256}`);
 } else stop('version, check or files');
