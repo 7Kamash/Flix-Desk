@@ -12,6 +12,7 @@ struct Life {
     at: V2,
     busy_until: f64,
     held: bool,
+    bed: Option<crate::world::Rect>,
     now: f64,
     hour: f64,
     did: Vec<(f64, Wish)>,
@@ -22,7 +23,7 @@ impl Life {
     fn new(state: State, set: Settings, seed: u64) -> Life {
         let screen = |name: &str, left: f32| Screen { name: name.into(), all: rect(left, 0.0, left + 2560.0, 1440.0), floor: 1392.0, scale: 1.0, main: left == 0.0 };
         let world = World { screens: vec![screen("one", 0.0), screen("two", 2560.0)], panes: vec![Pane { id: 7, at: rect(600.0, 700.0, 1600.0, 1200.0) }], bins: Default::default() };
-        Life { mind: Mind::new(state, seed), set, world, place: None, at: v(500.0, 1392.0), busy_until: 0.0, held: false, now: 50.0, hour: 10.0, did: Vec::new(), thoughts: Vec::new() }
+        Life { mind: Mind::new(state, seed), set, world, place: None, at: v(500.0, 1392.0), busy_until: 0.0, held: false, bed: None, now: 50.0, hour: 10.0, did: Vec::new(), thoughts: Vec::new() }
     }
 
     fn with<T>(&mut self, ask: impl FnOnce(&mut Mind, &Seen, &Settings) -> T) -> T {
@@ -36,6 +37,7 @@ impl Life {
             busy: self.now < self.busy_until,
             held: self.held,
             pointer: v(1000.0, 300.0),
+            bed: self.bed,
             now: self.now,
             clock: 1_800_000_000 + self.now as i64,
             hour: ((self.hour + self.now / 3600.0) % 24.0) as f32,
@@ -57,8 +59,12 @@ impl Life {
                 (self.place, self.at) = (Some(Place::Floor(screen)), v(x, self.world.screens[screen].floor));
                 2.0
             }
-            Wish::Leave => {
+            Wish::Leave | Wish::Bed { .. } => {
                 self.place = None;
+                2.0
+            }
+            Wish::Out { .. } => {
+                self.place = Some(Place::Floor(0));
                 2.0
             }
             Wish::Dance { .. } | Wish::Sleep => 0.0,
@@ -164,6 +170,30 @@ fn at_night_it_sleeps() {
 }
 
 #[test]
+fn at_night_it_sleeps_in_its_bed_until_the_morning() {
+    let mut life = usual(4);
+    life.bed = Some(rect(1200.0, 0.0, 1340.0, 36.0));
+    life.hour = 22.0;
+    life.live(3.5);
+    let state = life.mind.state();
+    assert!(state.in_bed && state.by_itself && state.asleep);
+    // It is after half past one, and it gets up at seven.
+    let rises = life.mind.quiet_until(&life.set) / 3600.0;
+    assert!(((life.hour + rises) % 24.0 - 7.0).abs() < 0.05, "{rises}");
+    life.live(7.0);
+    let state = life.mind.state();
+    assert!(!state.in_bed && !state.by_itself && !state.asleep);
+    assert!(life.did.iter().any(|(_, w)| matches!(w, Wish::Out { .. })));
+    // Who may not sleep gets up at once.
+    life.hour += 12.0;
+    life.live(4.0);
+    assert!(life.mind.state().in_bed);
+    life.set.does.sleep = false;
+    life.live(0.002);
+    assert!(!life.mind.state().in_bed);
+}
+
+#[test]
 fn who_comes_back_finds_it_well() {
     let old = State { needs: Needs { food: 0.7, energy: 0.1, clean: 0.8, joy: 0.6 }, born: 1, at: 1_700_000_000, asleep: true, ..State::default() };
     let life = Life::there(old, Settings::default(), 5);
@@ -223,6 +253,20 @@ fn it_comes_to_the_point_it_is_called_to() {
         let wish = life.event(Event::Call { at: Some([x, 1390]) });
         assert!(matches!(wish, Some(Wish::Go { place: Place::Floor(0), x: to, fast: true }) if to == x as f32), "{wish:?}");
     }
+}
+
+#[test]
+fn it_comes_to_the_screen_it_is_called_to() {
+    let mut life = usual(8);
+    // The second screen stands on top of the first.
+    life.world.screens[1].all = rect(1500.0, -1235.0, 3700.0, 0.0);
+    life.world.screens[1].floor = -48.0;
+    life.world.panes.clear();
+    (life.place, life.at) = (Some(Place::Floor(1)), v(2000.0, -48.0));
+    let wish = life.event(Event::Call { at: Some([1700, 60]) });
+    assert!(matches!(wish, Some(Wish::Go { place: Place::Floor(0), x, .. }) if x == 1700.0), "{wish:?}");
+    let wish = life.event(Event::Call { at: Some([1900, -700]) });
+    assert!(matches!(wish, Some(Wish::Go { place: Place::Floor(1), x, .. }) if x == 1900.0), "{wish:?}");
 }
 
 #[test]

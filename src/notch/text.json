@@ -115,6 +115,7 @@
   "bed.empty": "اسحب {n} إلى سريره لينام",
   "bed.him": "اسحبه إلى سطح المكتب ليستيقظ",
   "lamp": "المصباح",
+  "curtains": "الستائر",
   "ball": "الكرة"
  },
  "en": {
@@ -235,6 +236,7 @@
   "bed.empty": "Drag {n} onto the bed to sleep",
   "bed.him": "Drag him to the desktop to wake him",
   "lamp": "Lamp",
+  "curtains": "Curtains",
   "ball": "Ball"
  }
 }

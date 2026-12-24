@@ -3,6 +3,8 @@
 //! panel as always, from its button and with Win + A; while it is open it is
 //! made clear, and this one is shown where it is. What is on it is in board.rs.
 mod board;
+#[cfg(test)]
+pub use board::LISTS;
 
 use crate::battery::{class_of, rect_of, screens};
 use crate::over::{self, Panes};

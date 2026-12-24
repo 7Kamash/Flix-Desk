@@ -48,7 +48,7 @@ Eleven ready-made looks and 40 outfits to begin with. Then choose each thing alo
 
 Right-click it for its card: how it is, four things to eat, a bath, a game, or a sheet of paper that it folds into something.
 
-When it should rest, drag it to Notchi. Its room opens, it lies down in its bed and pulls up the blanket. **The room follows the real world**: morning, sunset or night in the window, with the rain, snow or sun of your city. When it is cold the blanket is a thick one up to its chin, and when it is hot there is a fan and no blanket. The lamp and the ball are yours to play with. Drag it out again, and it wakes up.
+When it is tired, it flies to its bed in Notchi with its balloon, and it comes out again by itself when it is rested. Or put it to bed yourself: drag it to Notchi, and it stays there until you take it out or call it. It lies down and pulls up the blanket. **The room follows the real world**: morning, sunset or night in the window, with the rain, snow or sun of your city. When it is cold the blanket is a thick one up to its chin, and when it is hot there is a fan and no blanket. Click the window to draw the curtains: some of the sun still comes through the cloth, and at night the room gets darker still. The lamp and the ball are yours to play with, too.
 
 <p align="center"><img src="docs/readme/en/mishmish-room.webp" alt="The card of Mishmish, and its room in heat, at night, in the rain and in snow" width="860"></p>
 

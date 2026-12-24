@@ -63,6 +63,7 @@ pub enum Act {
     /// In the room: his bed, the lamp and the ball.
     Bed,
     Lamp,
+    Curtains,
     Ball,
 }
 
@@ -204,6 +205,8 @@ pub struct Lives {
     /// When he was first seen in it.
     pub lay_down: Option<Instant>,
     lamp: Option<bool>,
+    /// Where the curtains were, whether they were pulled shut, and when.
+    curtains: Option<(f32, bool, Instant)>,
     pushed: Option<Instant>,
 }
 
@@ -975,6 +978,8 @@ impl Mind {
             cold: warm.is_some_and(|w| w <= room::COLD),
             hot: warm.is_some_and(|w| w >= room::HOT),
             lamp: self.lives.lamp,
+            drawn: self.lives.curtains.map_or(0.0, |(from, shut, i)| room::drawn(from, shut, i.elapsed().as_secs_f32())),
+            slides: self.lives.curtains.is_some_and(|(_, _, i)| i.elapsed().as_secs_f32() < 1.0),
             him: him.filter(|_| self.lives.in_bed),
             pulled: self.lives.lay_down.map_or(1.0, |i| room::pulled(i.elapsed().as_secs_f32())),
             t,
@@ -1452,6 +1457,10 @@ impl Mind {
             // He is taken out by dragging him.
             Act::Bed => {}
             Act::Lamp => self.lives.lamp = Some(!self.room().lit()),
+            Act::Curtains => {
+                let shut = self.lives.curtains.is_some_and(|c| c.1);
+                self.lives.curtains = Some((self.room().drawn, !shut, Instant::now()));
+            }
             Act::Ball => self.lives.pushed = Some(Instant::now()),
             Act::Month(by) => self.month += by,
             Act::Hush => self.sound = None,

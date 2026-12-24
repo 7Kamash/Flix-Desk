@@ -32,6 +32,8 @@ pub struct Seen<'a> {
     pub busy: bool,
     pub held: bool,
     pub pointer: V2,
+    /// Where its bed is, as long as one can see that.
+    pub bed: Option<Rect>,
     /// Seconds that never jump back.
     pub now: f64,
     /// Seconds since 1970.
@@ -80,6 +82,8 @@ pub struct Mind {
     knocked: f64,
     /// It doesn't fall asleep before that.
     awake: f64,
+    /// When it gets up, if it went to bed by itself.
+    rises: f64,
     /// When it looks for paper again, whether somebody has asked it to, and
     /// what it folded last.
     papers_at: f64,
@@ -118,6 +122,11 @@ fn shows_off(wish: Wish) -> bool {
     matches!(show, Show::Stunt(..) | Show::Joy | Show::Whirl | Show::PushUps | Show::Moonwalk | Show::Sneeze | Show::Balance) || state::TRICKS.iter().any(|(trick, _)| *trick == show)
 }
 
+/// Below the middle of its bed.
+fn under(bed: &Rect) -> V2 {
+    crate::geom::v((bed.left + bed.right) * 0.5, bed.bottom)
+}
+
 fn night(hour: f32) -> bool {
     !(7.0..22.5).contains(&hour)
 }
@@ -140,6 +149,7 @@ impl Mind {
             asked: 0.0,
             knocked: f64::NEG_INFINITY,
             awake: 0.0,
+            rises: f64::INFINITY,
             papers_at: f64::INFINITY,
             papers_asked: false,
             folded: None,
@@ -184,7 +194,7 @@ impl Mind {
     /// has to ask before, unless something happens.
     pub fn quiet_until(&self, set: &Settings) -> f64 {
         match self.outside && self.full.is_some() {
-            _ if self.state.in_bed => f64::INFINITY,
+            _ if self.state.in_bed => self.rises,
             true if set.does.peek => self.peek_at,
             true => f64::INFINITY,
             false => 0.0,
@@ -239,6 +249,46 @@ impl Mind {
         self.plan.clear();
         (self.doing, self.thought, self.papers_asked) = (None, None, false);
         (self.state.in_bed, self.state.asleep) = (true, true);
+        (self.state.by_itself, self.rises) = (false, f64::INFINITY);
+    }
+
+    /// The same, but it went there because it was tired.
+    fn turn_in(&mut self, seen: &Seen, set: &Settings) {
+        self.to_bed(seen);
+        self.state.by_itself = true;
+        self.rises = self.rise_at(seen, set);
+    }
+
+    /// When it has slept enough, and it is morning. Nobody has to ask before.
+    fn rise_at(&self, seen: &Seen, set: &Settings) -> f64 {
+        if !self.state.by_itself || self.hidden(seen, set) {
+            return f64::INFINITY;
+        }
+        if !set.does.sleep {
+            return seen.now;
+        }
+        let hours = (0.98 - self.state.needs.energy).max(0.0) * 0.75;
+        let then = (seen.hour + hours).rem_euclid(24.0);
+        let hours = hours + if night(then) { (7.0 - then).rem_euclid(24.0) } else { 0.0 };
+        seen.now + if hours > 0.0 { hours as f64 * 3600.0 + 1.0 } else { 0.0 }
+    }
+
+    /// In its bed: whether it gets up.
+    fn rise(&mut self, seen: &Seen, set: &Settings) -> Option<Wish> {
+        self.rises = self.rise_at(seen, set);
+        if seen.now < self.rises {
+            return None;
+        }
+        self.out_of_bed(seen);
+        self.awake = seen.now + 40.0 * 60.0;
+        self.plan = vec![Wish::Show(Show::Stretch)];
+        let on = |b: &Rect| set.screen.is_empty() || seen.world.screen_at(under(b)) == self.home(seen, set);
+        if let Some(from) = seen.bed.as_ref().filter(|b| on(b)).map(under) {
+            return self.say(Wish::Out { x: from.x, y: from.y });
+        }
+        // Nobody can see it: it comes as it does at first.
+        self.outside = true;
+        None
     }
 
     pub fn out_of_bed(&mut self, seen: &Seen) {
@@ -247,7 +297,7 @@ impl Mind {
             // It has slept enough: this is a new day.
             self.state.day = Day::default();
         }
-        self.state.in_bed = false;
+        (self.state.in_bed, self.state.by_itself, self.rises) = (false, false, f64::INFINITY);
         self.outside = false;
         self.rouse(seen);
     }
@@ -306,6 +356,9 @@ impl Mind {
             if matches!(event, Event::Wake | Event::Call { .. }) {
                 self.out_of_bed(seen);
                 self.outside = true;
+            } else {
+                // After a game it may be time to get up.
+                self.rises = self.rise_at(seen, set);
             }
             return None;
         }
@@ -376,7 +429,9 @@ impl Mind {
                 let to_be = at.map_or(seen.pointer, |[x, y]| crate::geom::v(x as f32, y as f32));
                 self.rouse(seen);
                 let far = |l: &Ledge| (crate::geom::v(l.within(to_be.x, 0.0), l.y) - to_be).len();
-                let to = seen.ledges.iter().filter(|l| l.wide() > 80.0 * seen.unit).min_by(|a, b| far(a).total_cmp(&far(b)))?;
+                // On the screen of that point, even if the floor of the one above is nearer.
+                let screen = seen.world.screen_at(to_be);
+                let to = seen.ledges.iter().filter(|l| l.wide() > 80.0 * seen.unit).min_by(|a, b| (a.screen != screen).cmp(&(b.screen != screen)).then(far(a).total_cmp(&far(b))))?;
                 self.plan = vec![Wish::Show(Show::Look)];
                 self.say(Wish::Go { place: to.place, x: to.within(to_be.x, 40.0 * seen.unit), fast: true })
             }
@@ -462,6 +517,10 @@ impl Mind {
                 }
                 hard.then(|| self.show(Show::Shake))?
             }
+            Felt::Done if matches!(self.doing, Some(Wish::Bed { .. })) => {
+                self.turn_in(seen, set);
+                None
+            }
             Felt::Done => {
                 if !matches!(self.doing, Some(Wish::Dance { .. } | Wish::Sleep)) {
                     self.doing = None;
@@ -471,6 +530,10 @@ impl Mind {
             Felt::Failed => {
                 if let Some(Wish::Go { place, .. }) = self.doing {
                     self.avoid.push((place, seen.now + 180.0));
+                }
+                if let Some(Wish::Bed { .. }) = self.doing {
+                    // Then right here.
+                    self.state.asleep = true;
                 }
                 self.doing = None;
                 self.plan.clear();
@@ -482,8 +545,11 @@ impl Mind {
     /// Asked when a wish is done, and else about once a second.
     pub fn step(&mut self, seen: &Seen, set: &Settings) -> Option<Wish> {
         self.pass(seen);
-        if seen.held || self.state.in_bed || seen.world.screens.is_empty() {
+        if seen.held || seen.world.screens.is_empty() {
             return None;
+        }
+        if self.state.in_bed {
+            return self.rise(seen, set);
         }
         if self.full.is_some() && self.hidden(seen, set) {
             return self.behind(seen, set);
@@ -544,6 +610,11 @@ impl Mind {
         }
         if !self.plan.is_empty() {
             let next = self.plan.remove(0);
+            if let (Wish::Bed { .. }, None) = (next, seen.bed) {
+                // It is gone in the meantime.
+                self.state.asleep = true;
+                return self.sleeping(seen, set);
+            }
             return self.say(next);
         }
         if self.papers_asked && seen.now >= self.papers_at {
@@ -553,8 +624,12 @@ impl Mind {
             return self.dance(seen);
         }
         if self.tired(seen, set) {
-            self.state.asleep = true;
             self.plan.clear();
+            // In its bed if there is one, and else where it is.
+            match seen.bed.as_ref().map(under) {
+                Some(to) => self.plan.push(Wish::Bed { x: to.x, y: to.y }),
+                None => self.state.asleep = true,
+            }
             return self.show(Show::Yawn);
         }
         if let Some(wish) = self.short_of(seen, set) {

@@ -24,6 +24,11 @@ pub enum Wish {
     Leave,
     /// Back up from there, onto the floor.
     Come { screen: usize, x: f32 },
+    /// Up with its balloon and into its bed, of which this is the middle of the
+    /// lower edge. From another screen it goes there out of sight.
+    Bed { x: f32, y: f32 },
+    /// Out of there again: it drops down below it.
+    Out { x: f32, y: f32 },
     /// Only its head comes out at that side, looks at you, and is gone again.
     Peek { screen: usize, side: f32 },
 }

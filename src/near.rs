@@ -92,15 +92,22 @@ pub fn start(tell: impl Fn(&str, Value) + Send + 'static) -> Sender<Ask> {
                     }
                 }
             }
-            match shown.as_deref() {
-                Some("sound") => tell("outputs", outputs().unwrap_or_default()),
-                Some("bluetooth") => tell("devices", devices(&mut kinds)),
-                Some("wifi") => tell("networks", networks()),
-                _ => {}
+            if let Some((name, value)) = shown.as_deref().and_then(|s| read(s, &mut kinds)) {
+                tell(name, value);
             }
         }
     });
     ask
+}
+
+/// What is in a list, and the name it is told under.
+fn read(what: &str, kinds: &mut HashMap<String, &'static str>) -> Option<(&'static str, Value)> {
+    Some(match what {
+        "sound" => ("outputs", outputs().unwrap_or_default()),
+        "bluetooth" => ("devices", devices(kinds)),
+        "wifi" => ("networks", networks()),
+        _ => return None,
+    })
 }
 
 // ================= where the sound comes out =================
@@ -404,6 +411,15 @@ mod tests {
         assert_eq!(address("Bluetooth#Bluetooth00:1a:7d:da:71:13-0c:8c:dc:11:22:33").as_deref(), Some("0c8cdc112233"));
         assert_eq!(address("BluetoothLE#BluetoothLE00:1a:7d:da:71:13-D1:A2:B3:C4:E5:F6").as_deref(), Some("d1a2b3c4e5f6"));
         assert_eq!(address("something-else"), None);
+    }
+
+    /// Each list of the control center gets its answer, under the name it looks for.
+    #[test]
+    fn every_list_is_answered() {
+        unsafe { CoInitializeEx(std::ptr::null(), COINIT_MULTITHREADED as u32) };
+        for (what, under) in crate::control::LISTS {
+            assert_eq!(read(what, &mut HashMap::new()).map(|r| r.0), Some(under), "{what}");
+        }
     }
 
     #[test]

@@ -31,7 +31,7 @@ const RESTS: Duration = Duration::from_millis(500);
 const TILES: [(&str, &str); 12] = [("wifi", "network-wifi"), ("media", ""), ("bluetooth", "bluetooth"), ("hotspot", "network-mobilehotspot"), ("quiet", "notifications"), ("lock", ""), ("airplane", "network-airplanemode"), ("light", "display"), ("sound", "sound"), ("capture", ""), ("power", "powersleep"), ("settings", "")];
 const SHADES: [&str; 6] = ["#223044", "#0c0d11", "#2b2140", "#12382f", "#4a1f2b", "#e6eaf2"];
 /// What has a list, and what the program calls it (src/near.rs).
-const LISTS: [(&str, &str); 3] = [("sound", "outputs"), ("bluetooth", "devices"), ("wifi", "networks")];
+pub const LISTS: [(&str, &str); 3] = [("sound", "outputs"), ("bluetooth", "devices"), ("wifi", "networks")];
 const FLIPS: [&str; 5] = ["wifi", "bluetooth", "hotspot", "quiet", "airplane"];
 
 fn page(name: &str) -> &'static str {
@@ -573,7 +573,8 @@ impl Board {
         self.hush();
         (self.view, self.roll, self.sure, self.focus) = (to, 0.0, None, None);
         if is.is_some() || was {
-            self.wishes.push(Wish::Pc("list", is.map_or(Value::Null, |l| l.into())));
+            // Asked for by its own name; the answer comes under the other one.
+            self.wishes.push(Wish::Pc("list", is.map_or(Value::Null, |_| to.into())));
             self.turned = Some((Instant::now(), if is.is_some() { 20.0 } else { -20.0 }));
         }
         self.fresh = true;
@@ -1710,7 +1711,7 @@ mod tests {
         b.press.as_mut().unwrap().since -= LONG;
         b.tick();
         b.up(p);
-        assert_eq!((b.view, asked(&mut b)), ("bluetooth", vec![("list".to_owned(), json!("devices"))]));
+        assert_eq!((b.view, asked(&mut b)), ("bluetooth", vec![("list".to_owned(), json!("bluetooth"))]));
         b.draw(Vec::new);
         click(&mut b, Act::Pick("bluetooth", "h".into(), false));
         assert_eq!(asked(&mut b), [("pick".to_owned(), json!(["bluetooth", "h"]))]);

@@ -1,4 +1,20 @@
 {
+  "2.9.1": {
+    "ar": [
+      ["control","قوائم لوحة التحكم تعمل من جديد","اختيار مخرج الصوت وأجهزة البلوتوث وشبكات Wi-Fi كان يبقى على «جارٍ البحث…»، وصار يعرضها كلها."],
+      ["mishmish","مشمش ينام وحده في نوتشي","حين يتعب يطير ببالونه إلى سريره في نوتشي، ويخرج وحده حين يرتاح. وإذا وضعته أنت في سريره بقي فيه حتى تخرجه أو تناديه."],
+      ["mishmish","يأتي إلى الشاشة التي تنقر عليها","ناده ثم انقر في أي مكان، فيأتي إليه حتى لو كان على شاشة أخرى."],
+      ["notch","ستائر لغرفة مشمش","انقر على النافذة لتغلق الستائر أو تفتحها. في النهار يتسرّب ضوء خفيف من القماش، وفي الليل تصير الغرفة أعتم."],
+      ["notch","نوتشي أوسع وأريح","مسافات أكبر بين البطاقات والأيقونات، وسحب أيقونة الغرفة لم يعد يحرّك الأيقونات الأخرى."]
+    ],
+    "en": [
+      ["control","The lists of the control center work again","Choosing where the sound comes out, a Bluetooth device or a Wi-Fi network stayed at \"Looking…\". Now they are all there."],
+      ["mishmish","Mishmish goes to bed by itself","When it is tired it flies to its bed in Notchi with its balloon, and comes out again when it is rested. If you put it to bed yourself, it stays there until you take it out or call it."],
+      ["mishmish","It comes to the screen you click on","Call it and click anywhere: it comes there, from another screen too."],
+      ["notch","Curtains for the room of Mishmish","Click the window to draw them or to open them. By day some light comes through the cloth, and at night the room gets darker still."],
+      ["notch","More room in Notchi","The cards and the icons are further apart, and dragging the icon of the room no longer moves the other ones."]
+    ]
+  },
   "2.9.0": {
     "ar": [
       ["desk","عشر ساعات تعيش مع خلفيتك","ساعة خلف الجبال، وأخرى من النجوم أو الضباب أو قطرات الماء، ومحفورة، ومنعكسة تحتها، وغيرها. تأخذ كل واحدة ألوانها وضوءها من صورتك، وتتغير حين تغيّرها. تجدها في صفحة سطح المكتب."],

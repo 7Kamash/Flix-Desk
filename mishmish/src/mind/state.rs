@@ -55,6 +55,8 @@ pub struct State {
     /// The person has put it to bed, in a window of another part. It stays
     /// there until somebody gets it out, also over a restart.
     pub in_bed: bool,
+    /// It went there by itself, and gets up by itself.
+    pub by_itself: bool,
     pub day: Day,
     /// How often it has tried a somersault or a wheel.
     pub practice: u32,
@@ -68,7 +70,7 @@ impl Default for Needs {
 
 impl Default for State {
     fn default() -> Self {
-        Self { needs: Needs::default(), born: 0, at: 0, care: 0, asleep: false, in_bed: false, day: Day::default(), practice: 0 }
+        Self { needs: Needs::default(), born: 0, at: 0, care: 0, asleep: false, in_bed: false, by_itself: false, day: Day::default(), practice: 0 }
     }
 }
 

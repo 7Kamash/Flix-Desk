@@ -25,6 +25,8 @@ pub const HALF: f32 = 24.0;
 pub const ROOM: f32 = 84.0;
 /// How far below a screen it is out of sight.
 const DEEP: f32 = 116.0;
+/// So far below its bed its feet are when its head is there.
+const BELOW: f32 = 104.0;
 /// With so much below it, it opens its shorts, or whatever else it has.
 const HIGH: f32 = 330.0;
 /// Where its hands are when it hangs from an edge, and how far from the middle.
@@ -61,6 +63,8 @@ pub enum Act {
     Sleep,
     Leave,
     Come { screen: usize, x: f32 },
+    Bed { to: V2 },
+    Out { from: V2 },
     Peek { screen: usize, side: f32 },
 }
 
@@ -107,6 +111,8 @@ enum Doing {
     /// Sits up again after that.
     Rise,
     Sink,
+    /// Behind the lower edge of what its bed is in.
+    Slip,
     Peek { screen: usize, side: f32, kind: Peek, along: f32 },
     /// Out of sight.
     Away,
@@ -412,7 +418,7 @@ impl Body {
             Doing::Dance { .. } => "dance",
             Doing::Sleep => "sleep",
             Doing::Rise => "sit",
-            Doing::Sink => "leave",
+            Doing::Sink | Doing::Slip => "leave",
             Doing::Peek { .. } => "peek",
             Doing::Away => "away",
         }
@@ -443,7 +449,7 @@ impl Body {
     fn must_go_on(&self) -> bool {
         matches!(
             self.doing,
-            Doing::Fly { .. } | Doing::Float | Doing::Chute { .. } | Doing::Covered | Doing::Dazed | Doing::Held { .. } | Doing::Dangle { .. } | Doing::Up { .. } | Doing::Climb { .. } | Doing::Over { .. } | Doing::Land | Doing::Rise | Doing::Sink | Doing::Peek { .. }
+            Doing::Fly { .. } | Doing::Float | Doing::Chute { .. } | Doing::Covered | Doing::Dazed | Doing::Held { .. } | Doing::Dangle { .. } | Doing::Up { .. } | Doing::Climb { .. } | Doing::Over { .. } | Doing::Land | Doing::Rise | Doing::Sink | Doing::Slip | Doing::Peek { .. }
         ) || matches!(self.doing, Doing::Show(show) if self.since < stunts::bound(show))
     }
 
@@ -471,6 +477,8 @@ impl Body {
             Wish::Sleep => Act::Sleep,
             Wish::Leave => Act::Leave,
             Wish::Come { screen, x } => Act::Come { screen, x },
+            Wish::Bed { x, y } => Act::Bed { to: v(x, y) },
+            Wish::Out { x, y } => Act::Out { from: v(x, y) },
             Wish::Peek { screen, side } => Act::Peek { screen, side },
             Wish::Go { place, x, fast } => {
                 self.goal = Some((place, x, fast));
@@ -598,7 +606,8 @@ impl Body {
                 let along = self.dice.roll();
                 self.begin(Doing::Peek { screen, side, kind, along });
             }
-            Act::Leave if away => self.next(world),
+            Act::Leave | Act::Bed { .. } if away => self.next(world),
+            Act::Out { from } if away => self.out(world, from),
             // It has to come first.
             _ if away => self.fail(),
             Act::Stand(secs) => self.begin(Doing::Stand { secs }),
@@ -640,6 +649,30 @@ impl Body {
                 self.face_room(world, stunts::far(show));
                 self.begin(Doing::Show(show));
             }
+            Act::Bed { to } if world.screen_at(to) != world.screen_at(self.at - v(0.0, 4.0)) => {
+                self.acts.push_front(act);
+                self.acts.push_front(Act::Leave);
+                self.next(world);
+            }
+            Act::Bed { to } if self.on.is_none() => {
+                // Its head is there: now it climbs in.
+                self.pop(world);
+                let all = world.screens[world.screen_at(to)].all;
+                self.within = Some(Rect { top: to.y, ..all });
+                self.speed = v(0.0, -60.0 * self.unit);
+                self.begin(Doing::Slip);
+            }
+            Act::Bed { to } => {
+                let below = to.y + BELOW * self.unit;
+                // Higher up there is no room for its balloon.
+                if self.at.y <= below {
+                    return self.fail();
+                }
+                self.acts.push_front(act);
+                self.begin(Doing::Soar { from: self.at, to: v(to.x, below) });
+            }
+            // It is out already.
+            Act::Out { .. } => self.next(world),
             Act::Dive if self.on.is_none() => {
                 // High enough: now it lets go.
                 self.pop(world);
@@ -734,6 +767,18 @@ impl Body {
         let to = v(x, s.floor);
         self.speed = arc(self.at, to, 34.0, u);
         self.begin(Doing::Fly { jump: Some(Jump::To { to, from: None }), spin: 0.0, hard: None });
+    }
+
+    /// Down from behind the lower edge of what its bed is in.
+    fn out(&mut self, world: &World, from: V2) {
+        let Some(s) = world.screens.get(world.screen_at(from)) else { return self.fail() };
+        self.unit = self.size * s.scale;
+        self.at = from;
+        self.within = Some(Rect { top: from.y, ..s.all });
+        (self.on, self.angle) = (None, 0.0);
+        self.soft = moves::leap(0.0, 0.0);
+        self.speed = v(0.0, 40.0 * self.unit);
+        self.begin(Doing::Fly { jump: None, spin: 0.0, hard: None });
     }
 
     /// The person has pressed the button on it.
@@ -1308,6 +1353,15 @@ impl Body {
                 self.at = self.hand - grab.turned(self.angle) * u;
                 self.doing = Doing::Held { grab, hold, spin };
             }
+            Doing::Slip => {
+                self.speed.y -= 260.0 * u * dt;
+                self.at.y += self.speed.y * dt;
+                if self.within.is_none_or(|w| self.at.y < w.top - 8.0 * u) {
+                    self.begin(Doing::Away);
+                    self.within = None;
+                    self.next(world);
+                }
+            }
             Doing::Sink => {
                 self.speed.y += GRAVITY * u * dt;
                 self.at.y += self.speed.y * dt;
@@ -1598,7 +1652,7 @@ impl Body {
             Doing::Dance { .. } => moves::dance(self.beat),
             Doing::Sleep => moves::sleep(t, self.clock, side, self.thick),
             Doing::Rise => moves::rise(t, self.clock, side, self.thick),
-            Doing::Sink => moves::leap((-self.speed.y / (300.0 * self.unit)).clamp(-1.0, 1.0), 0.0).into(),
+            Doing::Sink | Doing::Slip => moves::leap((-self.speed.y / (300.0 * self.unit)).clamp(-1.0, 1.0), 0.0).into(),
             Doing::Peek { side, kind, .. } => kind.at(t, side).pose.into(),
             Doing::Soar { .. } => paper::soar(t, side).into(),
             Doing::Show(Show::Rummage(_)) => paper::rummage(t, side, -self.mouth.y, self.on.is_none()),
@@ -1698,7 +1752,7 @@ impl Body {
         // The short way around.
         self.soft.turn += ((target.turn - self.soft.turn) / TAU).round() * TAU;
         let (rate, calm) = match self.doing {
-            Doing::Fly { .. } | Doing::Climb { .. } | Doing::Walk { .. } | Doing::Over { .. } | Doing::Crouch { .. } | Doing::Float | Doing::Chute { .. } | Doing::Sink | Doing::Dance { .. } => (20.0, false),
+            Doing::Fly { .. } | Doing::Climb { .. } | Doing::Walk { .. } | Doing::Over { .. } | Doing::Crouch { .. } | Doing::Float | Doing::Chute { .. } | Doing::Sink | Doing::Slip | Doing::Dance { .. } => (20.0, false),
             Doing::Held { .. } => (14.0, false),
             Doing::Dangle { .. } | Doing::Up { .. } => (17.0, false),
             // Softly out of what it was at, and then nothing of it is lost.
@@ -1877,7 +1931,7 @@ impl Body {
             }
         }
         let above = match self.doing {
-            Doing::Held { .. } | Doing::Climb { .. } | Doing::Over { .. } | Doing::Dangle { .. } | Doing::Up { .. } | Doing::Sink | Doing::Peek { .. } => None,
+            Doing::Held { .. } | Doing::Climb { .. } | Doing::Over { .. } | Doing::Dangle { .. } | Doing::Up { .. } | Doing::Sink | Doing::Slip | Doing::Peek { .. } => None,
             _ if self.on.is_some() => Some(high),
             _ => {
                 let low = self.lowest();

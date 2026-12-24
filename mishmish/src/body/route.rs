@@ -23,7 +23,7 @@ pub fn route(world: &World, from: Place, at: V2, (to, x): (Place, f32), fast: bo
         return Some(vec![walk(x)]);
     }
     if here.screen != there.screen {
-        return across(world, &here, &there, at.x, u).map(|leg| leg.into_iter().map(|a| if let Act::Walk { to, .. } = a { walk(to) } else { a }).collect());
+        return across(world, &here, &there, at.x, x, u).map(|leg| leg.into_iter().map(|a| if let Act::Walk { to, .. } = a { walk(to) } else { a }).collect());
     }
     if let (Place::Pane(_), Place::Floor(_)) = (here.place, there.place) {
         return down(world, &here, at.x, x, u);
@@ -107,8 +107,8 @@ pub fn caught(bottom: f32, floor: f32, u: f32) -> f32 {
 }
 
 /// To another screen: over the border where they lie beside each other, else
-/// away below this one and up again on that one.
-fn across(world: &World, here: &Ledge, there: &Ledge, at: f32, u: f32) -> Option<Vec<Act>> {
+/// away below this one and up again on that one, below where it wants to be.
+fn across(world: &World, here: &Ledge, there: &Ledge, at: f32, x: f32, u: f32) -> Option<Vec<Act>> {
     let Place::Floor(from) = here.place else { return down(world, here, at, at, u) };
     let floor = world.floor(there.screen)?;
     for side in [-1.0f32, 1.0] {
@@ -118,7 +118,7 @@ fn across(world: &World, here: &Ledge, there: &Ledge, at: f32, u: f32) -> Option
             return Some(vec![Act::Walk { to: end - side * 16.0 * u, fast: false }, Act::Leap { to: v(end + side * 34.0 * u, floor.y), place: floor.place }]);
         }
     }
-    Some(vec![Act::Leave, Act::Come { screen: there.screen, x: there.within((there.left + there.right) * 0.5, HALF * u) }])
+    Some(vec![Act::Leave, Act::Come { screen: there.screen, x: floor.within(x, HALF * u) }])
 }
 
 #[cfg(test)]
@@ -185,6 +185,6 @@ mod tests {
         world.screens.push(screen("above", rect(0.0, -1080.0, 1920.0, 0.0), 1.0));
         let acts = way(&world, FLOOR, v(2000.0, 1392.0), (Place::Floor(1), 3000.0)).unwrap();
         assert!(matches!(acts[1], Act::Leap { to, place: Place::Floor(1) } if to.x > 2560.0), "{acts:?}");
-        assert!(matches!(way(&world, FLOOR, v(2000.0, 1392.0), (Place::Floor(2), 500.0)).unwrap()[..], [Act::Leave, Act::Come { screen: 2, .. }]));
+        assert!(matches!(way(&world, FLOOR, v(2000.0, 1392.0), (Place::Floor(2), 500.0)).unwrap()[..], [Act::Leave, Act::Come { screen: 2, x: 500.0 }]));
     }
 }

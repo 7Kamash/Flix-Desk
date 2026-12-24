@@ -8,6 +8,7 @@ use crate::sky::Sky;
 pub const SIZE: (f32, f32) = (412.0, 139.0);
 /// Where he lies, and where the lamp and the ball are.
 pub const BED: [f32; 4] = [214.0, 50.0, 388.0, 124.0];
+pub const CURTAINS: [f32; 4] = [9.0, 5.0, 125.0, 90.0];
 pub const LAMP: [f32; 4] = [186.0, 52.0, 212.0, 108.0];
 pub const BALL: [f32; 4] = [64.0, 108.0, 86.0, 130.0];
 /// Where the picture of him goes: from the pillow on, as wide as there is
@@ -19,6 +20,12 @@ const HIM: (f32, f32, f32) = (226.0, 366.0, 101.0);
 pub fn pulled(since: f32) -> f32 {
     let u = ((since - 0.7) / 1.5).clamp(0.0, 1.0);
     u * u * (3.0 - 2.0 * u)
+}
+
+/// How far the curtains are drawn, so long after somebody pulled at them.
+pub fn drawn(from: f32, shut: bool, since: f32) -> f32 {
+    let u = (since / 0.9).clamp(0.0, 1.0);
+    from + (shut as u8 as f32 - from) * u * u * (3.0 - 2.0 * u)
 }
 
 pub const COLD: f64 = 15.0;
@@ -42,6 +49,9 @@ pub struct Room {
     pub hot: bool,
     /// The lamp was switched by hand.
     pub lamp: Option<bool>,
+    /// How far the curtains are drawn: 1 is shut. They are on their way.
+    pub drawn: f32,
+    pub slides: bool,
     /// He lies there.
     pub him: Option<Photo>,
     /// How far he has pulled the blanket up, from 0 to 1.
@@ -161,7 +171,7 @@ impl Room {
 
     /// Something in it moves by itself.
     pub fn moves(&self) -> bool {
-        self.him.is_some() || self.hot || matches!(self.sky, Some(Sky::Rain(_) | Sky::Snow(_))) || self.waits || self.pushed.is_some_and(|p| self.t - p < 1.6)
+        self.him.is_some() || self.hot || self.slides || self.drawn < 1.0 && matches!(self.sky, Some(Sky::Rain(_) | Sky::Snow(_))) || self.waits || self.pushed.is_some_and(|p| self.t - p < 1.6)
     }
 
     pub fn draw(&self, to: &mut Layer, at: [f32; 4], faint: f32) {
@@ -214,6 +224,7 @@ impl Room {
         if self.dark() && !self.lit() {
             b.area([0.0, 0.0, wide, tall], 18.0, c(0x070b24).fade(0.34));
         }
+        self.shade(&mut b);
         if self.him.is_some() {
             // He dreams.
             for i in 0..3 {
@@ -308,17 +319,79 @@ impl Room {
         if snow {
             b.fill("M18 83q6-5 13-2.500t14-1 16 1.500 16-1.500 16 1 13-1 6 3.500z", WHITE);
         }
-        // The curtains.
-        let (cloth, fold) = if self.dark() { (c(0x6b5aa8), c(0x54458c)) } else { (c(0xff9d6b), c(0xec7f4c)) };
-        b.fill("M12 9H37Q35 32 22 46Q18 66 21 88H11z", cloth);
-        b.fill("M122 9H97Q99 32 112 46Q116 66 113 88H123z", cloth);
-        for path in ["M17 10Q18 40 15 87", "M25 10Q24 30 17 44", "M117 10Q116 40 119 87", "M109 10Q110 30 117 44"] {
-            b.draw(path, 1.4, fold);
-        }
+        self.curtains(b);
         b.line((9.0, 8.5), (125.0, 8.5), 2.6, if self.dark() { c(0xa9a4c8) } else { c(0xb77b4a) });
         // Its light lies on the floor.
         if !self.dark() && !gray {
-            b.fill("M40 108L118 108L146 137L52 137z", c(if self.hour == Hour::Day { 0xfff3c4 } else { 0xffb877 }).fade(0.26));
+            b.fill("M40 108L118 108L146 137L52 137z", c(if self.hour == Hour::Day { 0xfff3c4 } else { 0xffb877 }).fade(0.26 * (1.0 - self.drawn)));
+        }
+    }
+
+    /// One on each side. Open they are gathered there, and shut they meet in
+    /// the middle and hang down in folds.
+    fn curtains(&self, b: &mut Brush) {
+        let (cloth, fold) = if self.dark() { (c(0x6b5aa8), c(0x54458c)) } else { (c(0xff9d6b), c(0xec7f4c)) };
+        let u = self.drawn;
+        let to = |open: f32, shut: f32| open + (shut - open) * u;
+        // Its inner edge, from above to below.
+        let edge = [to(37.0, 67.6), to(35.0, 67.2), to(22.0, 67.8), to(18.0, 67.0), to(21.0, 68.0)];
+        // And where that is for a part of it.
+        let part = |n: usize, k: f32| { let from = if n < 2 { 12.0 } else { 11.0 }; from + (edge[n] - from) * k };
+        for left in [true, false] {
+            let x = |x: f32| if left { x } else { 134.0 - x };
+            b.fill(&format!("M{} 9H{}Q{} 32 {} 46Q{} 66 {} 88H{}z", x(12.0), x(edge[0]), x(edge[1]), x(edge[2]), x(edge[3]), x(edge[4]), x(11.0)), cloth);
+            // Spread out it has more folds, each with a light side.
+            for (k, shown) in [(0.2, 1.0), (0.52, 1.0), (0.36, u), (0.68, u), (0.84, u)] {
+                if shown > 0.0 {
+                    let line = |off: f32| format!("M{} 10Q{} 32 {} 46Q{} 66 {} 87", x(part(0, k) + off), x(part(1, k) + off), x(part(2, k) + off), x(part(3, k) + off), x(part(4, k) + off));
+                    b.draw(&line(0.0), 1.2 + 0.8 * u, fold.fade(shown));
+                    b.draw(&line(2.4), 1.4, WHITE.fade(0.14 * shown * u));
+                }
+            }
+            if u > 0.0 {
+                b.draw(&format!("M{} 9Q{} 32 {} 46Q{} 66 {} 88", x(edge[0]), x(edge[1]), x(edge[2]), x(edge[3]), x(edge[4])), 1.0, fold.fade(u));
+            }
+        }
+    }
+
+    /// Without the light of the window the room is darker: a little on a sunny
+    /// day, for that comes through the cloth, more under clouds and in the
+    /// evening, and most at night. The lamp helps.
+    fn shade(&self, b: &mut Brush) {
+        if self.drawn <= 0.0 {
+            return;
+        }
+        let gray = self.clouds || matches!(self.sky, Some(Sky::Rain(_) | Sky::Snow(_)));
+        // How dark it gets, and how much comes through.
+        let (dark, through, light) = match (self.hour, gray) {
+            (Hour::Day, false) => (0.30, 0.42, c(0xffe9a8)),
+            (Hour::Day, true) => (0.38, 0.16, c(0xe6ecf2)),
+            (Hour::Dawn, _) => (0.42, 0.20, c(0xffd9a8)),
+            (Hour::Dusk, _) => (0.46, 0.18, c(0xffb070)),
+            (Hour::Night, _) => (0.44, 0.0, WHITE),
+        };
+        let lit = self.lit();
+        let (wide, tall) = SIZE;
+        let night = if self.dark() { c(0x04061a) } else { c(0x1e1220) };
+        b.area([0.0, 0.0, wide, tall], 18.0, night.fade(dark * self.drawn * if lit { 0.5 } else { 1.0 }));
+        if lit {
+            b.glow(199.5, 67.0, 58.0, c(0xffc766).fade(0.34 * self.drawn));
+        }
+        if through > 0.0 {
+            let much = through * self.drawn;
+            // The panes shine through, with the cross between them.
+            for [l, r] in [[22.0, 65.5], [68.5, 112.0]] {
+                for [t, bottom] in [[15.0, 46.5], [49.0, 80.0]] {
+                    b.area([l - 1.2, t - 1.2, r + 1.2, bottom + 1.2], 3.0, light.fade(much * 0.4));
+                    b.area([l, t, r, bottom], 2.0, light.fade(much * 0.6));
+                }
+            }
+            b.glow(67.0, 47.0, 74.0, light.fade(much * 0.5));
+            // And a narrow streak falls between them onto the floor.
+            if !gray {
+                b.line((67.5, 12.0), (67.5, 86.0), 0.9, light.fade(much * 1.6));
+                b.fill("M66 108L69.500 108L78 137L70 137z", light.fade(much * 0.7));
+            }
         }
     }
 
@@ -593,7 +666,7 @@ mod tests {
     #[test]
     fn the_blanket_lies_on_him() {
         let him = crate::notch::room_guest().unwrap();
-        let mut room = Room { hour: Hour::Day, sky: None, clouds: false, cold: true, hot: false, lamp: None, him: Some(him.clone()), pulled: 1.0, t: 0.0, waits: false, pushed: None };
+        let mut room = Room { hour: Hour::Day, sky: None, clouds: false, cold: true, hot: false, lamp: None, drawn: 0.0, slides: false, him: Some(him.clone()), pulled: 1.0, t: 0.0, waits: false, pushed: None };
         let [l, _, r, _] = Room::lies(&him);
         let from = l + (r - l) * 0.5;
         let on = room.drape(from, 3.0);
@@ -610,6 +683,16 @@ mod tests {
     }
 
     #[test]
+    fn the_curtains_go_all_the_way_and_back() {
+        assert_eq!((drawn(0.0, true, 0.0), drawn(0.0, true, 5.0), drawn(1.0, false, 5.0)), (0.0, 1.0, 0.0));
+        // Who pulls again on the way starts from there.
+        assert_eq!(drawn(0.4, false, 0.0), 0.4);
+        let rain = Room { hour: Hour::Day, sky: Some(Sky::Rain(2)), clouds: true, cold: false, hot: false, lamp: None, drawn: 0.0, slides: false, him: None, pulled: 1.0, t: 0.0, waits: false, pushed: None };
+        assert!(rain.moves() && !Room { drawn: 1.0, ..rain.clone() }.moves(), "nobody sees the rain behind them");
+        assert!(Room { drawn: 1.0, slides: true, ..rain }.moves());
+    }
+
+    #[test]
     fn the_hours() {
         let h = 36e5;
         assert_eq!([3.0, 6.5, 12.0, 17.8, 23.0].map(|at| hour(at * h, 7.0 * h, 17.5 * h)), [Hour::Night, Hour::Dawn, Hour::Day, Hour::Dusk, Hour::Night]);
@@ -619,7 +702,7 @@ mod tests {
     #[test]
     #[ignore]
     fn rooms() {
-        let calm = Room { hour: Hour::Day, sky: None, clouds: false, cold: false, hot: false, lamp: None, him: None, pulled: 1.0, t: 3.3, waits: false, pushed: None };
+        let calm = Room { hour: Hour::Day, sky: None, clouds: false, cold: false, hot: false, lamp: None, drawn: 0.0, slides: false, him: None, pulled: 1.0, t: 3.3, waits: false, pushed: None };
         let him = crate::notch::room_guest();
         let all = [
             calm.clone(),
@@ -629,10 +712,17 @@ mod tests {
             Room { hour: Hour::Night, him: him.clone(), ..calm.clone() },
             Room { hour: Hour::Night, sky: Some(Sky::Snow(2)), cold: true, him: him.clone(), lamp: Some(false), ..calm.clone() },
             Room { sky: Some(Sky::Rain(2)), cold: true, him: him.clone(), ..calm.clone() },
-            Room { sky: Some(Sky::Snow(2)), cold: true, waits: true, pushed: Some(2.8), ..calm },
+            Room { sky: Some(Sky::Snow(2)), cold: true, waits: true, pushed: Some(2.8), ..calm.clone() },
+            // And with the curtains: open and shut, by day and by night.
+            Room { drawn: 0.5, slides: true, ..calm.clone() },
+            Room { drawn: 1.0, him: him.clone(), ..calm.clone() },
+            Room { drawn: 1.0, sky: Some(Sky::Rain(2)), him: him.clone(), ..calm.clone() },
+            Room { drawn: 1.0, hour: Hour::Dusk, him: him.clone(), ..calm.clone() },
+            Room { drawn: 1.0, hour: Hour::Night, him: him.clone(), ..calm.clone() },
+            Room { drawn: 1.0, hour: Hour::Night, lamp: Some(false), him: him.clone(), ..calm },
         ];
         let k = 1.5;
-        let plate = Plate::new((844.0 * k) as i32, (592.0 * k) as i32).unwrap();
+        let plate = Plate::new((844.0 * k) as i32, (1033.0 * k) as i32).unwrap();
         let to = Matrix3x2 { M11: k, M12: 0.0, M21: 0.0, M22: k, M31: 0.0, M32: 0.0 };
         let mut layer = Layer::new(&[]);
         for (i, room) in all.iter().enumerate() {

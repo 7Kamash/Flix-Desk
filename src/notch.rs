@@ -64,7 +64,7 @@ const COPIED: u32 = WM_APP + 3;
 const DROP: u32 = WM_APP + 4;
 const TYPING: u32 = WM_APP + 5;
 /// Half of the open shape. It stays on the screen, wherever it is dragged.
-const HALF: f64 = 280.0;
+const HALF: f64 = 300.0;
 /// What a combination of keys can do; the names are those in the settings.
 const KEYS: [&str; 5] = ["open", "stay", "shelf", "control", "capture"];
 const WORDS: u32 = 13;
@@ -387,7 +387,11 @@ fn ear() -> HWND {
 
 // ================= what is on it =================
 /// The open one is so large, without and with the icons.
-const OPEN: (f32, f32, f32) = (520.0, 210.0, 238.0);
+const OPEN: (f32, f32, f32) = (560.0, 215.0, 256.0);
+/// Where a page begins on it, and where it ends below.
+const LEFT: f32 = 74.0;
+const TOP: f32 = 46.0;
+const END: f32 = TOP + 139.0;
 /// How long it takes to become larger or smaller.
 const GROWS: f32 = 0.46;
 const QUICK: f32 = 0.2;
@@ -1011,35 +1015,36 @@ impl Keeper {
         let words = |k| self.mind.t(k);
         let day = calendar::say(self.mind.english, calendar::Kind::Common, "EEEEdMMMMy", None, now);
         let title = lay::row(9.0, vec![self.eye_node(10.0), lay::text(self.mind.title(), 14.0, 700, l.ink), pin.tip(words(if stay { "unpin" } else { "pin" })).act(Act::Pin), lay::text(day, 11.5, 500, l.soft()).push(), lay::text(self.mind.clock(now, None), 13.5, 700, l.ink).ltr()]);
-        let mut laid = lay::lay(&title, [20.0, 11.0, 500.0, 33.0], rtl, &self.mind.taste, self.pointer);
+        let mut laid = lay::lay(&title, [24.0, 13.0, OPEN.0 - 24.0, 35.0], rtl, &self.mind.taste, self.pointer);
         let shown = self.sorts.as_ref().map_or_else(|| self.mind.shown(), |s| s.2.clone());
         let mut spots = Vec::new();
         if shown.len() > 1 {
             for (by, right) in [(-1, rtl), (1, !rtl)] {
-                let x = if right { 476.0 } else { 16.0 };
-                let at = [x, 96.5, x + 28.0, 124.5];
+                let x = if right { OPEN.0 - 51.0 } else { 23.0 };
+                let y = (TOP + END) / 2.0;
+                let at = [x, y - 14.0, x + 28.0, y + 14.0];
                 let over = self.pointer.is_some_and(|p| lay::within(at, p));
                 if over {
                     laid.layer.area(at, 14.0, l.key());
                 }
-                laid.layer.turned("M15 5l-7 7 7 7", 24.0, [x + 6.5, 103.0, 15.0], if right { 180.0 } else { 0.0 }, Some((if over { l.ink } else { l.soft() }, 1.8)), None);
-                spots.push(Spot { at: [x - 10.0, 60.0, x + 38.0, 160.0], act: Some(Act::Turn(by)), tip: None });
+                laid.layer.turned("M15 5l-7 7 7 7", 24.0, [x + 6.5, y - 7.5, 15.0], if right { 180.0 } else { 0.0 }, Some((if over { l.ink } else { l.soft() }, 1.8)), None);
+                spots.push(Spot { at: [x - 10.0, y - 50.0, x + 38.0, y + 50.0], act: Some(Act::Turn(by)), tip: None });
             }
         }
         // The dots become icons under the pointer.
         let to = &mut laid.layer;
         let mixed = |a: f32, b: f32| a + (b - a) * t;
-        let y = mixed(194.0, 205.5);
+        let y = mixed(200.0, 220.5);
         let (one, gap) = (mixed(6.0, 33.5), mixed(5.0, 1.5));
         let widths: Vec<f32> = shown.iter().map(|p| if *p == self.mind.page { mixed(20.0, 33.5) } else { one }).collect();
         let all = widths.iter().sum::<f32>() + gap * shown.len() as f32 + mixed(0.0, 1.5 + 10.0 + 33.5 + if self.mind.lives.there { 35.0 } else { 0.0 });
         if t > 0.0 {
             let half = (all + 10.0) / 2.0;
-            to.area([260.0 - half, y - 20.5, 260.0 + half, y + 20.5], 19.0, l.ink.fade(0.05 * t));
-            to.frame([260.0 - half, y - 20.5, 260.0 + half, y + 20.5], 19.0, 1.0, l.ink.fade(0.06 * t));
+            to.area([OPEN.0 / 2.0 - half, y - 20.5, OPEN.0 / 2.0 + half, y + 20.5], 19.0, l.ink.fade(0.05 * t));
+            to.frame([OPEN.0 / 2.0 - half, y - 20.5, OPEN.0 / 2.0 + half, y + 20.5], 19.0, 1.0, l.ink.fade(0.06 * t));
         }
         let mut along = 0.0;
-        let place = |along: f32, w: f32| if rtl { [260.0 + all / 2.0 - along - w, y, 260.0 + all / 2.0 - along] } else { [260.0 - all / 2.0 + along, y, 260.0 - all / 2.0 + along + w] };
+        let place = |along: f32, w: f32| if rtl { [(OPEN.0 + all) / 2.0 - along - w, y, (OPEN.0 + all) / 2.0 - along] } else { [(OPEN.0 - all) / 2.0 + along, y, (OPEN.0 - all) / 2.0 + along + w] };
         let mut held = None;
         for (page, w) in shown.iter().zip(&widths) {
             let [mut x0, _, mut x1] = place(along, *w);
@@ -1147,11 +1152,11 @@ impl Keeper {
             }
             if fresh || std::mem::take(&mut self.stirs) || self.laid.is_none() {
                 let taste = self.mind.taste.clone();
-                let p = self.pointer.map(|p| (p.0 - 54.0, p.1 - 41.0)).filter(|_| self.sorts.is_none());
+                let p = self.pointer.map(|p| (p.0 - LEFT, p.1 - TOP)).filter(|_| self.sorts.is_none());
                 let mut laid = lay::lay(&self.mind.page(), [0.0, 0.0, 412.0, 139.0], !self.mind.english, &taste, p);
                 if self.mind.page == "room" {
                     let him = if self.mind.lives.in_bed { "bed.him" } else { "bed.empty" };
-                    laid.spots = [(room::BED, Act::Bed, him), (room::LAMP, Act::Lamp, "lamp"), (room::BALL, Act::Ball, "ball")].into_iter().map(|(at, act, tip)| Spot { at, act: Some(act), tip: Some(self.mind.tip(tip)) }).collect();
+                    laid.spots = [(room::BED, Act::Bed, him), (room::LAMP, Act::Lamp, "lamp"), (room::CURTAINS, Act::Curtains, "curtains"), (room::BALL, Act::Ball, "ball")].into_iter().map(|(at, act, tip)| Spot { at, act: Some(act), tip: Some(self.mind.tip(tip)) }).collect();
                 }
                 self.warmth = laid.warmth(p);
                 paint(&mut self.paged, 412.0, 139.0, k, &laid.layer);
@@ -1199,7 +1204,7 @@ impl Keeper {
         }
         if let Some(page) = &mut self.paged {
             let come = self.comes.now();
-            let at = (px + ((54.0 + (1.0 - come) * 16.0 * self.side as f32) * k).round() as i32, py + (41.0 * k).round() as i32);
+            let at = (px + ((LEFT + (1.0 - come) * 16.0 * self.side as f32) * k).round() as i32, py + (TOP * k).round() as i32);
             all.push(Over { plate: page, at, alpha: open * come, clip: whole });
         }
         body.draw(plate, k, &mut all);
@@ -1348,8 +1353,8 @@ impl Keeper {
         if !self.mind.open {
             return None;
         }
-        let on = (p.0 - 54.0, p.1 - 41.0);
-        let page = self.laid.as_ref().and_then(|l| l.at(on)).map(|s| (s.act.clone(), s.tip.clone(), [s.at[0] + 54.0, s.at[1] + 41.0, s.at[2] + 54.0, s.at[3] + 41.0]));
+        let on = (p.0 - LEFT, p.1 - TOP);
+        let page = self.laid.as_ref().and_then(|l| l.at(on)).map(|s| (s.act.clone(), s.tip.clone(), [s.at[0] + LEFT, s.at[1] + TOP, s.at[2] + LEFT, s.at[3] + TOP]));
         page.or_else(|| self.dots.iter().rev().find(|s| lay::within(s.at, p)).map(|s| (s.act.clone(), s.tip.clone(), s.at)))
     }
 
@@ -1433,18 +1438,18 @@ impl Keeper {
             press.free &= (p.0 - press.at.0).hypot(p.1 - press.at.1) < 8.0;
         }
         // The dots unfold under the pointer, and fold when it leaves them.
-        let row = if self.icons.to > 0.5 { [30.0, 182.0, 490.0, 238.0] } else { [140.0, 182.0, 380.0, 210.0] };
+        let row = if self.icons.to > 0.5 { [20.0, END + 3.0, OPEN.0 - 20.0, OPEN.2] } else { [160.0, END + 3.0, OPEN.0 - 160.0, OPEN.1] };
         let on = lay::within(row, p);
         let want = self.unfolds.map_or(self.icons.to > 0.5, |u| u.1);
         if on != want && self.sorts.is_none() {
             self.unfolds = Some((Instant::now() + Duration::from_millis(if on { 70 } else { 260 }), on));
         }
-        let warm = self.laid.as_ref().map(|l| l.warmth(Some((p.0 - 54.0, p.1 - 41.0)))).unwrap_or_default();
+        let warm = self.laid.as_ref().map(|l| l.warmth(Some((p.0 - LEFT, p.1 - TOP)))).unwrap_or_default();
         if warm != self.warmth {
             self.mind.fresh = true;
         }
         // Around the page a few things look different under it.
-        self.dirty |= p.1 < 41.0 || p.1 > 180.0 || p.0 < 60.0 || p.0 > 460.0;
+        self.dirty |= p.1 < TOP || p.1 > END || p.0 < LEFT || p.0 > OPEN.0 - LEFT;
         let tip = self.spot(p).and_then(|s| Some((s.1?, s.2)));
         if tip.as_ref().map(|t| &t.0) != self.tipped.as_ref().map(|t| &t.1) {
             self.untip();
@@ -1471,7 +1476,7 @@ impl Keeper {
         }
         unsafe { SetCapture(self.window) };
         let spot = self.spot(p);
-        let list = self.laid.as_ref().and_then(|l| l.roll).is_some_and(|r| lay::within(r.0, (p.0 - 54.0, p.1 - 41.0)));
+        let list = self.laid.as_ref().and_then(|l| l.roll).is_some_and(|r| lay::within(r.0, (p.0 - LEFT, p.1 - TOP)));
         let (act, place) = spot.map_or((None, [0.0; 4]), |s| (s.0, s.2));
         if let Some(Act::Slide(which)) = act {
             self.mind.slid(which, along(which, self.mind.page, place, p), false);
@@ -1511,7 +1516,7 @@ impl Keeper {
         if let Some((Some(Act::Slide(which)), ..)) = self.spot(p) {
             return self.mind.wheel(which, by.signum() * 0.04);
         }
-        let roll = self.laid.as_ref().and_then(|l| l.roll).filter(|(at, most)| *most > 0.0 && lay::within(*at, (p.0 - 54.0, p.1 - 41.0)));
+        let roll = self.laid.as_ref().and_then(|l| l.roll).filter(|(at, most)| *most > 0.0 && lay::within(*at, (p.0 - LEFT, p.1 - TOP)));
         if let Some((_, most)) = roll {
             self.mind.rolled = (self.mind.rolled.min(most) - by * 48.0).clamp(0.0, most);
             self.mind.fresh = true;
@@ -1528,14 +1533,18 @@ impl Keeper {
             return;
         }
         let page = *page;
+        // His room has its fixed place beside the settings.
+        if page == "room" {
+            return;
+        }
         let mut order = self.sorts.take().map_or_else(|| self.mind.shown(), |s| s.2);
-        let places: Vec<f32> = self.dots.iter().filter(|s| matches!(s.act, Some(Act::Go(_)))).map(|s| (s.at[0] + s.at[2]) / 2.0).collect();
+        let places: Vec<f32> = self.dots.iter().filter(|s| matches!(s.act, Some(Act::Go(p)) if p != "room")).map(|s| (s.at[0] + s.at[2]) / 2.0).collect();
         order.retain(|o| *o != page);
         // Without the one in the hand they are in their order.
         let side = if self.mind.english { 1.0 } else { -1.0 };
         let before = if places.len() == order.len() { places.iter().filter(|m| (p.0 - **m) * side > 0.0).count() } else { places.iter().filter(|m| (p.0 - **m) * side > 0.0).count().min(order.len()) };
         order.insert(before.min(order.len()), page);
-        (self.sorts, self.dirty) = (Some((page, p.0.clamp(40.0, 480.0), order)), true);
+        (self.sorts, self.dirty) = (Some((page, p.0.clamp(40.0, OPEN.0 - 40.0), order)), true);
     }
 
     /// A long press on a free part of it: from there on it follows the pointer
@@ -1575,8 +1584,8 @@ impl Keeper {
         let k = self.k();
         let top = if self.mind.word("look", "shape") == "float" { shape::GAP } else { 0.0 };
         let left = middle(screen, self.scale, self.x) as f32 - OPEN.0 / 2.0 * k;
-        let px = |x: f32| (left + (54.0 + x) * k) as i32;
-        let py = |y: f32| screen.rect.top + ((top + 41.0 + y) * k) as i32;
+        let px = |x: f32| (left + (LEFT + x) * k) as i32;
+        let py = |y: f32| screen.rect.top + ((top + TOP + y) * k) as i32;
         let l = &self.mind.look;
         // The color it has on the shape, without what lies below.
         let back = l.ink.mix(0.09, l.back);
@@ -1773,7 +1782,7 @@ impl Keeper {
         let top = screen.rect.top as f32 + if self.mind.word("look", "shape") == "float" { shape::GAP * k } else { 0.0 };
         let x = middle(screen, self.scale, self.x) as f32;
         let room = self.mind.open && self.mind.page == "room";
-        let place = if room { [54.0 + room::BED[0] - OPEN.0 / 2.0, 41.0, 54.0 + room::BED[2] - OPEN.0 / 2.0, 41.0 + room::SIZE.1] } else { [-self.w.to / 2.0, 0.0, self.w.to / 2.0, self.h.to] };
+        let place = if room { [LEFT + room::BED[0] - OPEN.0 / 2.0, TOP, LEFT + room::BED[2] - OPEN.0 / 2.0, END] } else { [-self.w.to / 2.0, 0.0, self.w.to / 2.0, self.h.to] };
         let place = [x + place[0] * k, top + place[1] * k, x + place[2] * k, top + place[3] * k].map(|v| v as i32);
         let bed = (there && !self.mind.hidden && !self.rest).then_some(place);
         if bed != self.bed {
@@ -1796,7 +1805,7 @@ impl Keeper {
         }
         let button = if unsafe { GetSystemMetrics(SM_SWAPBUTTON) } != 0 { VK_RBUTTON } else { VK_LBUTTON };
         let p = pointer();
-        let near = bed.is_some() && unsafe { GetAsyncKeyState(button as i32) } < 0 && (p.x as f32 - x).abs() < 300.0 * k && p.y as f32 - top < 260.0 * k && p.y >= screen.rect.top;
+        let near = bed.is_some() && unsafe { GetAsyncKeyState(button as i32) } < 0 && (p.x as f32 - x).abs() < 320.0 * k && p.y as f32 - top < 280.0 * k && p.y >= screen.rect.top;
         let waits = near && !in_bed && friend::held();
         if waits {
             if !room {
@@ -2248,6 +2257,13 @@ mod tests {
             all.push(k.film.pop().unwrap());
         }
         time("room", &mut k, true);
+        // Whoever pulls at the icon of the room moves no other one; at a page it does.
+        for (page, moves) in [("room", false), ("music", true)] {
+            k.press = Some(Held { at: (300.0, 220.0), act: Some(Act::Go(page)), place: [0.0; 4], since: Instant::now(), free: false, done: false });
+            k.sort((200.0, 220.0));
+            assert_eq!(k.sorts.take().is_some(), moves, "{page}");
+            k.press = None;
+        }
         k.mind.lives = Default::default();
         sheet("notch-pages.bin", &mut all, 2);
         k.lit = None;
@@ -2363,13 +2379,13 @@ mod tests {
             println!("{way:?}");
         };
         let a = costs();
-        press(260.0, 15.0);
+        press(OPEN.0 / 2.0, 15.0);
         let open = place();
         println!("open {open:?} {:?} worked {:.0} ms", costs(), costs().2 - a.2);
         assert_eq!(open.2, ((OPEN.0 + 2.0 * shape::SIDE) * k).ceil() as i32);
         // The tasks, by the key of the settings, and something is written there.
         shared.news(News::Key("tasks".into()));
-        press(250.0, 57.0);
+        press(LEFT + 196.0, TOP + 16.0);
         let field = find("FlixDeskField");
         assert!(!field.is_null());
         unsafe {
@@ -2381,7 +2397,7 @@ mod tests {
         let tasks = shared.kept()["notch"]["tasks"].to_string();
         println!("{tasks}");
         assert!(tasks.contains("شيء جديد"));
-        press(260.0, 15.0);
+        press(OPEN.0 / 2.0, 15.0);
         assert!(find("FlixDeskField").is_null());
         // Nobody is there: it closes.
         for _ in 0..30 {

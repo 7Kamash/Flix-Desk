@@ -80,8 +80,8 @@ impl Life {
     pub fn set(&mut self, set: Settings) {
         self.set = set;
         self.body.hat = hat(&self.set.look);
-        // In its bed all of that can wait.
-        self.think_at = if self.is_in_bed() { f64::INFINITY } else { 0.0 };
+        // In its bed all of that can wait, unless it gets up by itself.
+        self.think_at = if self.is_in_bed() && !self.state().by_itself { f64::INFINITY } else { 0.0 };
     }
 
     pub fn settings(&self) -> &Settings {
@@ -264,6 +264,7 @@ impl Life {
             busy: self.body.busy(),
             held: self.body.is_held(),
             pointer: self.pointer,
+            bed: self.bed,
             now: self.time.now,
             clock: self.time.clock,
             hour: self.time.hour,
@@ -574,6 +575,85 @@ mod tests {
     }
 
     #[test]
+    fn when_it_is_tired_it_goes_to_bed_and_gets_up_again() {
+        let bed = rect(1200.0, 0.0, 1340.0, 36.0);
+        let tired = |energy: f32| {
+            let mut run = Run::new(desk(&[]), Settings::default());
+            run.life = Life::new(Settings::default(), State { needs: Needs { energy, ..Needs::default() }, ..State::default() }, 11);
+            run.life.look(desk(&[]));
+            run.life.bed(Some(bed));
+            run
+        };
+        let mut run = tired(0.15);
+        run.go(900.0, |_, _| {});
+        let s = run.life.status();
+        assert!(s.in_bed && s.asleep && run.life.state().by_itself && run.life.sight().is_none(), "{:?}", run.did);
+        assert!(run.did["soar"] > 3.0, "with its balloon: {:?}", run.did);
+        // Until it has slept enough nothing runs.
+        let rest = run.life.rest();
+        assert!((600.0..2700.0).contains(&rest), "{rest}");
+        run.life.event(&Event::Notification, run.time());
+        assert!(run.life.is_in_bed() && (run.life.rest() - rest).abs() < 5.0);
+        run.now += rest;
+        run.life.step(rest as f32, run.time(), run.pointer);
+        assert!(!run.life.is_in_bed() && !run.life.status().asleep && run.life.state().needs.energy > 0.97);
+        run.go(0.2, |_, _| {});
+        assert!(run.life.feet().y < 200.0 && (run.life.feet().x - 1270.0).abs() < 60.0, "it comes out of there: {:?}", run.life.feet());
+        run.go(20.0, |_, _| {});
+        assert!(run.life.body.place().is_some() && !run.life.is_in_bed());
+
+        // Whoever takes it out and puts it back means that: there it stays.
+        let mut run = tired(0.15);
+        run.go(900.0, |_, _| {});
+        run.life.out_of_bed(v(1270.0, 200.0), true, run.time());
+        for k in 1..=10 {
+            run.go(0.05, |life, _| life.drag(v(1270.0, 200.0 - 18.0 * k as f32)));
+        }
+        run.life.release();
+        assert!(run.life.is_in_bed() && !run.life.state().by_itself && run.life.rest() == f64::INFINITY);
+
+        // A game that has the screen lets it sleep on, and after that it is up.
+        let mut run = tired(0.15);
+        run.go(900.0, |_, _| {});
+        run.life.event(&Event::FullScreen { screen: Some("one".into()), game: true }, run.time());
+        assert_eq!(run.life.rest(), f64::INFINITY);
+        run.now += 7200.0;
+        run.life.event(&Event::FullScreen { screen: None, game: false }, run.time());
+        assert!(run.life.is_due(run.now));
+        run.go(20.0, |_, _| {});
+        assert!(!run.life.is_in_bed() && run.life.body.place().is_some());
+
+        // The same after a restart, before anybody has told where the bed is.
+        let state: State = serde_json::from_str(r#"{ "inBed": true, "byItself": true, "born": 20000, "at": 1799900000 }"#).unwrap();
+        let mut run = Run::new(desk(&[]), Settings::default());
+        run.life = Life::new(Settings::default(), state, 5);
+        run.life.look(desk(&[]));
+        run.go(20.0, |_, _| {});
+        assert!(!run.life.is_in_bed() && run.life.body.place().is_some());
+
+        // Without a bed it sleeps where it is.
+        let mut run = tired(0.15);
+        run.life.bed(None);
+        run.go(900.0, |_, _| {});
+        assert!(run.life.status().asleep && !run.life.is_in_bed() && run.life.body.place().is_some());
+    }
+
+    #[test]
+    fn its_bed_may_be_on_another_screen() {
+        let mut world = desk(&[]);
+        world.screens.push(screen("two", rect(2560.0, 0.0, 5120.0, 1440.0), 1.0));
+        let mut run = Run::new(world.clone(), Settings::default());
+        run.life = Life::new(Settings { screen: "one".into(), ..Settings::default() }, State { needs: Needs { energy: 0.15, ..Needs::default() }, ..State::default() }, 11);
+        run.life.look(world);
+        run.life.bed(Some(rect(3700.0, 0.0, 3900.0, 36.0)));
+        run.go(900.0, |_, _| {});
+        assert!(run.life.is_in_bed() && !run.did.contains_key("soar"), "{:?}", run.did);
+        let rest = run.life.rest();
+        run.go(rest + 20.0, |_, _| {});
+        assert!(!run.life.is_in_bed() && run.life.status().screen.as_deref() == Some("one"));
+    }
+
+    #[test]
     fn its_bed_is_still_its_bed_after_a_restart() {
         let state: State = serde_json::from_str(r#"{ "inBed": true, "born": 20000, "at": 1799900000 }"#).unwrap();
         let start = || { let mut run = Run::new(desk(&[]), Settings::default()); run.life = Life::new(Settings::default(), state.clone(), 5); run.life.look(desk(&[])); run };
@@ -592,6 +672,20 @@ mod tests {
         run.life.out_of_bed(v(600.0, 300.0), true, run.time());
         run.go(1.0, |life, _| life.drag(v(600.0, 300.0)));
         assert!(run.life.is_held() && !run.life.status().asleep);
+    }
+
+    #[test]
+    fn called_to_another_screen_it_gets_there() {
+        let mut world = desk(&[]);
+        world.screens.push(crate::world::tests::screen("above", crate::world::rect(200.0, -1235.0, 2300.0, 0.0), 1.0));
+        let mut run = Run::new(world, Settings::default());
+        run.go(5.0, |_, _| {});
+        for (x, y, screen) in [(1800, -900, 1), (700, 90, 0), (400, -30, 1), (2200, 1300, 0)] {
+            run.life.event(&Event::Call { at: Some([x, y]) }, run.time());
+            let mut there = false;
+            run.go(30.0, |life, _| there |= life.body.place() == Some(crate::world::Place::Floor(screen)) && (life.body.at.x - x as f32).abs() < 4.0);
+            assert!(there, "{x} {y}: {:?} {:?}", run.life.body.place(), run.life.body.at);
+        }
     }
 
     #[test]
