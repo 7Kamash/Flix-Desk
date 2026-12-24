@@ -16,12 +16,17 @@ pub struct Settings {
     pub lang: String,
     /// The color of the panel: a name that ui/style.css knows.
     pub accent: String,
+    /// "dark" or "light": the panel alone.
+    pub theme: String,
     /// Looks for new versions by itself.
     pub updates: bool,
     /// The version whose news were read.
     pub seen: String,
-    /// The size of the panel, in percent of what suits the screen.
+    /// The size of the words in the panel, in percent of what suits the screen.
     pub window_size: u32,
+    /// The size of the panel itself, in its page's pixels.
+    pub window_wide: u32,
+    pub window_tall: u32,
     pub text: Text,
     pub taskbar: Taskbar,
     pub glass: Glass,
@@ -508,6 +513,12 @@ impl Settings {
                 logo.insert("icons".into(), tidy);
             }
         }
+        // Until 2.3.0 the window and its words grew together: it stays as large as it was.
+        if let Some(size) = value.get("windowSize").and_then(Value::as_u64).filter(|_| value.get("windowWide").is_none()) {
+            let size = size.clamp(50, 300) as u32;
+            value["windowWide"] = (crate::panel::PANEL.0 * size / 100).into();
+            value["windowTall"] = (crate::panel::PANEL.1 * size / 100).into();
+        }
         let mut all = base();
         merge(&mut all, value);
         same_kind(&base()["notch"], &mut all["notch"]);
@@ -521,6 +532,11 @@ impl Settings {
         }
         let mut s: Settings = serde_json::from_value(all).map_err(|e| e.to_string())?;
         s.window_size = s.window_size.clamp(crate::panel::SIZES.0, crate::panel::SIZES.1);
+        s.window_wide = s.window_wide.clamp(crate::panel::LEAST.0, 20000);
+        s.window_tall = s.window_tall.clamp(crate::panel::LEAST.1, 20000);
+        if s.theme != "light" {
+            s.theme = "dark".into();
+        }
         if !["orange", "blue", "yellow", "green", "purple", "red"].contains(&s.accent.as_str()) {
             color(&mut s.accent, "orange");
         }
@@ -816,6 +832,15 @@ mod tests {
             assert_eq!((s.taskbar.height, s.battery.scale, read("settings.broken.json").as_str()), (50, 130, text));
         }
         std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn a_window_from_before_keeps_its_size() {
+        let read = |v| Settings::from_value(v).map(|s| (s.window_size, s.window_wide, s.window_tall)).unwrap();
+        assert_eq!(read(serde_json::json!({"windowSize": 130})), (130, 1586, 1092));
+        assert_eq!(read(serde_json::json!({"windowSize": 60})), (80, 980, 640));
+        assert_eq!(read(serde_json::json!({})), (100, 1220, 840));
+        assert_eq!(read(serde_json::json!({"windowSize": 125, "windowWide": 1220, "windowTall": 840})), (125, 1220, 840));
     }
 
     #[test]

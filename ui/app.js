@@ -40,7 +40,8 @@ const T = {
     clearAddress: 'شريط العنوان شفاف', clearBarBg: 'شريط التمرير شفاف', clearWinUIBg: 'شريط الأدوات العلوي شفاف', showLine: 'خط بين القوائم والملفات',
     'explorer.foot': 'إذا أطفأت هذا القسم، يعود الشكل الأصلي بعد إعادة تشغيل Explorer.',
     'explorer.offToast': 'مطفأ. يعود الشكل الأصلي بعد إعادة تشغيل Explorer',
-    'program.lead': 'اللغة والتشغيل والنسخ الاحتياطي.', lang: 'اللغة', 'lang.note': 'لغة النافذة وقائمة الأيقونة', win: 'حجم النافذة', 'win.note': 'اسحب إحدى زوايا النافذة، فيكبر كل شيء ويصغر معًا. النقر المزدوج على الزاوية يعيدها إلى 100%', 'win.s': 'أصغر', 'win.m': 'حسب الشاشة', 'win.l': 'أكبر',
+    'program.lead': 'اللغة والتشغيل والنسخ الاحتياطي.', lang: 'اللغة', 'lang.note': 'لغة النافذة وقائمة الأيقونة', bright: 'المظهر', 'bright.note': 'لهذه النافذة فقط', 'bright.dark': 'داكن', 'bright.light': 'فاتح', win: 'حجم الكلام', 'win.note': 'أما النافذة نفسها فاسحبها من أي حافة، ويبقى الكلام بحجمه', 'win.s': 'عادي', 'win.m': 'أكبر', 'win.l': 'كبير جدًا',
+    pk: 'اختيار اللون', 'pk.field': 'السطوع وقوة اللون', 'pk.hue': 'درجة اللون', 'pk.drop': 'خذ لونًا من الشاشة',
     autostart: 'التشغيل مع ويندوز', 'autostart.note': 'بدونه يعود شكل ويندوز الأصلي بعد كل إعادة تشغيل',
     restart: 'إعادة تشغيل Explorer', 'restart.note': 'يغلق نوافذ الملفات المفتوحة ويعود الشريط بعد ثوانٍ', 'restart.do': 'أعد التشغيل', 'restart.done': 'جارٍ إعادة التشغيل…',
     text: 'خط النصوص', 'text.note': 'على سطح المكتب ولوحة التحكم ونوتشي', 'text.own': 'لكلٍّ خطه', 'text.weight': 'السماكة', 'w.0': 'كما هي', 'w.300': 'رفيع', 'w.400': 'عادي', 'w.600': 'عريض قليلًا',
@@ -98,7 +99,8 @@ const T = {
     clearAddress: 'Clear address bar', clearBarBg: 'Clear scroll bar', clearWinUIBg: 'Clear toolbar', showLine: 'Line between the menus and the files',
     'explorer.foot': 'When you turn this part off, the normal look comes back after Explorer restarts.',
     'explorer.offToast': 'Off. The normal look comes back after Explorer restarts',
-    'program.lead': 'Language, startup and backup.', lang: 'Language', 'lang.note': 'For this window and the tray menu', win: 'Window size', 'win.note': 'Drag one of the corners: everything grows and shrinks together. A double click on it brings back 100%', 'win.s': 'Smaller', 'win.m': 'By screen', 'win.l': 'Larger',
+    'program.lead': 'Language, startup and backup.', lang: 'Language', 'lang.note': 'For this window and the tray menu', bright: 'Theme', 'bright.note': 'For this window only', 'bright.dark': 'Dark', 'bright.light': 'Light', win: 'Text size', 'win.note': 'The window itself can be dragged at any edge, and its words keep their size', 'win.s': 'Normal', 'win.m': 'Larger', 'win.l': 'Very large',
+    pk: 'Choose a color', 'pk.field': 'Brightness and strength', 'pk.hue': 'Hue', 'pk.drop': 'Take a color from the screen',
     autostart: 'Start with Windows', 'autostart.note': "Without it, Windows' own look comes back after every restart",
     restart: 'Restart Explorer', 'restart.note': 'Closes open file windows. The taskbar comes back in a few seconds', 'restart.do': 'Restart', 'restart.done': 'Restarting…',
     text: 'Font of the text', 'text.note': 'On the desktop, in the control center and in Notchi', 'text.own': 'As each has it', 'text.weight': 'Weight', 'w.0': 'As it is', 'w.300': 'Light', 'w.400': 'Regular', 'w.600': 'Semibold',
@@ -227,7 +229,14 @@ function select(options, get, set, name) {
   el.value = get();
   return el;
 }
-const color = (get, set, name) => { const el = h('input', { type: 'color', className: 'color', value: get(), ariaLabel: name, oninput: () => { set(el.value); changed(); } }); return el; };
+/// Shows a color, and opens the card to choose another (ui/picker.js).
+function color(get, set, name) {
+  let now;
+  const el = h('button', { className: 'color', ariaLabel: name, ariaHasPopup: 'dialog', onclick: () => pickColor(el, now, v => { el.value = v; set(v); changed(); }, () => changed(true)) }, h('i'));
+  Object.defineProperty(el, 'value', { get: () => now, set: v => { now = v; el.style.setProperty('--c', v); } });
+  el.value = get();
+  return el;
+}
 const hex2 = n => Math.round(n).toString(16).padStart(2, '0');
 
 function head(id, reset) {
@@ -386,9 +395,10 @@ const build = {
         ...updateRows(),
         act('lang', seg([['ar', 'عربي'], ['en', 'English']], () => S.lang, v => { S.lang = v; render(); })),
         act('accent', h('div', { className: 'tones' }, ...tones())),
+        act('bright', seg([['dark', t('bright.dark')], ['light', t('bright.light')]], () => S.theme, v => S.theme = v)),
         act('text', select([['', t('text.own')], ...[...new Set([S.text.font, ...FONTS])].filter(Boolean).map(f => [f, f])], () => S.text.font, v => S.text.font = v, t('font')),
           select([...new Set([0, 300, 400, 600, S.text.weight])].map(w => [String(w), [0, 300, 400, 600].includes(w) ? t('w.' + w) : String(w)]), () => String(S.text.weight), v => S.text.weight = +v, t('text.weight'))),
-        act('win', h('output', { id: 'win-size', textContent: S.windowSize + '%' }), seg([['85', t('win.s')], ['100', t('win.m')], ['120', t('win.l')]], () => S.windowSize, v => { S.windowSize = +v; winSized(); })),
+        act('win', h('output', { id: 'win-size', textContent: S.windowSize + '%' }), seg([['100', t('win.s')], ['110', t('win.m')], ['125', t('win.l')]], () => S.windowSize, v => { S.windowSize = +v; winSized(); })),
         act('autostart', h('label', { className: 'switch' }, start, h('i'))),
         act('look.file', btn('look.save', () => invoke('look_save').then(ok => ok && toast(t('look.saved'))).catch(fail)),
           btn('look.open', () => invoke('look_open').then(async ok => { if (ok) { await load(); render(); toast(t('look.opened')); } }).catch(fail))),
@@ -453,9 +463,9 @@ function advanced(s) {
 const tone = (c, onclick) => h('button', { 'data-c': c, title: t('c.' + c), ariaLabel: t('accent') + ': ' + t('c.' + c), onclick });
 function tones() {
   // It opens with the color that is on now.
-  const pick = h('input', { type: 'color', tabIndex: -1, ariaLabel: t('c.own'), oninput: () => { S.accent = pick.value; changed(); } });
-  const own = tone('own', () => { pick.value = '#' + getComputedStyle(document.documentElement).getPropertyValue('--a').trim().split(/\s+/).map(n => hex2(+n)).join(''); if (S.accent[0] === '#') pick.value = S.accent; pick.showPicker(); });
-  return [...ACCENTS.map(c => tone(c, () => { S.accent = c; changed(true); })), h('span', { className: 'own-tone' }, own, pick)];
+  const now = () => S.accent[0] === '#' ? S.accent : '#' + getComputedStyle(document.documentElement).getPropertyValue('--a').trim().split(/\s+/).map(n => hex2(+n)).join('');
+  const own = tone('own', () => pickColor(own, now(), v => { S.accent = v; changed(); }, () => changed(true)));
+  return [...ACCENTS.map(c => tone(c, () => { S.accent = c; changed(true); })), own];
 }
 
 function home() {
@@ -473,7 +483,7 @@ function home() {
 
 /// What follows the settings without the page being built again.
 function live() {
-  accentOn(document.documentElement, S.accent); wordsOn(document.documentElement, { font: S.text.font });
+  document.documentElement.dataset.theme = S.theme; accentOn(document.documentElement, S.accent); wordsOn(document.documentElement, { font: S.text.font });
   const mine = S.accent[0] === '#' ? 'own' : S.accent;
   document.querySelectorAll('[data-c]').forEach(b => { b.classList.toggle('on', b.dataset.c === mine); b.ariaPressed = b.dataset.c === mine; });
   const b = S.taskbar.on ? S.taskbar : { height: 48, icon: 24, button: 44 };
@@ -531,6 +541,7 @@ function batteries() {
 }
 
 function show(id) {
+  pickerOpen?.close();
   page = id;
   document.querySelectorAll('.page').forEach(p => p.classList.toggle('on', p.id === id));
   document.querySelectorAll('.nav').forEach(b => { b.classList.toggle('on', b.value === id); b.ariaCurrent = b.value === id ? 'page' : null; });
@@ -555,6 +566,7 @@ function go(to) {
 }
 
 function render() {
+  pickerOpen?.close();
   document.documentElement.lang = S.lang;
   document.documentElement.dir = S.lang === 'en' ? 'ltr' : 'rtl';
   document.querySelectorAll('[data-t]').forEach(el => el.textContent = t(el.dataset.t));
@@ -588,17 +600,10 @@ async function poll() {
 $('#close').onclick = () => win.close();
 $('#min').onclick = () => win.minimize();
 $('#by').onclick = () => show('about');
-// The corners. The edges do nothing.
-// Pressed twice, they give the window its usual size again.
-let gripped = {};
-document.querySelectorAll('.grip').forEach(g => g.onpointerdown = e => {
-  if (e.button) return;
-  e.preventDefault();
-  const twice = e.timeStamp - gripped.timeStamp < 450 && Math.hypot(e.screenX - gripped.screenX, e.screenY - gripped.screenY) < 5;
-  gripped = twice ? {} : e;
-  if (twice) resize(100); else win.startResizeDragging(g.dataset.to);
-});
-const resize = size => { S.windowSize = Math.min(250, Math.max(60, size)); winSized(); changed(true); };
+/// In Arabic more of the page is there than is seen (src/panel.rs): this wide.
+window.wide = n => document.documentElement.style.setProperty('--wide', n + 'px');
+/// The words of this window, in percent.
+const resize = size => { S.windowSize = Math.min(150, Math.max(80, size)); winSized(); changed(true); };
 // As in a browser. By the key's place too, for keyboards that are set to Arabic.
 document.addEventListener('keydown', e => {
   if (!S || !e.ctrlKey || e.altKey || e.metaKey) return;
@@ -609,20 +614,6 @@ document.addEventListener('keydown', e => {
   resize(by ? (by > 0 ? Math.floor : Math.ceil)(S.windowSize / 10) * 10 + by : 100);
   sizing(S.windowSize);
 });
-/// While the window is dragged, the page is drawn in one of three places of a
-/// wider window that nobody sees (src/panel.rs): `x` and `scale` in pixels of
-/// the screen. That ends in the moment in which the page gets its new zoom.
-const place = document.head.appendChild(h('style'));
-window.placed = (turn, x, scale) => {
-  const now = devicePixelRatio, told = () => requestAnimationFrame(() => requestAnimationFrame(() => invoke('drawn', { turn })));
-  if (turn == null) { place.textContent = ''; return; }
-  if (x != null) {
-    place.textContent = `@media (min-resolution: ${now - .0008}dppx) and (max-resolution: ${now + .0008}dppx) { body { transform: translate(${x / now}px) scale(${scale / now}); } }`;
-    return told();
-  }
-  const zoomed = () => { if (Math.abs(devicePixelRatio - scale) > .002) return requestAnimationFrame(zoomed); place.textContent = ''; told(); };
-  zoomed();
-};
 /// The size is shown while it changes.
 let sizingEnd;
 const sizing = size => {
@@ -630,10 +621,8 @@ const sizing = size => {
   el.textContent = size + '%'; el.classList.add('on');
   clearTimeout(sizingEnd); sizingEnd = setTimeout(() => el.classList.remove('on'), 700);
 };
-/// The window has another size: as large as this page says from now on.
 const winSized = () => { const now = $('#win-size'); if (now) { now.textContent = S.windowSize + '%'; now.parentNode.querySelector('.seg').mark(); } };
-window.__TAURI__.event.listen('window-size', e => { if (S) { S.windowSize = e.payload; winSized(); if ($('#win-now').classList.contains('on')) sizing(e.payload); } });
-window.__TAURI__.event.listen('window-sizing', e => { sizing(e.payload); const now = $('#win-size'); if (now) now.textContent = e.payload + '%'; });
+window.__TAURI__.event.listen('window-size', e => { if (S) [S.windowWide, S.windowTall] = e.payload; });
 $('#hero').addEventListener('pointermove', e => { const r = e.currentTarget.getBoundingClientRect(); e.currentTarget.style.setProperty('--gx', e.clientX - r.left + 'px'); e.currentTarget.style.setProperty('--gy', e.clientY - r.top + 'px'); });
 document.addEventListener('contextmenu', e => { if (!e.target.matches('input, textarea')) e.preventDefault(); });
 
@@ -659,4 +648,4 @@ updateListen();
 // The light around the picture, while someone looks. Not as an endless
 // animation: that is drawn as often as the screen shows a picture.
 setInterval(() => { if (page === 'home' && document.hasFocus()) $('.beam span').style.offsetDistance = performance.now() / 140 % 100 + '%'; }, 1000 / 20);
-load().then(async () => { states = await invoke('status'); render(); go(location.hash.slice(1)); setInterval(poll, 1000); news(); }).catch(fail);
+Promise.all([load(), invoke('wide').then(window.wide)]).then(async () => { states = await invoke('status'); render(); go(location.hash.slice(1)); setInterval(poll, 1000); news(); }).catch(fail);

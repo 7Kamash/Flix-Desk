@@ -66,10 +66,17 @@ impl App {
 fn change(app: &AppHandle, new: Settings) -> Result<(), String> {
     new.save(&setup::dir().join("settings.json"))?;
     let state = app.state::<App>();
-    let size = new.window_size;
-    let resized = std::mem::replace(&mut *state.settings.lock().unwrap(), new.clone()).window_size != size;
-    if let (true, Some(window)) = (resized, app.get_webview_window("main")) {
-        panel::fit(&window, size);
+    let old = std::mem::replace(&mut *state.settings.lock().unwrap(), new.clone());
+    if let Some(window) = app.get_webview_window("main") {
+        if old.window_size != new.window_size {
+            panel::fit(&window, new.window_size);
+        }
+        if old.lang != new.lang {
+            panel::side(&window, new.lang == "ar");
+        }
+        if old.theme != new.theme {
+            panel::color(&window, new.theme == "light");
+        }
     }
     state.battery.apply(new.clone());
     state.desk.apply(&new);
@@ -485,23 +492,23 @@ fn stop(app: AppHandle) {
     quit(&app);
 }
 
-/// The page says that it has been drawn as src/panel.rs asked it to.
+/// How much of the page is seen (src/panel.rs), before it hears of it by itself.
 #[tauri::command]
-fn drawn(window: tauri::WebviewWindow, turn: u32) {
-    panel::drawn(&window, turn);
+async fn wide(window: tauri::WebviewWindow) -> f64 {
+    panel::wide(&window)
 }
 
 /// Someone has dragged the window to another size: kept for the next time.
 /// Nothing else is told, as nothing else depends on it.
-fn sized(app: &AppHandle, size: u32) {
+fn sized(app: &AppHandle, wide: u32, tall: u32) {
     let state = app.state::<App>();
     let new = {
         let mut settings = state.settings.lock().unwrap();
-        settings.window_size = size;
+        (settings.window_wide, settings.window_tall) = (wide, tall);
         settings.clone()
     };
     let _ = new.save(&setup::dir().join("settings.json"));
-    let _ = app.emit_to("main", "window-size", size);
+    let _ = app.emit_to("main", "window-size", (wide, tall));
 }
 
 /// The window is made when it's asked for and gone when it's closed, so that
@@ -520,25 +527,20 @@ fn show(app: &AppHandle, page: &str) {
         let window = WebviewWindowBuilder::new(&app, "main", WebviewUrl::App(format!("index.html#{page}").into()))
             .title("Flix Desk")
             .additional_browser_args(over::BROWSER)
-            .inner_size(panel::PANEL.0, panel::PANEL.1)
+            .inner_size(panel::PANEL.0 as f64, panel::PANEL.1 as f64)
             .resizable(true)
-            .maximizable(false)
+            .maximizable(true)
             .decorations(false)
-            .transparent(true)
-            .shadow(false)
+            .shadow(true)
             .center()
             .visible(false)
             .build();
         let Ok(window) = window else { return };
         let own = app.clone();
-        panel::watch(&window, move |size, done| {
-            if done {
-                sized(&own, size);
-            } else {
-                let _ = own.emit_to("main", "window-sizing", size);
-            }
-        });
-        panel::fit(&window, app.state::<App>().settings().window_size);
+        let s = app.state::<App>().settings();
+        panel::color(&window, s.theme == "light");
+        panel::watch(&window, s.window_size, s.lang == "ar", move |wide, tall| sized(&own, wide, tall));
+        panel::open(&window, (s.window_wide, s.window_tall));
         let _ = window.show();
         let _ = window.set_focus();
         // Nothing is drawn while it is minimised.
@@ -667,7 +669,7 @@ fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .invoke_handler(tauri::generate_handler![
-            load, status, save, drawn, set_autostart, restart_explorer, retry, refresh_batteries, export, import, look_save, look_open, stop, uninstall,
+            load, status, save, wide, set_autostart, restart_explorer, retry, refresh_batteries, export, import, look_save, look_open, stop, uninstall,
             check_update, install_update, project_page,
             get_icue, icue_page, desk_load, desk_keep, desk_region, desk_through, desk_arrange, desk_move, desk_notify, recite, copy_text, open_verse, open_settings,
             dock_picture, dock_choose, dock_item, dock_icon, dock_reset,

@@ -1,9 +1,12 @@
 {
   "lang": "ar",
   "accent": "orange",
+  "theme": "dark",
   "updates": true,
   "seen": "",
   "windowSize": 100,
+  "windowWide": 1220,
+  "windowTall": 840,
   "text": {
     "font": "",
     "weight": 0

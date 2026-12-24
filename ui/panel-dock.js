@@ -146,7 +146,7 @@ function dockPage() {
         document.body.classList.add('dragging');
         el.classList.add('held');
       }
-      hand.style.transform = `translate(${e.clientX}px,${e.clientY}px)`;
+      hand.style.transform = `translate(${e.clientX - document.body.getBoundingClientRect().left}px,${e.clientY}px)`;
       off = !inside(e.clientX, e.clientY);
       hand.classList.toggle('off', off);
       el.classList.toggle('gone', off);

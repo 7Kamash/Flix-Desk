@@ -102,11 +102,13 @@ Your wireless mouse, keyboard, headset and controller on the taskbar, and the ba
 
 ### Six colors, or one of your own
 
-Press one of the squares on the first page, and the whole window takes its color, and Notchi with it. The last square is for any color you like: Flix Desk works out the rest, so that words on it stay easy to read.
+Press one of the squares on the first page, and the whole window takes its color, and Notchi with it. The last square opens a card for any color you like: pick it from the field, type its number, or take it from anywhere on your screen. Flix Desk works out the rest, so that words on it stay easy to read. The window itself can be dark or light, on the *Program* page.
 
 <p align="center"><img src="docs/readme/en/colors.webp" alt="Flix Desk's window in its six colors and one of your own" width="860"></p>
 
-Drag one of the corners of the window to make it larger or smaller. Everything in it grows and shrinks together, so it always looks the same. A double click on a corner brings back the usual size, and <kbd>Ctrl</kbd> with <kbd>+</kbd>, <kbd>-</kbd> or <kbd>0</kbd> works too.
+<p align="center"><img src="docs/readme/en/theme.webp" alt="The Program page, half dark and half light, with the card for any color" width="860"></p>
+
+Drag the window at any edge or corner: its pages arrange themselves in the new room, and the words stay as large as they are. It opens next time as you left it. *Text size* on the *Program* page makes everything larger, and so does <kbd>Ctrl</kbd> with <kbd>+</kbd>, <kbd>-</kbd> or <kbd>0</kbd>.
 
 ### Looks to share
 

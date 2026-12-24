@@ -18,6 +18,7 @@
       "description": "The color of the program's window and of Notchi: one of the six, or #RRGGBB",
       "anyOf": [{ "enum": ["orange", "blue", "yellow", "green", "purple", "red"] }, { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" }]
     },
+    "theme": { "enum": ["dark", "light"], "description": "The program's own window" },
     "text": {
       "type": "object",
       "description": "The words on the desktop, in the control center and in Notchi",

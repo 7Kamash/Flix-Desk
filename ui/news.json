@@ -1,4 +1,18 @@
 {
+  "2.4.0": {
+    "ar": [
+      ["desk", "نافذة تكبر كما تريد", "اسحبها من أي حافة أو زاوية، فتترتب الصفحات في المساحة الجديدة ويبقى الكلام بحجمه. وتفتح في المرة التالية كما تركتها."],
+      ["palette", "اختر أي لون بسهولة", "بطاقة جديدة لكل الألوان: اختر بالماوس، أو اكتب رقم اللون، أو خذه من أي مكان على شاشتك."],
+      ["glass", "مظهر داكن أو فاتح", "اختر مظهر نافذة البرنامج من صفحة «البرنامج»."],
+      ["program", "حجم الكلام", "عادي أو أكبر أو كبير جدًا، من صفحة «البرنامج» أيضًا، أو بالضغط على Ctrl مع + أو -."]
+    ],
+    "en": [
+      ["desk", "A window as large as you like", "Drag it at any edge or corner: its pages arrange themselves in the new room, and the words keep their size. It opens next time as you left it."],
+      ["palette", "Any color, easily", "A new card for all colors: pick with the mouse, type the number, or take a color from anywhere on your screen."],
+      ["glass", "Dark or light", "Choose the theme of the window on the Program page."],
+      ["program", "Text size", "Normal, larger or very large, on the Program page too, or with Ctrl and + or -."]
+    ]
+  },
   "2.3.0": {
     "ar": [
       ["control", "اختر الشبكة والجهاز ومخرج الصوت", "في لوحة التحكم، اضغط مطوّلًا على Wi-Fi أو البلوتوث، أو انقر بالزر الأيمن على الصوت، فتُفتح قائمة تختار منها."],

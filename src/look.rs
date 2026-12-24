@@ -10,6 +10,7 @@ const SCHEMA: &str = "https://raw.githubusercontent.com/Sattout-Flix/Flix-Desk/m
 /// named here ever leaves, so a new setting stays private until it is added.
 const PARTS: &[(&str, &[&str])] = &[
     ("accent", &[]),
+    ("theme", &[]),
     ("text", &[]),
     ("taskbar", &[]),
     ("glass", &[]),
