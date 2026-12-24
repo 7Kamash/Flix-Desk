@@ -151,6 +151,8 @@ unsafe extern "system" fn procedure(window: HWND, message: u32, w: WPARAM, l: LP
     let own = frame as *mut Frame;
     let frame = &*own;
     match message {
+        // While the Start menu is kept open (src/hold.rs).
+        WM_MOUSEACTIVATE if GetWindowLongPtrW(window, GWL_EXSTYLE) as u32 & WS_EX_NOACTIVATE != 0 => return MA_NOACTIVATE as LRESULT,
         WM_GETMINMAXINFO => {
             let done = DefSubclassProc(window, message, w, l);
             let (least, by) = (&mut (*(l as *mut MINMAXINFO)).ptMinTrackSize, frame.scaled(window));

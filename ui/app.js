@@ -35,7 +35,7 @@ const T = {
     radius: 'تدوير الزوايا', 'radius.note': 'للإشعارات والتقويم والإعدادات السريعة',
     adv: 'متقدم', 'adv.note': 'عدّل كل عنصر بنفسك', 'adv.add': 'أضف عنصرًا', 'adv.del': 'احذف', 'adv.target': 'اسم العنصر', 'adv.styles': 'كل خاصية في سطر',
     constants: 'ثوابت الشكل الجاهز', variables: 'متغيرات الألوان', 'lines.note': 'كل واحد في سطر: Name=Value',
-    effect: 'نوع الخلفية', 'e.1': 'Acrylic', 'e.2': 'Mica', 'e.3': 'ضباب شفاف', 'e.4': 'Mica Alt',
+    effect: 'نوع الخلفية', 'e.1': 'Acrylic', 'e.2': 'Mica', 'e.3': 'ضباب شفاف', 'e.5': 'زجاجية',
     dark: 'لون الوضع الغامق', light: 'لون الوضع الفاتح', 'color.note': 'اللون ومقدار تغطيته لما خلف النافذة',
     clearAddress: 'شريط العنوان شفاف', clearBarBg: 'شريط التمرير شفاف', clearWinUIBg: 'شريط الأدوات العلوي شفاف', showLine: 'خط بين القوائم والملفات',
     'explorer.foot': 'إذا أطفأت هذا القسم، يعود الشكل الأصلي بعد إعادة تشغيل Explorer.',
@@ -94,7 +94,7 @@ const T = {
     radius: 'Round corners', 'radius.note': 'For notifications, calendar and quick settings',
     adv: 'Advanced', 'adv.note': 'Edit each element yourself', 'adv.add': 'Add an element', 'adv.del': 'Delete', 'adv.target': 'Element name', 'adv.styles': 'One property per line',
     constants: 'Constants of the ready-made look', variables: 'Color variables', 'lines.note': 'One per line: Name=Value',
-    effect: 'Background type', 'e.1': 'Acrylic', 'e.2': 'Mica', 'e.3': 'Clear blur', 'e.4': 'Mica Alt',
+    effect: 'Background type', 'e.1': 'Acrylic', 'e.2': 'Mica', 'e.3': 'Clear blur', 'e.5': 'Glassy',
     dark: 'Color in dark mode', light: 'Color in light mode', 'color.note': 'The color and how much it covers what is behind the window',
     clearAddress: 'Clear address bar', clearBarBg: 'Clear scroll bar', clearWinUIBg: 'Clear toolbar', showLine: 'Line between the menus and the files',
     'explorer.foot': 'When you turn this part off, the normal look comes back after Explorer restarts.',
@@ -148,6 +148,7 @@ Object.assign(T.ar, UPDATE_TEXT.ar); Object.assign(T.en, UPDATE_TEXT.en); Object
 Object.assign(T.ar, ABOUT_TEXT.ar); Object.assign(T.en, ABOUT_TEXT.en); Object.assign(ICON, ABOUT_ICON);
 Object.assign(T.ar, CONTROL_TEXT.ar); Object.assign(T.en, CONTROL_TEXT.en); Object.assign(ICON, CONTROL_ICON);
 Object.assign(T.ar, NOTCH_TEXT.ar); Object.assign(T.en, NOTCH_TEXT.en); Object.assign(ICON, NOTCH_ICON);
+Object.assign(T.ar, START_TEXT.ar); Object.assign(T.en, START_TEXT.en); Object.assign(ICON, START_ICON);
 Object.assign(T.ar, DOCK_TEXT.ar); Object.assign(T.en, DOCK_TEXT.en); Object.assign(ICON, DOCK_ICON);
 const icon = k => `<svg viewBox="0 0 24 24">${ICON[k]}</svg>`;
 
@@ -162,6 +163,8 @@ const THEMES = {
     ['OLED_variant_SystemAscent', 'OLED (System Ascent)']],
 };
 const LAYOUTS = ['', 'default', 'forceNewLayout', 'newLayoutSideBySide', 'disableNewLayoutKeepPhoneLink', 'legacyClassicLayout'];
+/// The background of folder windows that is a look of its own (settings.rs).
+const GLASSY = 5;
 const PAGES = ['home', 'taskbar', 'start', 'notify', 'settingsApp', 'explorer', 'battery', 'desk', 'dock', 'control', 'notch', 'program', 'about'];
 const ACCENTS = ['orange', 'blue', 'yellow', 'green', 'purple', 'red'];
 const DEVICES = ['mouse', 'keyboard', 'headset', 'controller', 'laptop', 'other'];
@@ -283,7 +286,7 @@ const build = {
       return el;
     };
     return [
-      head('taskbar', () => { S.taskbar = copy(D.taskbar); S.glass = copy(D.glass); S.logo = copy(D.logo); }),
+      head('taskbar', () => { S.taskbar = copy(D.taskbar); S.glass = copy(D.glass); S.logo = copy(D.logo); S.volume = copy(D.volume); }),
       master('size', 'taskbar', 'taskbar', t('size'), t('size.note')),
       rows('taskbar', num('height', 24, 96), num('icon', 12, 64), num('button', 24, 120)),
       master('glass', 'glass', 'taskbar', t('glass'), t('glass.note')),
@@ -296,6 +299,7 @@ const build = {
       rows('', place('center', 'middle'), place('tidy', 'tidy'), place('icons', 'corner')),
       group('logo'),
       rows('', logo('start', '#4cc2ff'), logo('search', '#0078d4')),
+      ...volumeParts(),
       group('small'), h('p', { className: 'foot-note', textContent: t('small.note') }),
       rows('taskbar', num('iconSmall', 12, 48), num('buttonSmall', 20, 96)),
     ];
@@ -314,10 +318,14 @@ const build = {
       head('explorer', () => S.explorer = copy(D.explorer)),
       master('explorer', 'explorer', 'explorer', t('explorer'), '', on => on || toast(t('explorer.offToast'))),
       rows('explorer',
-        row(t('effect'), '', seg([1, 3, 2, 4].map(n => [String(n), t('e.' + n)]), () => e.effect, v => e.effect = +v)),
-        paint('dark'), paint('light'),
-        ...['clearAddress', 'clearBarBg', 'clearWinUIBg', 'showLine'].map(k => row(t(k), '', toggle(() => e[k], v => e[k] = v, t(k))))),
-      h('p', { className: 'foot-note', textContent: t('explorer.foot') }),
+        row(t('effect'), '', seg([1, GLASSY, 3, 2].map(n => [String(n), t('e.' + n)]), () => e.effect, v => {
+          const other = (e.effect === GLASSY) !== (+v === GLASSY);
+          e.effect = +v;
+          if (other) { render(); if (+v === GLASSY) toast(t('f.swap')); }
+        })),
+        ...(e.effect === GLASSY ? folderParts() : [paint('dark'), paint('light'),
+        ...['clearAddress', 'clearBarBg', 'clearWinUIBg', 'showLine'].map(k => row(t(k), '', toggle(() => e[k], v => e[k] = v, t(k))))])),
+      e.effect === GLASSY ? null : h('p', { className: 'foot-note', textContent: t('explorer.foot') }),
       // It works while this part is off too: that is when it is needed.
       rows('', row(t('restart'), t('restart.note'), h('button', { className: 'ghost', textContent: t('restart.do'), onclick: () => { invoke('restart_explorer'); toast(t('restart.done')); } }))),
     ];
@@ -424,8 +432,9 @@ function style(id, ico, extra) {
   const rulesSwitch = toggle(() => s.useRules, v => { s.useRules = v; }, t('rulesOn'));
   const themes = [['', t('theme.none')], ...THEMES[id].map(x => Array.isArray(x) ? x : [x, x])];
   return [
-    head(id, () => S[id] = copy(D[id])),
+    head(id, () => { S[id] = copy(D[id]); if (id === 'start') S.menu = copy(D.menu); }),
     master(ico, id, id, t(id)),
+    ...(id === 'start' ? [menuParts(), group('s.ready')] : []),
     rows(id,
       extra?.(),
       row(t('theme'), t('theme.note'), select(themes, () => s.theme, v => {
@@ -543,6 +552,7 @@ function batteries() {
 
 function show(id) {
   pickerOpen?.close();
+  if (held && id !== 'start') { hold(false); invoke('hold_start', { on: false }); }
   page = id;
   document.querySelectorAll('.page').forEach(p => p.classList.toggle('on', p.id === id));
   document.querySelectorAll('.nav').forEach(b => { b.classList.toggle('on', b.value === id); b.ariaCurrent = b.value === id ? 'page' : null; });
@@ -638,6 +648,8 @@ document.addEventListener('contextmenu', e => { if (!e.target.matches('input, te
 window.addEventListener('focus', async () => { if (await load()) render(); });
 // Dragged on the desktop while this window is open.
 window.__TAURI__.event.listen('desk', e => { if (S) S.desk.places = e.payload.desk.places; });
+// The Start menu that was kept open.
+window.__TAURI__.event.listen('held', e => { hold(e.payload === 'open'); if (e.payload === 'failed') toast(t('s.hold.failed'), true); });
 // Changed in the control center itself.
 window.__TAURI__.event.listen('control', e => { if (!S || JSON.stringify(S.control) === JSON.stringify(e.payload.control)) return; S.control = e.payload.control; $('#control').replaceChildren(...build.control().filter(Boolean)); live(); });
 // The same for Notchi.

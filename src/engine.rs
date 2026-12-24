@@ -1,7 +1,7 @@
 //! Keeps each Windows process that draws a part of the desktop fitted with the
 //! module that styles it, for as long as that part is switched on.
 use crate::process::{exports, image_path, pids, wide, Process};
-use crate::settings::Settings;
+use crate::settings::{Settings, GLASS};
 use crate::symbols;
 use std::collections::HashMap;
 use std::io::Write;
@@ -41,6 +41,9 @@ pub enum Part {
     Explorer,
     Toolbar,
     Logo,
+    /// The glass look of folder windows, in place of Explorer and Toolbar.
+    Folders,
+    Volume,
 }
 
 struct Module {
@@ -53,7 +56,7 @@ struct Module {
     programs: &'static [&'static str],
 }
 
-static MODULES: [Module; 7] = [
+static MODULES: [Module; 9] = [
     Module {
         part: Part::Taskbar,
         file: "gb-taskbar.dll",
@@ -105,6 +108,21 @@ static MODULES: [Module; 7] = [
         id: "gb-logo",
         programs: &["explorer.exe"],
     },
+    Module {
+        part: Part::Folders,
+        file: "gb-folders.dll",
+        bytes: include_bytes!("../native/out/gb-folders.dll"),
+        id: "windows-11-file-explorer-styler",
+        programs: &["explorer.exe"],
+    },
+    // The volume of one program, by the wheel over its button.
+    Module {
+        part: Part::Volume,
+        file: "gb-volume.dll",
+        bytes: include_bytes!("../native/out/gb-volume.dll"),
+        id: "taskbar-volume-control-per-app",
+        programs: &["explorer.exe"],
+    },
 ];
 
 fn wanted(part: Part, s: &Settings) -> bool {
@@ -113,8 +131,10 @@ fn wanted(part: Part, s: &Settings) -> bool {
         Part::Start => s.start.on,
         Part::Notify => s.notify.on,
         Part::SettingsApp => s.settings_app.on,
-        Part::Explorer => s.explorer.on,
-        Part::Toolbar => s.explorer.on && s.explorer.clear_winui_bg,
+        Part::Explorer => s.explorer.on && s.explorer.effect != GLASS,
+        Part::Toolbar => s.explorer.on && s.explorer.effect != GLASS && s.explorer.clear_winui_bg,
+        Part::Folders => s.explorer.on && s.explorer.effect == GLASS,
+        Part::Volume => s.volume.on,
         Part::Logo => s.logo.center || s.logo.tidy || s.logo.icons || !s.logo.start.is_empty() || !s.logo.search.is_empty() || second_battery(s),
     }
 }
@@ -128,11 +148,13 @@ fn second_battery(s: &Settings) -> bool {
 fn cfg(part: Part, s: &Settings) -> String {
     match part {
         Part::Taskbar => s.taskbar_cfg(),
-        Part::Start => s.start.cfg(),
+        Part::Start => s.start_cfg(),
         Part::Notify => s.notify.cfg(),
         Part::SettingsApp => s.settings_app.cfg(),
         // Both read the same file.
         Part::Explorer | Part::Toolbar => s.explorer_ini(),
+        Part::Folders => crate::looks::folders(&s.explorer.glass),
+        Part::Volume => crate::looks::volume(s),
         Part::Logo => format!(
             "start={}\nsearch={}\ncenter={}\ntidy={}\nswitches={}\nbattery={}\nicons={}\n",
             s.logo.start, s.logo.search, s.logo.center as u8, s.logo.tidy as u8, s.control.on as u8, if second_battery(s) { "hide" } else { "show" }, s.logo.icons as u8
@@ -156,6 +178,8 @@ pub enum State {
     Symbols,
     /// Switched off after its process kept crashing.
     Paused,
+    /// What is there now leaves only when Explorer starts again.
+    Restart,
 }
 
 struct Load {
@@ -179,6 +203,8 @@ struct Shared {
     settings: Option<Settings>,
     states: HashMap<Part, State>,
     symbols: Option<Result<(), String>>,
+    /// The same for the modules that are off at first.
+    more: HashMap<Part, Result<(), String>>,
     retry: bool,
     restart_explorer: bool,
     stop: bool,
@@ -231,7 +257,7 @@ impl Engine {
         let s = self.shared.0.lock().unwrap();
         Status {
             states: s.states.clone(),
-            symbols_error: s.symbols.as_ref().and_then(|r| r.as_ref().err().cloned()),
+            symbols_error: s.symbols.iter().chain(s.more.values()).find_map(|r| r.as_ref().err().cloned()),
         }
     }
 
@@ -424,6 +450,11 @@ struct Worker {
     rivals: Vec<u32>,
     crashes: HashMap<String, Vec<Instant>>,
     paused: Vec<String>,
+    /// Parts that are out for the same reason, while the others go on.
+    halted: Vec<Part>,
+    halted_after: u32,
+    /// Whose names were asked for already.
+    asked: Vec<Part>,
     restarting: Option<Instant>,
 }
 
@@ -449,24 +480,29 @@ impl Worker {
             rivals: Vec::new(),
             crashes: HashMap::new(),
             paused: Vec::new(),
+            halted: Vec::new(),
+            halted_after: 0,
+            asked: Vec::new(),
             restarting: None,
         }
     }
 
     fn run(mut self) {
-        self.fetch_symbols();
+        self.fetch_symbols(None);
         loop {
-            let (settings, symbols, stop) = {
+            let (settings, symbols, more, stop) = {
                 let mut s = self.shared.0.lock().unwrap();
                 if std::mem::take(&mut s.retry) {
                     self.paused.clear();
                     self.crashes.clear();
+                    self.halted.clear();
+                    self.halted_after = 0;
                     for load in self.targets.iter_mut().flat_map(|t| t.loads.values_mut()) {
                         load.next = Instant::now();
                     }
                 }
                 let restart = std::mem::take(&mut s.restart_explorer);
-                let out = (s.settings.clone().expect("settings"), matches!(s.symbols, Some(Ok(()))), s.stop);
+                let out = (s.settings.clone().expect("settings"), matches!(s.symbols, Some(Ok(()))), [Part::Folders, Part::Volume].map(|p| s.more.get(&p).map(Result::is_ok)), s.stop);
                 drop(s);
                 if restart {
                     self.kill_explorer();
@@ -475,14 +511,27 @@ impl Worker {
             };
             if !stop {
                 self.write_cfgs(&settings);
+                for part in [Part::Folders, Part::Volume] {
+                    if wanted(part, &settings) && !self.asked.contains(&part) {
+                        self.asked.push(part);
+                        self.fetch_symbols(Some(part));
+                    }
+                }
             }
             self.find_processes();
             let mut busy = false;
             for i in 0..self.targets.len() {
                 let program = self.targets[i].program.clone();
                 for m in MODULES.iter().filter(|m| m.programs.contains(&program.as_str())) {
-                    let on = !stop && wanted(m.part, &settings) && !self.paused.contains(&program);
-                    busy |= self.step(i, m, on, symbols);
+                    let on = !stop && wanted(m.part, &settings) && !self.paused.contains(&program) && !self.halted.contains(&m.part);
+                    let ready = match m.part {
+                        Part::Taskbar => symbols,
+                        // Without them the toolbar only leaves its place empty.
+                        Part::Folders => more[0].is_some(),
+                        Part::Volume => more[1] == Some(true),
+                        _ => true,
+                    };
+                    busy |= self.step(i, m, on, ready);
                 }
             }
             self.publish(&settings);
@@ -515,21 +564,30 @@ impl Worker {
     }
 
     /// Downloads happen on a thread of their own, and again after a failure.
-    fn fetch_symbols(&self) {
+    fn fetch_symbols(&self, part: Option<Part>) {
         let shared = self.shared.clone();
         let dir = self.dir.join("symbols");
         std::thread::spawn(move || loop {
             let result = std::thread::scope(|scope| {
-                let jobs: Vec<_> = symbols::windows_files()
+                let files = match part {
+                    None => symbols::windows_files(),
+                    Some(Part::Folders) => symbols::folder_files(),
+                    Some(_) => symbols::button_files(),
+                };
+                let prepare = if part.is_some() { symbols::prepare_more } else { symbols::prepare };
+                let jobs: Vec<_> = files
                     .into_iter()
-                    .map(|file| scope.spawn({ let dir = &dir; move || symbols::prepare(dir, &file) }))
+                    .map(|file| scope.spawn({ let dir = &dir; move || prepare(dir, &file) }))
                     .collect();
                 jobs.into_iter().map(|j| j.join().unwrap_or(Err("crash".into()))).collect::<Result<(), String>>()
             });
             let done = result.is_ok();
             {
                 let mut s = shared.0.lock().unwrap();
-                s.symbols = Some(result);
+                match part {
+                    None => s.symbols = Some(result),
+                    Some(part) => drop(s.more.insert(part, result)),
+                }
                 if s.stop {
                     return;
                 }
@@ -602,10 +660,23 @@ impl Worker {
         for t in gone {
             self.seen.retain(|p| *p != t.process.pid);
             let ours = self.restarting.is_some_and(|at| at.elapsed() < Duration::from_secs(15));
-            if ours || !t.process.crashed() || !t.fitted.is_some_and(|at| at.elapsed() < Duration::from_secs(20)) {
+            // Explorer's own code after a crash is not always one of Windows'
+            // errors. The one with the taskbar doesn't end by itself either.
+            let (code, folders) = (t.process.ended(), t.loads.get(&Part::Folders).is_some_and(|l| l.base != 0));
+            let crashed = code >= 0xC000_0000 || t.program == "explorer.exe" && (code != 0 || t.loads.get(&Part::Taskbar).is_some_and(|l| l.base != 0));
+            if ours || !crashed || t.fitted.is_none_or(|at| at.elapsed() > Duration::from_secs(20)) {
                 continue;
             }
-            self.log.add(&format!("{} {} crashed soon after it was styled", t.program, t.process.pid));
+            self.log.add(&format!("{} {} ended with {code:#x} soon after it was styled", t.program, t.process.pid));
+            // It reaches deepest into Explorer: it goes first, and the rest stays.
+            if folders && !self.halted.contains(&Part::Folders) {
+                self.halted_after += 1;
+                if self.halted_after >= 2 {
+                    self.log.add("the glass look of folder windows: switched off after 2 crashes");
+                    self.halted.push(Part::Folders);
+                }
+                continue;
+            }
             let list = self.crashes.entry(t.program.clone()).or_default();
             list.retain(|at| at.elapsed() < Duration::from_secs(120));
             list.push(Instant::now());
@@ -699,7 +770,7 @@ impl Worker {
                 }
                 false
             }
-            State::Off | State::Waiting | State::Symbols | State::Paused => {
+            State::Off | State::Waiting | State::Symbols | State::Paused | State::Restart => {
                 load.state = State::Off;
                 if !on {
                     return false;
@@ -709,16 +780,34 @@ impl Worker {
                 let shell = shell_pid();
                 if match m.part {
                     Part::Taskbar => shell.is_some_and(|pid| pid != target.process.pid),
-                    Part::Logo => shell != Some(target.process.pid),
+                    Part::Logo | Part::Volume => shell != Some(target.process.pid),
                     _ => false,
                 } {
                     load.state = State::Waiting;
                     return false;
                 }
-                if m.part == Part::Taskbar && !symbols {
+                if !symbols {
                     load.state = State::Symbols;
                     return false;
                 }
+                // Both would draw the same windows. Explorer's own module
+                // leaves only when Explorer does, ours in a moment.
+                let others: &[Part] = match m.part {
+                    Part::Folders => &[Part::Explorer, Part::Toolbar],
+                    Part::Explorer | Part::Toolbar => &[Part::Folders],
+                    _ => &[],
+                };
+                if target.loads.iter().any(|(part, l)| others.contains(part) && l.base != 0) {
+                    let stays = m.part == Part::Folders && target.loads.get(&Part::Explorer).is_some_and(|l| l.base != 0);
+                    target.loads.get_mut(&m.part).unwrap().state = if stays { State::Restart } else { State::Waiting };
+                    return false;
+                }
+                // The buttons are there a moment after the taskbar.
+                if m.part == Part::Volume && !target.process.modules().is_some_and(|l| l.iter().any(|x| x.path.to_lowercase().ends_with("\\taskbar.view.dll"))) {
+                    target.loads.get_mut(&m.part).unwrap().state = State::Waiting;
+                    return false;
+                }
+                let load = target.loads.get_mut(&m.part).unwrap();
                 let Some(text) = self.cfgs.get(&m.part) else { return false };
                 load.applied = text.clone();
                 load.base = 0;
@@ -814,14 +903,14 @@ impl Worker {
             let rank = |s: &State| match s {
                 State::Failed => 6,
                 State::Conflict => 5,
-                State::Symbols => 4,
+                State::Symbols | State::Restart => 4,
                 State::Starting => 3,
                 State::On => 2,
                 _ => 0,
             };
             let state = if !wanted(m.part, settings) {
                 State::Off
-            } else if m.programs.iter().any(|p| self.paused.iter().any(|x| x == p)) {
+            } else if self.halted.contains(&m.part) || m.programs.iter().any(|p| self.paused.iter().any(|x| x == p)) {
                 State::Paused
             } else {
                 let best = targets().filter_map(|t| t.loads.get(&m.part)).map(|l| l.state).max_by_key(rank);
@@ -830,5 +919,30 @@ impl Worker {
             states.insert(m.part, state);
         }
         self.shared.0.lock().unwrap().states = states;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// XAML asks these modules for a class. One that can't answer ends the
+    /// whole process, as gb-folders.dll did to Explorer.
+    #[test]
+    fn stylers_answer_xaml() {
+        for m in MODULES.iter().filter(|m| matches!(m.part, Part::Start | Part::Notify | Part::SettingsApp | Part::Folders | Part::Logo)) {
+            let names = exports(m.bytes);
+            assert!(names.contains_key("DllGetClassObject") && names.contains_key("DllCanUnloadNow"), "{}", m.file);
+        }
+    }
+
+    /// Built after the last change of what it is built from: the two that are
+    /// made here know that their names are in files of their own.
+    #[test]
+    fn modules_are_not_older_than_their_source() {
+        let mark: Vec<u8> = "more-".encode_utf16().flat_map(u16::to_le_bytes).collect();
+        for m in MODULES.iter().filter(|m| matches!(m.part, Part::Folders | Part::Volume)) {
+            assert!(m.bytes.windows(mark.len()).any(|w| w == mark), "{}", m.file);
+        }
     }
 }

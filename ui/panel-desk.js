@@ -13,7 +13,7 @@ const DESK_TEXT = {
     'c.plain': 'سطر', 'c.pill': 'كبسولة', 'c.stack2': 'سطران', 'c.hero': 'هجري كبير', 'c.tile': 'تقويم',
     'k.hours': 'نظام الساعة', 'h.12': '12 ساعة', 'h.24': '24 ساعة', 'k.kind': 'التقويم', 'kind.both': 'كلاهما', 'kind.hijri': 'هجري', 'kind.greg': 'ميلادي',
     'k.view': 'العرض', 'v.all': 'كل الصلوات', 'v.tall': 'قائمة', 'v.next': 'الصلاة التالية', 'k.city': 'المدينة', 'k.city.guess': 'تخمين من توقيت جهازك. اكتب مدينتك واخترها', 'k.city.note': 'اكتب اسمها واخترها من القائمة', 'k.city.type': 'اكتب اسم المدينة', 'k.city.wait': 'جارٍ البحث…', 'k.city.none': 'لم توجد مدينة بهذا الاسم', 'k.city.offline': 'لا يوجد إنترنت، هذه المدن المحفوظة فقط',
-    'k.method': 'طريقة الحساب', 'k.method.note': 'إذا اختلف الوقت عن مسجدك، فجرّب طريقة أخرى', 'k.method.auto': 'تلقائي، المعتمد في مدينتك', 'k.source': 'مصدر المواقيت', 'k.source.note': 'الرسمية من AlAdhan، وبدون إنترنت تُحسب محليًا', 's.online': 'رسمية', 's.offline': 'حساب محلي', 'k.notify': 'نبّهني وقت كل صلاة', 'k.notify.note': 'إشعار من ويندوز عندما يحين الوقت',
+    'k.reckon': 'حساب المواقيت', 'k.reckon.note': 'لسطح المكتب ونوتشي والإشعارات معًا', 'k.tune': 'تعديل الأوقات', 'k.tune.note': 'بالدقائق، ليطابق مسجدك', 'k.method': 'طريقة الحساب', 'k.method.note': 'إذا اختلف الوقت عن مسجدك، فجرّب طريقة أخرى', 'k.method.auto': 'تلقائي، المعتمد في مدينتك', 'k.source': 'مصدر المواقيت', 'k.source.note': 'الرسمية من AlAdhan، وبدون إنترنت تُحسب محليًا', 's.online': 'رسمية', 's.offline': 'حساب محلي', 'k.notify': 'نبّهني وقت كل صلاة', 'k.notify.note': 'إشعار من ويندوز عندما يحين الوقت',
     'k.adhkar': 'أذكار الصباح والمساء', 'k.adhkar.note': 'اضغط عليها لتقرأها مع عدّاد. تختفي عندما تُتمّها', 'k.virtue': 'الأيام الفاضلة', 'k.virtue.note': 'صيام الاثنين والخميس، الأيام البيض، رمضان والأعياد',
     'k.mode': 'أي آية', 'm.random': 'عشوائية', 'm.daily': 'آية اليوم', 'm.khatma': 'ختمة', 'k.every': 'آية جديدة كل', 'k.hour': n => n === 1 ? 'ساعة' : n === 2 ? 'ساعتان' : n + (n < 11 ? ' ساعات' : ' ساعة'), 'k.short': 'آيات قصيرة ومتوسطة فقط', 'k.font': 'خط الآية', 'f.amiri': 'أميري', 'f.scheherazade': 'شهرزاد', 'f.naskh': 'نسخ',
     'k.info': 'اسم السورة فوق الآية', 'k.buttons': 'الأزرار', 'b.soft': 'خفيفة', 'b.always': 'واضحة', 'b.none': 'مخفية', 'k.translation': 'الترجمة الإنجليزية', 'k.reciter': 'القارئ', 'k.continuous': 'الانتقال إلى الآية التالية', 'k.continuous.note': 'يستمر في القراءة حتى توقفه',
@@ -31,7 +31,7 @@ const DESK_TEXT = {
     'c.plain': 'Line', 'c.pill': 'Pill', 'c.stack2': 'Two lines', 'c.hero': 'Large Hijri', 'c.tile': 'Calendar',
     'k.hours': 'Hours', 'h.12': '12-hour', 'h.24': '24-hour', 'k.kind': 'Calendar', 'kind.both': 'Both', 'kind.hijri': 'Hijri', 'kind.greg': 'Gregorian',
     'k.view': 'Show', 'v.all': 'All prayers', 'v.tall': 'List', 'v.next': 'Next prayer', 'k.city': 'City', 'k.city.guess': "A guess from your computer's time zone. Type your city and choose it", 'k.city.note': 'Type its name and choose it from the list', 'k.city.type': 'Type a city', 'k.city.wait': 'Searching…', 'k.city.none': 'No city with this name', 'k.city.offline': 'No internet: only the built-in cities',
-    'k.method': 'Calculation method', 'k.method.note': "If the times differ from your mosque's, try another one", 'k.method.auto': "Auto, your city's usual", 'k.source': 'Where the times come from', 'k.source.note': 'Official times from AlAdhan. Worked out here without internet', 's.online': 'Official', 's.offline': 'Worked out here', 'k.notify': 'Tell me at each prayer', 'k.notify.note': 'A Windows notification when the time comes',
+    'k.reckon': 'Working out the times', 'k.reckon.note': 'For the desktop, Notchi and the notices alike', 'k.tune': 'Adjust the times', 'k.tune.note': 'In minutes, to match your mosque', 'k.method': 'Calculation method', 'k.method.note': "If the times differ from your mosque's, try another one", 'k.method.auto': "Auto, your city's usual", 'k.source': 'Where the times come from', 'k.source.note': 'Official times from AlAdhan. Worked out here without internet', 's.online': 'Official', 's.offline': 'Worked out here', 'k.notify': 'Tell me at each prayer', 'k.notify.note': 'A Windows notification when the time comes',
     'k.adhkar': 'Morning and evening adhkar', 'k.adhkar.note': 'Press it to read them with a counter. It goes away when you finish', 'k.virtue': 'Days of merit', 'k.virtue.note': 'Monday and Thursday fasts, the white days, Ramadan and Eid',
     'k.mode': 'Which verse', 'm.random': 'Random', 'm.daily': 'Verse of the day', 'm.khatma': 'Khatma', 'k.every': 'A new verse every', 'k.hour': n => n === 1 ? 'hour' : n + ' hours', 'k.short': 'Short and medium verses only', 'k.font': 'Verse font', 'f.amiri': 'Amiri', 'f.scheherazade': 'Scheherazade', 'f.naskh': 'Naskh',
     'k.info': 'Surah name above the verse', 'k.buttons': 'Buttons', 'b.soft': 'Faint', 'b.always': 'Clear', 'b.none': 'Hidden', 'k.translation': 'English translation', 'k.reciter': 'Reciter', 'k.continuous': 'Go on to the next verse', 'k.continuous.note': 'Keeps reciting until you stop it',
@@ -92,9 +92,7 @@ function deskPage() {
     clock: () => [group('k.style'), gallery(Object.fromEntries(Object.entries(DeskLooks.CLOCKS).filter(([k]) => k !== 'line' || d.clockStyle === k)), 'clockStyle'),
       row(t('k.hours'), '', seg([['12', t('h.12')], ['24', t('h.24')]], () => d.hour24 ? 24 : 12, v => { d.hour24 = v === '24'; draw(); }))],
     date: () => [group('k.style'), gallery(DeskLooks.DATES, 'dateStyle'), choice('kind', 'dateKind', 'kind.', ['both', 'hijri', 'greg'])],
-    prayers: () => [city(d, en), choice('view', 'prayerView', 'v.', ['all', 'tall', 'next']),
-      row(t('k.method'), t('k.method.note'), select([['auto', t('k.method.auto')], ...Object.entries(PRAYER.METHODS).map(([k, m]) => [k, en ? m.en : m.ar])], () => d.prayerMethod, v => d.prayerMethod = v, t('k.method'))),
-      choice('source', 'prayerSource', 's.', ['online', 'offline'], true), on('notify', 'prayerNotify', true)],
+    prayers: () => [choice('view', 'prayerView', 'v.', ['all', 'tall', 'next'])],
     reminders: () => [on('adhkar', 'adhkar', true), ...['adhkarMorning', 'adhkarEvening'].flatMap(voices), on('virtue', 'virtue', true)],
     hadith: () => {
       const every = row(t('k.hevery'), '', often('hadithEvery', 'k.hevery'));
@@ -114,7 +112,15 @@ function deskPage() {
     },
   };
 
-  const body = h('div', { className: 'rows', 'data-rows': 'desk' });
+  /// The one place that says when the prayers are: for the desktop, for
+  /// Notchi and for the notices, also while the piece itself is off.
+  const reckon = () => [group('k.reckon'), h('p', { className: 'foot-note', textContent: t('k.reckon.note') }), city(d, en),
+      row(t('k.method'), t('k.method.note'), select([['auto', t('k.method.auto')], ...Object.entries(PRAYER.METHODS).map(([k, m]) => [k, en ? m.en : m.ar])], () => d.prayerMethod, v => d.prayerMethod = v, t('k.method'))),
+      choice('source', 'prayerSource', 's.', ['online', 'offline'], true), on('notify', 'prayerNotify', true),
+      group('k.tune'), h('p', { className: 'foot-note', textContent: t('k.tune.note') }),
+      ...PRAYER.PRAYERS.map(k => { const name = PRAYER.NAMES[en ? 'en' : 'ar'][k]; return row(name, '', number(-30, 30, () => d.prayerTune[k] ?? 0, v => d.prayerTune[k] = v, name)); })];
+
+  const body = h('div', { className: 'rows', 'data-rows': 'desk' }), times = h('div', { className: 'rows', id: 'reckon' });
   const cards = h('div', { className: 'cells five six' }, ...DESK_ITEMS.map(k => h('div', { className: 'cell pick', 'data-item': k, onclick: e => { if (e.target.closest('.switch')) return; deskItem = k; draw(); } },
     h('div', { className: 'mod-badge', html: icon(k) }), toggle(() => d[k].on, v => { d[k].on = v; deskItem = k; draw(); }, t('i.' + k)), h('button', { className: 'name', textContent: t('i.' + k) }))));
   /// The settings of the chosen one.
@@ -128,6 +134,8 @@ function deskPage() {
       row(t('k.blur'), t('k.blur.note'), number(0, 100, () => i.blur, v => i.blur = v, t('k.blur'))));
     part.inert = !i.on;
     body.replaceChildren(part);
+    times.hidden = k !== 'prayers';
+    times.replaceChildren(...k === 'prayers' ? reckon() : []);
   }
   draw();
 
@@ -143,7 +151,7 @@ function deskPage() {
       row(t('k.accent'), t('k.accent.note'), color(() => d.accent, v => d.accent = v, t('k.accent'))),
       row(t('k.tint'), t('k.tint.note'), h('button', { className: 'ghost', textContent: t('k.tint.auto'), onclick: () => { d.tint = ''; changed(true); } }), color(() => d.tint || '#000000', v => d.tint = v, t('k.tint'))),
       cards),
-    body,
+    times, body,
   ];
 }
 const keepDesk = patch => { Object.assign(kept, patch); return invoke('desk_keep', { patch }).catch(fail); };

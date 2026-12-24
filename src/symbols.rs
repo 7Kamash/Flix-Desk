@@ -7,18 +7,22 @@ use std::path::{Path, PathBuf};
 use windows_sys::Win32::System::Diagnostics::Debug::UnDecorateSymbolName;
 
 /// Every name the taskbar module may look for.
-const NAMES: &str = include_str!("../native/symbols.txt");
+const NAMES: List = List { names: include_str!("../native/symbols.txt"), prefix: "" };
+/// What the modules that are off at first look for. In files of its own, so
+/// that nobody who leaves them off has to download anything.
+const MORE: List = List { names: include_str!("../native/symbols-more.txt"), prefix: "more-" };
 const SERVER: &str = "https://msdl.microsoft.com/download/symbols";
 /// The Windows files the taskbar is made of.
 pub const FILES: [&str; 4] = ["taskbar.dll", "Taskbar.View.dll", "SystemTray.dll", "SearchUx.UI.dll"];
 
-fn names() -> HashSet<&'static str> {
-    NAMES.lines().filter(|l| !l.is_empty()).collect()
+pub struct List {
+    names: &'static str,
+    prefix: &'static str,
 }
 
-fn header() -> String {
+fn header(list: &List) -> String {
     // A new list of names makes the old files stale.
-    let sum = NAMES.bytes().fold(0xcbf29ce484222325u64, |h, b| (h ^ b as u64).wrapping_mul(0x100000001b3));
+    let sum = list.names.bytes().fold(0xcbf29ce484222325u64, |h, b| (h ^ b as u64).wrapping_mul(0x100000001b3));
     format!("#{sum:016x}")
 }
 
@@ -81,8 +85,8 @@ fn tidy(name: &str) -> String {
     name.replace("const __ptr64", "const ").replace(" __ptr64", "")
 }
 
-pub fn offsets(pdb: &Path) -> Result<HashMap<&'static str, u32>, String> {
-    let wanted = names();
+fn offsets(list: &List, pdb: &Path) -> Result<HashMap<&'static str, u32>, String> {
+    let wanted: HashSet<&'static str> = list.names.lines().filter(|l| !l.is_empty()).collect();
     let file = std::fs::File::open(pdb).map_err(|e| e.to_string())?;
     let mut pdb = pdb::PDB::open(file).map_err(|e| e.to_string())?;
     let map = pdb.address_map().map_err(|e| e.to_string())?;
@@ -131,30 +135,52 @@ pub fn offsets(pdb: &Path) -> Result<HashMap<&'static str, u32>, String> {
     Ok(found)
 }
 
-fn ready(dir: &Path, id: &str) -> bool {
-    std::fs::read_to_string(dir.join(format!("{id}.txt"))).is_ok_and(|t| t.lines().next() == Some(&header()))
+fn ready(list: &List, dir: &Path, id: &str) -> bool {
+    std::fs::read_to_string(dir.join(format!("{}{id}.txt", list.prefix))).is_ok_and(|t| t.lines().next() == Some(&header(list)))
 }
 
-fn listed(found: &HashMap<&'static str, u32>) -> String {
+fn listed(list: &List, found: &HashMap<&'static str, u32>) -> String {
     let mut lines: Vec<_> = found.iter().collect();
     lines.sort();
-    lines.iter().fold(header() + "\n", |text, (name, rva)| text + &format!("{rva:x}\t{name}\n"))
+    lines.iter().fold(header(list) + "\n", |text, (name, rva)| text + &format!("{rva:x}\t{name}\n"))
 }
 
 /// Makes sure the offsets of one DLL are in `dir`.
 pub fn prepare(dir: &Path, dll: &Path) -> Result<(), String> {
+    prepare_list(&NAMES, dir, dll)
+}
+
+/// The same for the names only the modules that are off at first need.
+pub fn prepare_more(dir: &Path, dll: &Path) -> Result<(), String> {
+    prepare_list(&MORE, dir, dll)
+}
+
+fn prepare_list(list: &List, dir: &Path, dll: &Path) -> Result<(), String> {
     let (name, id) = pdb_of(dll).ok_or_else(|| format!("{}: no PDB id", dll.display()))?;
-    if ready(dir, &id) {
+    if ready(list, dir, &id) {
         return Ok(());
     }
-    let temp = dir.join(format!("{id}.pdb"));
+    let temp = dir.join(format!("{}{id}.pdb", list.prefix));
     crate::process::download(&format!("{SERVER}/{name}/{id}/{name}"), &temp)?;
-    let found = offsets(&temp);
+    let found = offsets(list, &temp);
     let _ = std::fs::remove_file(&temp);
     let found = found.map_err(|e| format!("{name}: {e}"))?;
     // Written whole or not at all: a module reads it from another process.
-    let part = dir.join(format!("{id}.part"));
-    std::fs::write(&part, listed(&found)).and_then(|_| std::fs::rename(&part, dir.join(format!("{id}.txt")))).map_err(|e| e.to_string())
+    let part = dir.join(format!("{}{id}.part", list.prefix));
+    std::fs::write(&part, listed(list, &found)).and_then(|_| std::fs::rename(&part, dir.join(format!("{}{id}.txt", list.prefix)))).map_err(|e| e.to_string())
+}
+
+/// The file the look of folder windows needs names from.
+pub fn folder_files() -> Vec<PathBuf> {
+    let root = PathBuf::from(std::env::var_os("SystemRoot").unwrap_or_else(|| "C:\\Windows".into()));
+    vec![root.join("System32\\Windows.UI.FileExplorer.dll")]
+}
+
+/// Those the volume of each program needs: the first two of the taskbar's.
+pub fn button_files() -> Vec<PathBuf> {
+    let mut files = windows_files();
+    files.retain(|p| FILES[..2].iter().any(|f| p.ends_with(f)));
+    files
 }
 
 /// Every copy of the taskbar's files that Explorer could load.
@@ -177,7 +203,7 @@ mod tests {
     fn known_files_have_every_name() {
         for file in std::fs::read_dir("native/symbols").unwrap() {
             let file = file.unwrap().path();
-            assert_eq!(std::fs::read_to_string(&file).unwrap().lines().next(), Some(&*header()), "{}", file.display());
+            assert_eq!(std::fs::read_to_string(&file).unwrap().lines().next(), Some(&*header(&NAMES)), "{}", file.display());
         }
     }
 
@@ -185,8 +211,17 @@ mod tests {
     #[test]
     #[ignore]
     fn write_known_file() {
-        let found = offsets(Path::new(&std::env::var("GB_PDB").unwrap())).unwrap();
-        std::fs::write(std::env::var("GB_OUT").unwrap(), listed(&found)).unwrap();
+        let found = offsets(&NAMES, Path::new(&std::env::var("GB_PDB").unwrap())).unwrap();
+        std::fs::write(std::env::var("GB_OUT").unwrap(), listed(&NAMES, &found)).unwrap();
+    }
+
+    /// Which names of the second list Microsoft's file at GB_PDB has.
+    #[test]
+    #[ignore]
+    fn names_of_the_second_list() {
+        let found = offsets(&MORE, Path::new(&std::env::var("GB_PDB").unwrap())).unwrap();
+        found.iter().for_each(|(name, at)| println!("{at:x} {name}"));
+        println!("{} found", found.len());
     }
 
     /// Compares with the offsets Windhawk found for the same builds.

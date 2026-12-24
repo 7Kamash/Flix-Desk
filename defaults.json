@@ -33,6 +33,43 @@
     "tidy": false,
     "icons": false
   },
+  "menu": {
+    "ownBack": false,
+    "color": "#16181d",
+    "fill": 55,
+    "blur": 45,
+    "ownEdge": false,
+    "radius": 18,
+    "border": 1,
+    "borderColor": "#ffffff",
+    "borderFill": 18,
+    "ownSize": false,
+    "width": 640,
+    "height": 720,
+    "middle": false,
+    "side": "",
+    "accountPlace": "",
+    "powerPlace": "",
+    "footEdge": 24,
+    "accountX": 0,
+    "accountY": 0,
+    "powerX": 0,
+    "powerY": 0,
+    "hideSearch": false,
+    "hidePinned": false,
+    "hideRecommended": false,
+    "hideNames": false,
+    "hideAccount": false,
+    "hidePower": false,
+    "hidePhone": false
+  },
+  "volume": {
+    "on": false,
+    "step": 5,
+    "ctrl": false,
+    "ctrlMute": true,
+    "middleMute": false
+  },
   "start": {
     "on": true,
     "theme": "",
@@ -529,6 +566,20 @@
       "g": 0,
       "b": 0,
       "a": 200
+    },
+    "glass": {
+      "back": "acrylic",
+      "color": "#ffffff",
+      "fill": 15,
+      "blur": 15,
+      "radius": 14,
+      "border": 1,
+      "borderColor": "#ffffff",
+      "borderFill": 50,
+      "commands": false,
+      "search": true,
+      "labels": false,
+      "icons": false
     }
   },
   "battery": {

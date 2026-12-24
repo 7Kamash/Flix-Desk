@@ -16,12 +16,39 @@
     "theme": "FrostyGlass",
     "useRules": false
   },
+  "menu": {
+    "ownBack": true,
+    "color": "#101010",
+    "fill": 15,
+    "blur": 30,
+    "ownEdge": true,
+    "radius": 30,
+    "border": 2,
+    "borderFill": 10,
+    "ownSize": true,
+    "width": 700,
+    "height": 701,
+    "footEdge": 0,
+    "accountX": -45
+  },
   "explorer": {
+    "effect": 5,
     "light": {
-      "a": 179
+      "a": 77
     },
     "dark": {
-      "a": 179
+      "a": 77
+    },
+    "glass": {
+      "back": "acrylicblur",
+      "color": "#000000",
+      "fill": 5,
+      "radius": 5,
+      "borderColor": "#000000",
+      "borderFill": 20,
+      "commands": true,
+      "labels": true,
+      "icons": true
     }
   },
   "battery": {

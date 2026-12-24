@@ -26,7 +26,7 @@ const ABOUT_TEXT = {
 };
 /// The rest, with links and licenses, is on the project's page.
 const THANKS = [
-  ['m417z · Windhawk', 'مودات شريط المهام وقائمة ابدأ والإشعارات', 'Mods for the taskbar, the Start menu and notifications'],
+  ['m417z · Windhawk', 'مودات شريط المهام وقائمة ابدأ والإشعارات والشكل الزجاجي وصوت كل برنامج', 'Mods for the taskbar, the Start menu, notifications, the glassy folders and the volume of each program'],
   ['TranslucentTB', 'شفافية شريط المهام', 'The clear taskbar'],
   ['Maplespe · ExplorerBlurMica', 'شكل مستكشف الملفات', 'The look of File Explorer'],
   ['Battery Hub', 'قراءة بطاريات الأجهزة', "Reading the devices' batteries"],

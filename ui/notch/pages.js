@@ -134,23 +134,10 @@ const singing = () => C.music.line && now('media')?.playing && verse()?.[1] || '
 const heard = m => clamp(m.position + (m.playing && m.at ? Date.now() - m.at : 0), 0, m.length || 0);
 
 // ================= the prayers =================
-let table = null, tableOf = '';
-const place = () => A.place ?? PR.guess(), method = p => A.method !== 'auto' && PR.METHODS[A.method] ? A.method : p.method;
-const day = (p, at = Date.now()) => PR.today(p, method(p), 'std', at, table, A.tune);
+/// Worked out as on the desktop, with its settings and its table (ui/desk/prayer.js).
+const RECKON = PR.reckoning(() => A, () => K), place = RECKON.place, day = RECKON.day, times = () => RECKON.load();
 const prayer = (k, p, at) => t(k === 'dhuhr' && PR.isFriday(p.tz, at) ? 'jumuah' : k);
-/// The official times when they can be had, as on the desktop.
-async function times() {
-  const p = place(), of = JSON.stringify([p, A.method, A.source, today()]);
-  if (tableOf === of) return;
-  tableOf = of; table = null;
-  if (A.source !== 'online' || !p) return;
-  const got = await PR.loadTable(p, method(p)).catch(() => null);
-  if (tableOf !== of) return;
-  table = got;
-  if (!got?.official) setTimeout(() => { if (tableOf === of) tableOf = ''; }, 10 * MIN);
-}
 
-/// The person's own sound, or one of ours.
 /// The person's own sound can be a long one: it stops from the prayers' page.
 function hush() { prayerSound.now?.pause(); prayerSound.now = null; if (open && page === 'prayers') draw(); }
 function prayerSound(kind = C.prayer.sound) {

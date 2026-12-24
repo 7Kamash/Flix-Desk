@@ -32,6 +32,8 @@ pub struct Settings {
     pub glass: Glass,
     pub logo: Logo,
     pub start: Style,
+    pub menu: Menu,
+    pub volume: Volume,
     pub notify: Style,
     pub settings_app: Style,
     pub explorer: Explorer,
@@ -201,6 +203,81 @@ pub struct Explorer {
     pub show_line: bool,
     pub light: Color,
     pub dark: Color,
+    pub glass: FolderGlass,
+}
+
+/// The background of folder windows that is a look of its own.
+pub const GLASS: u32 = 5;
+
+/// The Start menu in plain words; how it is done is in looks/mod.rs. Nothing is
+/// changed until it is asked for: a theme and one's own rules stay below it.
+#[derive(Serialize, Deserialize, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct Menu {
+    pub own_back: bool,
+    pub color: String,
+    pub fill: u32,
+    pub blur: u32,
+    pub own_edge: bool,
+    pub radius: u32,
+    pub border: u32,
+    pub border_color: String,
+    pub border_fill: u32,
+    pub own_size: bool,
+    pub width: u32,
+    pub height: u32,
+    /// In the middle of the screen.
+    pub middle: bool,
+    /// The pinned ones beside all programs: left, right, or empty for as it is.
+    pub side: String,
+    /// Where they are in the last row: left, middle, right, or empty for as it is.
+    pub account_place: String,
+    pub power_place: String,
+    /// How far they are from its ends.
+    pub foot_edge: u32,
+    /// Moved from there, in pixels: to the right, and up.
+    pub account_x: i32,
+    pub account_y: i32,
+    pub power_x: i32,
+    pub power_y: i32,
+    pub hide_search: bool,
+    pub hide_pinned: bool,
+    pub hide_recommended: bool,
+    pub hide_names: bool,
+    pub hide_account: bool,
+    pub hide_power: bool,
+    pub hide_phone: bool,
+}
+
+/// The volume of one program, by the wheel over its button on the taskbar.
+#[derive(Serialize, Deserialize, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct Volume {
+    pub on: bool,
+    pub step: u32,
+    /// Only while Ctrl is held.
+    pub ctrl: bool,
+    pub ctrl_mute: bool,
+    pub middle_mute: bool,
+}
+
+/// The glass look of folder windows.
+#[derive(Serialize, Deserialize, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct FolderGlass {
+    /// acrylic, acrylicblur or mica
+    pub back: String,
+    pub color: String,
+    pub fill: u32,
+    pub blur: u32,
+    pub radius: u32,
+    pub border: u32,
+    pub border_color: String,
+    pub border_fill: u32,
+    pub commands: bool,
+    pub search: bool,
+    pub labels: bool,
+    pub icons: bool,
 }
 
 /// Colors are `#RRGGBB`; an empty one follows `color`.
@@ -475,7 +552,22 @@ fn look(fresh: bool) -> Value {
     if let (Some(own), false) = (own, cfg!(test)) {
         merge(&mut all, own.clone());
     }
+    if fresh && !cfg!(test) {
+        use windows_sys::Win32::UI::{HiDpi::GetDpiForSystem, WindowsAndMessaging::{GetSystemMetrics, SM_CXSCREEN, SM_CYSCREEN}};
+        let (wide, tall, dpi) = unsafe { (GetSystemMetrics(SM_CXSCREEN), GetSystemMetrics(SM_CYSCREEN), GetDpiForSystem().max(96) as i32) };
+        fit_menu(&mut all, (wide * 96 / dpi, tall * 96 / dpi));
+    }
     all
+}
+
+/// The Start menu of a new installation is no larger than the screen has room
+/// for, above the taskbar.
+fn fit_menu(all: &mut Value, (wide, tall): (i32, i32)) {
+    for (key, room) in [("width", wide - 24), ("height", tall - 70)] {
+        if let Some(now) = all["menu"][key].as_i64().filter(|now| room > 0 && *now > room as i64) {
+            all["menu"][key] = now.min(room as i64).into();
+        }
+    }
 }
 
 /// The batteries got another look in 2.0.0. What a file from before has as it
@@ -584,7 +676,37 @@ impl Settings {
         color(&mut c.color, "#223044");
         color(&mut s.desk.tint, "");
         (c.fill, c.blur, c.cover, c.scale) = (c.fill.min(100), c.blur.min(100), c.cover.min(100), c.scale.clamp(60, 180));
-        s.explorer.effect = s.explorer.effect.min(4);
+        let e = &mut s.explorer;
+        // Until 2.6.1 there was Mica Alt, 4; the glass took its place.
+        e.effect = match e.effect {
+            4 => 2,
+            n => n.min(GLASS),
+        };
+        let g = &mut e.glass;
+        color(&mut g.color, "#ffffff");
+        color(&mut g.border_color, "#ffffff");
+        (g.fill, g.blur, g.radius, g.border, g.border_fill) = (g.fill.min(100), g.blur.min(60), g.radius.min(24), g.border.min(4), g.border_fill.min(100));
+        if !["acrylic", "acrylicblur", "mica"].contains(&g.back.as_str()) {
+            g.back = "acrylic".into();
+        }
+        let m = &mut s.menu;
+        color(&mut m.color, "#16181d");
+        color(&mut m.border_color, "#ffffff");
+        (m.fill, m.blur, m.radius, m.border, m.border_fill) = (m.fill.min(100), m.blur.min(100), m.radius.min(60), m.border.min(6), m.border_fill.min(100));
+        (m.width, m.height) = (m.width.clamp(400, 1600), m.height.clamp(360, 1300));
+        if !["left", "right"].contains(&m.side.as_str()) {
+            m.side.clear();
+        }
+        m.foot_edge = m.foot_edge.min(200);
+        for (x, y) in [(&mut m.account_x, &mut m.account_y), (&mut m.power_x, &mut m.power_y)] {
+            (*x, *y) = ((*x).clamp(-1600, 1600), (*y).clamp(-60, 1300));
+        }
+        for place in [&mut m.account_place, &mut m.power_place] {
+            if !["left", "middle", "right"].contains(&place.as_str()) {
+                place.clear();
+            }
+        }
+        s.volume.step = s.volume.step.clamp(1, 25);
         let b = &mut s.battery;
         b.refresh_seconds = b.refresh_seconds.clamp(10, 3600);
         if !["pill", "inside", "line"].contains(&b.look.as_str()) {
@@ -685,6 +807,10 @@ impl Settings {
         )
     }
 
+    pub fn start_cfg(&self) -> String {
+        self.start.cfg_with(crate::looks::menu(&self.menu), crate::looks::menu_layout(&self.menu))
+    }
+
     pub fn explorer_ini(&self) -> String {
         let e = &self.explorer;
         let color = |c: &Color| format!("r = {}\r\ng = {}\r\nb = {}\r\na = {}\r\n", c.r, c.g, c.b, c.a);
@@ -695,22 +821,33 @@ impl Settings {
     }
 }
 
+/// Rules as the modules read them.
+pub fn listed(rules: &[Rule]) -> String {
+    let mut out = String::new();
+    // The modules stop at the first empty target or style.
+    for (i, rule) in rules.iter().filter(|r| !r.target.trim().is_empty()).enumerate() {
+        out += &format!("controlStyles[{i}].target={}\n", line(&rule.target));
+        for (n, style) in rule.styles.iter().filter(|s| !s.trim().is_empty()).enumerate() {
+            out += &format!("controlStyles[{i}].styles[{n}]={}\n", line(style));
+        }
+    }
+    out
+}
+
 impl Style {
     pub fn cfg(&self) -> String {
+        self.cfg_with(Vec::new(), None)
+    }
+
+    /// With more rules after its own, and another layout.
+    pub fn cfg_with(&self, more: Vec<Rule>, layout: Option<&str>) -> String {
         let mut out = format!("theme={}\n", line(&self.theme));
-        if let Some(layout) = &self.layout {
-            out += &format!("disableNewStartMenuLayout={}\n", line(layout));
+        if let Some(own) = &self.layout {
+            out += &format!("disableNewStartMenuLayout={}\n", line(layout.unwrap_or(own)));
         }
-        if self.use_rules {
-            // The modules stop at the first empty target or style.
-            let rules = self.rules.iter().filter(|r| !r.target.trim().is_empty());
-            for (i, rule) in rules.enumerate() {
-                out += &format!("controlStyles[{i}].target={}\n", line(&rule.target));
-                for (n, style) in rule.styles.iter().filter(|s| !s.trim().is_empty()).enumerate() {
-                    out += &format!("controlStyles[{i}].styles[{n}]={}\n", line(style));
-                }
-            }
-        }
+        let mut rules = if self.use_rules { self.rules.clone() } else { Vec::new() };
+        rules.extend(more);
+        out += &listed(&rules);
         for (key, list) in [("styleConstants", &self.constants), ("themeResourceVariables", &self.variables)] {
             for (i, v) in list.iter().filter(|v| !v.trim().is_empty()).enumerate() {
                 out += &format!("{key}[{i}]={}\n", line(v));
@@ -775,6 +912,16 @@ mod tests {
         // Checking it changes nothing.
         let whole = serde_json::to_value(Settings::defaults()).unwrap();
         assert_eq!(serde_json::to_value(Settings::from_value(whole.clone()).unwrap()).unwrap(), whole);
+    }
+
+    #[test]
+    fn the_first_menu_fits_the_screen() {
+        let size = |screen| {
+            let mut all = look(true);
+            fit_menu(&mut all, screen);
+            (all["menu"]["width"].as_i64().unwrap(), all["menu"]["height"].as_i64().unwrap())
+        };
+        assert_eq!((size((2560, 1440)), size((1366, 768)), size((1280, 720)), size((0, 0))), ((700, 701), (700, 698), (700, 650), (700, 701)));
     }
 
     #[test]

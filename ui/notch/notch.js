@@ -30,7 +30,7 @@ function lay(force) {
   rim.style.setProperty('--long', Math.min(20, Math.max(7, (now[0] + now[1]) * .34)) + 'rem');
   clearTimeout(shaped);
   tell(force ? now : both);
-  if (!force && both + '' !== now + '') shaped = setTimeout(() => tell(now), C.look.quick ? 220 : 420);
+  if (!force && both + '' !== now + '') shaped = setTimeout(() => tell(now), C.look.quick ? 240 : 500);
 }
 
 // ================= small =================
@@ -45,9 +45,9 @@ let gaze = [0, 0], goal = gaze, looking;
 function look(e) { e.style.setProperty('--gx', gaze[0].toFixed(3)); e.style.setProperty('--gy', gaze[1].toFixed(3)); }
 function follow() {
   const way = gaze.map((v, i) => goal[i] - v), there = Math.hypot(...way) < .06;
-  gaze = there ? goal : gaze.map((v, i) => v + way[i] * .6);
+  gaze = there ? goal : gaze.map((v, i) => v + way[i] * .4);
   document.querySelectorAll('.eyes').forEach(look);
-  looking = there ? undefined : setTimeout(follow, beatIn(60));
+  looking = there ? undefined : setTimeout(follow, beatIn(30));
 }
 const rim = $('.rim', el), aura = $('.aura', el);
 const waves = () => h('span', { className: 'waves', html: '<i></i><i></i><i></i><i></i>' });
@@ -224,8 +224,8 @@ const shown = () => {
   return all.length ? all : ['home'];
 };
 let dots = '';
-function draw() {
-  if (!open) return;
+function draw(early) {
+  if (!open && !early) return;
   const all = shown();
   if (!all.includes(page)) page = all[0];
   live = null; uses = [];
@@ -497,7 +497,7 @@ listen('pc', e => {
 });
 let switched = 0;
 listen('notch', e => apply(e.payload));
-listen('notch-gaze', e => { goal = e.payload; looking ??= setTimeout(follow, beatIn(60)); });
+listen('notch-gaze', e => { goal = e.payload; looking ??= setTimeout(follow, beatIn(30)); });
 listen('notch-rest', e => { gaming = e.payload; if (C) { dance(); glow(); } });
 listen('notch-hidden', e => { hidden = e.payload; if (hidden) close(true); if (C) { dance(); glow(); } });
 listen('notch-filled', e => { filled = e.payload; if (C) tip(); });
@@ -511,6 +511,7 @@ listen('notch-key', ({ payload: to }) => {
   show(to === 'open' ? undefined : to);
   if (!inside) { clearTimeout(going); going = setTimeout(close, 8000); }
 });
+listen('desk-kept', e => { if ('prayerTable' in e.payload) K.prayerTable = e.payload.prayerTable; });
 listen('notch-copied', e => { if (!C) return; if (e.payload.text && C.shelf.texts) keep('texts', [e.payload.text]); if (e.payload.files && C.shelf.files) keep('files', e.payload.files); });
 const drag = { target: 'notch' };
 listen('tauri://drag-enter', () => { if (!C || C.hidden.includes('shelf')) return; SHELF.side = 'files'; body.classList.add('drop'); show('shelf'); }, drag);
@@ -522,5 +523,8 @@ invoke('notch_load').then(all => {
   if (all.notch.shelf.keep) SHELF.files = N.shelf ?? [];
   apply(all); older(); lyrics();
   setInterval(second, 1000); second();
+  // The first drawing of a page takes the longest, so it is done before anyone
+  // waits for it: that would be a stutter just as it opens.
+  setTimeout(() => { if (!open) { page = shown()[0]; draw(true); live = null; uses = []; } }, 1500);
   if (C.place.hello) setTimeout(() => tell({ icon: 'home', title: t('hello.' + (h => h < 5 || h >= 21 ? 'night' : h < 12 ? 'morning' : h < 17 ? 'day' : 'evening')(new Date().getHours())), text: t('hello'), own: true, ms: 3200 }), 1500);
 });

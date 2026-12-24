@@ -27,17 +27,17 @@
 
 ### Taskbar
 
-Height, icon size and button width to the pixel. Fully clear, frosted, or as Windows has it, with any tint. The Windows logo and the search glass each take a color of their own, animations included. The programs can sit in the middle while Start and Search stay in the corner, and the date, the time and the icons can share one line. Wi-Fi and sound by the clock can be solid icons of our own.
+Height, icon size and button width to the pixel. Fully clear, frosted, or as Windows has it, with any tint. The Windows logo and the search glass each take a color of their own, animations included. The programs can sit in the middle while Start and Search stay in the corner, and the date, the time and the icons can share one line. Wi-Fi and sound by the clock can be solid icons of our own. The mouse wheel over a program can change the volume of that program alone; this is off at first.
 
 <p align="center"><img src="docs/readme/en/taskbar.webp" alt="The taskbar page of Flix Desk" width="860"></p>
 
 ### Start menu, notifications and Windows Settings
 
-Ready-made themes for each, or your own rules, element by element.
+Ready-made themes for each, or your own rules, element by element. The Start menu also has a page in plain words: color, transparency, blur, edges, size, where things are and what is shown, with a small preview. Drag the account and the power button in that preview, or move them by the pixel.
 
 ### File Explorer
 
-Acrylic, Mica or a clear blur behind folder windows, with a color for the dark and one for the light mode.
+Acrylic, Mica or a clear blur behind folder windows, with a color for the dark and one for the light mode. Or the glassy look: tabs, address bar and search of glass, with a color, blur, edges and parts of your choice. A new installation starts with the glassy look.
 
 ### The desktop
 
@@ -182,7 +182,7 @@ cd Flix-Desk
 cargo test
 ```
 
-To rebuild the DLLs too: `native/build.sh` with [llvm-mingw](https://github.com/mstorsjo/llvm-mingw), and `native/build-logo.bat` with the Build Tools.
+To rebuild the DLLs too: `native/build.sh` with [llvm-mingw](https://github.com/mstorsjo/llvm-mingw), and `native/build-logo.bat`, `native/build-volume.bat` and `native/build-folders.bat` with the Build Tools (the last one needs the C++/WinRT headers of WinUI 3 in `WINUI`).
 
 | Folder | What is in it |
 |---|---|
@@ -200,7 +200,7 @@ Flix Desk stands on the work of these people. Thank you.
 
 | Who | What |
 |---|---|
-| [m417z](https://github.com/m417z) and [Windhawk](https://windhawk.net) | The mods *Taskbar height and icon size*, *Start Menu Styler*, *Notification Center Styler* and *Settings Styler* ([windhawk-mods](https://github.com/ramensoftware/windhawk-mods), GPL-3.0), and Windhawk itself, whose way of running mods Flix Desk follows |
+| [m417z](https://github.com/m417z) and [Windhawk](https://windhawk.net) | The mods *Taskbar height and icon size*, *Start Menu Styler*, *Notification Center Styler*, *Settings Styler*, *File Explorer Styler* and *Taskbar Volume Control Per-App* ([windhawk-mods](https://github.com/ramensoftware/windhawk-mods), GPL-3.0). The last two are changed: they do nothing online, and the volume has a sign of our own, and Windhawk itself, whose way of running mods Flix Desk follows |
 | [TranslucentTB](https://github.com/TranslucentTB/TranslucentTB) | How the taskbar becomes clear (GPL-3.0) |
 | [Maplespe](https://github.com/Maplespe) | [ExplorerBlurMica](https://github.com/Maplespe/ExplorerBlurMica), the look of File Explorer, unchanged (LGPL-3.0) |
 | [Battery Hub](https://github.com/battery-hub/battery-hub) | How the devices of many makers tell their battery level (MIT) |

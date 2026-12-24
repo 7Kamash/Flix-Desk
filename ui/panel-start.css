@@ -1,0 +1,28 @@
+/* The Start menu and folder windows drawn small (panel-start.js). */
+.stack { display: flex; flex-direction: column; gap: 14px; } .stack.off { opacity: .4; pointer-events: none; }
+.menu-held input:is([type=number], [type=text], :not([type])) { pointer-events: none; }
+.mini { position: relative; height: 330px; border-radius: 18px; overflow: hidden; display: flex; align-items: flex-end; justify-content: center; gap: 8px; padding-bottom: 44px; direction: ltr;
+  background: radial-gradient(60% 90% at 22% 20%, rgb(var(--a) / .75), transparent 70%), radial-gradient(50% 80% at 82% 30%, #3b6fd8cc, transparent 70%), radial-gradient(60% 70% at 60% 100%, #8a3fb5aa, transparent 70%), #10131b; }
+.mini.middle { align-items: center; padding-bottom: 32px; }
+.mini-bar { position: absolute; inset: auto 0 0; height: 30px; display: flex; gap: 8px; align-items: center; justify-content: center; background: #0003; }
+.mini-bar i { width: 14px; height: 14px; border-radius: 4px; background: #fffa; }
+.mini-menu { display: flex; flex-direction: column; gap: 9px; padding: 13px; border-radius: 9px; background: #1d2029e6; border: 1px solid #fff2; overflow: hidden; box-shadow: 0 10px 30px #0006; }
+.mini-find { flex: none; height: 13px; border-radius: 7px; background: #ffffff2b; }
+.mini-col { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 10px; overflow: hidden; } .mini-col > .mini-col { flex: none; }
+.mini-two { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.mini-pins { display: grid; grid-template-columns: repeat(auto-fill, minmax(24px, 1fr)); gap: 9px 6px; justify-items: center; }
+.mini-pins i { position: relative; width: 16px; height: 16px; margin-bottom: 6px; border-radius: 5px; background: #ffffffb0; } .mini-pins i:nth-child(3n) { background: rgb(var(--a)); }
+.mini-pins i::after { content: ""; position: absolute; inset: 20px -1px auto; height: 2px; border-radius: 1px; background: #fff7; } .mini-pins.bare i { margin: 0; } .mini-pins.bare i::after { display: none; }
+.mini-all { display: flex; flex-direction: column; gap: 7px; } .mini-all i { height: 8px; border-radius: 4px; background: #ffffff38; }
+.mini-more { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; } .mini-more i { height: 11px; border-radius: 4px; background: #ffffff22; }
+.steps { display: flex; gap: 8px; align-items: center; } .steps .step { width: 34px; padding-inline: 0; text-align: center; }
+.mini-foot .who, .mini-foot .power { cursor: grab; touch-action: none; }
+.mini-foot { flex: none; display: flex; justify-content: space-between; align-items: center; min-height: 13px; } .mini-foot span { flex: 1; display: flex; gap: 6px; } .mini-foot span:nth-child(2) { justify-content: center; } .mini-foot span:last-child { justify-content: flex-end; } .mini-foot i { height: 13px; border-radius: 7px; background: #ffffff80; } .mini-foot .who { width: 44px; } .mini-foot .power { width: 13px; }
+.mini-phone { width: 56px; height: 150px; border-radius: 9px; background: #1d2029b0; border: 1px solid #fff2; } .mini.middle .mini-phone { align-self: center; }
+.mini.fold { height: 270px; padding: 0; align-items: center; }
+.fold-win { width: 78%; height: 210px; padding: 9px; border-radius: 11px; display: flex; flex-direction: column; gap: 8px; border: 1px solid #fff3; background: #14171f99; box-shadow: 0 12px 34px #0007; }
+.fold-win.acrylicblur { background: #14171f40; } .fold-win.mica { background: #1b1e27; }
+.fold-tabs, .fold-top, .fold-tools { flex: none; display: flex; gap: 7px; align-items: center; }
+.fold-tab { width: 118px; height: 22px; display: flex; gap: 6px; align-items: center; padding: 0 9px; } .fold-tab i { width: 10px; height: 10px; border-radius: 3px; background: rgb(var(--a)); } .fold-tab b { width: 52px; height: 4px; border-radius: 2px; background: #fffb; }
+.fold-way { flex: 1; height: 26px; } .fold-find { width: 27%; height: 26px; } .fold-tools i { width: 24px; height: 9px; border-radius: 4px; background: #fff6; }
+.fold-files { flex: 1; display: grid; grid-template-columns: repeat(5, 1fr); justify-items: center; align-content: start; gap: 12px; padding-top: 8px; } .fold-files span { display: grid; justify-items: center; gap: 5px; } .fold-files i { width: 32px; height: 25px; border-radius: 5px; background: #f3c14b; } .fold-files b { width: 28px; height: 3px; border-radius: 2px; background: #fff9; }

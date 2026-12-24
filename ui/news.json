@@ -1,4 +1,20 @@
 {
+  "2.7.0": {
+    "ar": [
+      ["start","قائمة ابدأ كما تريدها","اللون والشفافية والضبابية والحواف والقياس، وأماكن الأشياء، وما يظهر منها وما يختفي. كلها في صفحة القائمة، مع معاينة صغيرة وزر يبقي القائمة مفتوحة لترى التغيير عليها."],
+      ["explorer","شكل زجاجي لنوافذ الملفات","ألسنة وشريط عنوان من زجاج، في صفحة مستكشف الملفات، ولك أن تغيّر لونه وحوافه وما يظهر فيه. حلّ مكان Mica Alt."],
+      ["taskbar","صوت كل برنامج وحده","مرّر عجلة الفأرة فوق أيقونة البرنامج في شريط المهام. تجده في صفحة شريط المهام، وهو مطفأ حتى تشغّله."],
+      ["clock", "مواقيت الصلاة من مكان واحد", "المدينة وطريقة الحساب وتعديل الدقائق كلها في صفحة سطح المكتب، عند مواقيت الصلاة. ونوتشي والإشعارات تتبعها، فلا يختلف وقت عن آخر."],
+      ["notch", "حركة أنعم في نوتشي", "يفتح ويغلق بسلاسة ومن دون تقطيع، وتتبع عيونه المؤشر بنعومة أكبر."]
+    ],
+    "en": [
+      ["start","The Start menu your way","Color, transparency, blur, edges and size, where things are, and what is shown. All on the menu's page, with a small preview and a switch that keeps the menu open while you choose."],
+      ["explorer","A glass look for folder windows","Tabs and an address bar of glass, on the File Explorer page. Its color, its edges and what is shown are yours to change. It takes the place of Mica Alt."],
+      ["taskbar","The volume of each program","Turn the mouse wheel over a program on the taskbar. It is on the Taskbar page, and off until you turn it on."],
+      ["clock", "Prayer times from one place", "The city, the calculation and your own minutes are all on the Desktop page, at the prayer times. Notchi and the notices follow them, so no two times differ."],
+      ["notch", "Notchi moves more smoothly", "It opens and closes without stutter, and its eyes follow the pointer more softly."]
+    ]
+  },
   "2.6.0": {
     "ar": [
       ["clock", "تنبيه أوضح للصلاة", "يبقى إشعار ويندوز حتى تغلقه، ويبقى نوتشي يذكّرك عشر دقائق. ومعه تسجيل «حي على الفلاح»، أو نغمة، أو ملف صوت من جهازك."],

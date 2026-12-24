@@ -16,6 +16,7 @@ const PARTS: &[(&str, &[&str])] = &[
     ("glass", &[]),
     ("logo", &[]),
     ("start", &[]),
+    ("menu", &[]),
     ("notify", &[]),
     ("settingsApp", &[]),
     ("explorer", &[]),

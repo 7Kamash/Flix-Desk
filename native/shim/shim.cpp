@@ -257,13 +257,18 @@ BOOL Wh_Disasm(void* address, WH_DISASM_RESULT* result) {
     return TRUE;
 }
 
+// Modules that are off at first have a list of names of their own.
+#ifndef GB_SYMBOLS
+#define GB_SYMBOLS
+#endif
+
 namespace WindhawkUtils {
 
 bool HookSymbols(HMODULE module, const SYMBOL_HOOK* hooks, size_t count,
                  const WH_HOOK_SYMBOLS_OPTIONS*) {
     std::wstring identity = PdbIdentity(module);
     std::string text;
-    if (identity.empty() || !ReadFileText(g_dir + L"symbols\\" + identity + L".txt", text)) {
+    if (identity.empty() || !ReadFileText(g_dir + L"symbols\\" GB_SYMBOLS + identity + L".txt", text)) {
         Wh_Log(L"No offsets for %s", identity.c_str());
         return false;
     }

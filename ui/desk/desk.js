@@ -313,22 +313,10 @@ function tick() {
 }
 
 // ================= the prayer times =================
-let table = null, tableOf = '';
-const place = () => C.place ?? PR.guess(), method = p => C.prayerMethod !== 'auto' && PR.METHODS[C.prayerMethod] ? C.prayerMethod : p.method;
-const today = (p, at = Date.now()) => PR.today(p, method(p), 'std', at, table, C.prayerTune);
+const RECKON = PR.reckoning(() => ({ place: C.place, method: C.prayerMethod, source: C.prayerSource, tune: C.prayerTune }), () => K);
+const place = RECKON.place, today = RECKON.day;
 /// The official times from AlAdhan; until they are here, the ones worked out by prayer.js.
-async function times() {
-  const p = place(), of = JSON.stringify([p, C.prayerMethod, C.prayerSource, new Date().toDateString()]);
-  if (tableOf === of) return;
-  tableOf = of; table = null;
-  if (!C.prayers.on && !C.prayerNotify || C.prayerSource !== 'online' || !p) return prayers();
-  const got = await PR.loadTable(p, method(p)).catch(() => null);
-  if (tableOf !== of) return;
-  table = got;
-  // Without a connection it is tried again in a while.
-  if (!got?.official) setTimeout(() => { if (tableOf === of) { tableOf = ''; times(); } }, 10 * 60e3);
-  tick();
-}
+const times = () => { if (C.prayers.on || C.prayerNotify) RECKON.load(tick); };
 const clockTime = (ms, p) => new Intl.DateTimeFormat(en() ? 'en-US' : 'ar-u-nu-latn', { timeZone: p.tz, hour: '2-digit', minute: '2-digit', hourCycle: C.hour24 ? 'h23' : 'h12' }).format(ms);
 function left(ms) {
   const all = Math.max(1, Math.ceil((ms - Date.now()) / 60e3)), hours = Math.floor(all / 60), m = all % 60;
@@ -910,6 +898,7 @@ listen('desk-kept', e => {
   if ('hadith' in e.payload || 'hadiths' in e.payload) hadith();
   if ('sheet' in e.payload || 'sheetSize' in e.payload) settle();
   if ('adhkar' in e.payload) { reminders(); settle(); }
+  if ('prayerTable' in e.payload) tick();
   if ('volume' in e.payload || 'muted' in e.payload) loudness();
   if ('slot' in e.payload && !e.payload.slot) turn();
 });

@@ -243,9 +243,10 @@
     if (!Object.keys(days).length) throw new Error("empty");
     return days;
   }
+  const signature = (place, methodId) => `${(+place.lat).toFixed(4)},${(+place.lng).toFixed(4)},${place.tz},${methodId}`;
   // the days for this month (and the next, near its end); fetched once, then read from storage
   async function loadTable(place, methodId, now = Date.now()) {
-    const sig = `${(+place.lat).toFixed(4)},${(+place.lng).toFixed(4)},${place.tz},${methodId}`;
+    const sig = signature(place, methodId);
     const { prayerTable } = await chrome.storage.local.get("prayerTable");
     const cache = prayerTable && prayerTable.sig === sig ? prayerTable : { sig, months: {}, days: {} };
     const want = new Set([now, now + 36 * 3600e3].map((t) => dayAt(place.tz, t).slice(0, 2).join("-")));
@@ -322,5 +323,30 @@
     return { city: cityPlace(best), km: 2 * 6371 * Math.asin(Math.sqrt(bd)) };
   }
 
-  globalThis.MonQuranPrayer = { METHODS, CITIES, NAMES, ORDER, PRAYERS, day, today, loadTable, city, guess, nearest, zoneOffset, isFriday, methodFor };
+  // The one reckoning of Flix Desk: the desktop and Notchi both ask here, with the
+  // same settings and the same kept table, so that they never say another time.
+  // settings(): { place, method, source, tune }; kept(): what is kept, prayerTable in it
+  function reckoning(settings, kept) {
+    const place = () => settings().place ?? guess(), method = (p) => (METHODS[settings().method] ? settings().method : p.method);
+    const table = (p) => { const t = kept().prayerTable; return settings().source === "online" && t && t.sig === signature(p, method(p)) ? t : null; };
+    let of = "";
+    return {
+      place,
+      day: (p, now = Date.now()) => today(p, method(p), "std", now, table(p), settings().tune),
+      // Gets the official times when they are missing. One page at a time: the next finds them kept.
+      async load(changed) {
+        const p = place(), is = JSON.stringify([p, settings().method, settings().source, new Date().toDateString()]);
+        if (of === is) return;
+        of = is;
+        if (settings().source !== "online" || !p) return;
+        const get = () => loadTable(p, method(p)).catch(() => null);
+        const got = await (navigator.locks ? navigator.locks.request("prayer-times", get) : get());
+        // Without a connection it is tried again in a while.
+        if (!got?.official && of === is) setTimeout(() => { if (of === is) { of = ""; this.load(changed); } }, 10 * 60e3);
+        changed?.();
+      },
+    };
+  }
+
+  globalThis.MonQuranPrayer = { reckoning, METHODS, CITIES, NAMES, ORDER, PRAYERS, day, today, loadTable, city, guess, nearest, zoneOffset, isFriday, methodFor };
 })();

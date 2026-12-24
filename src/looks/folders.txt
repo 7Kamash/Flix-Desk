@@ -1,0 +1,141 @@
+Microsoft.UI.Xaml.Controls.Grid#PART_LayoutRoot
+	Background=Transparent
+	HorizontalAlignment=Stretch
+FileExplorerExtensions.FirstCrumbStackPanelControl#FirstCrumbStackPanel
+	Visibility=1
+Windows.UI.Xaml.Controls.Grid#RootCommandSearchGrid > Windows.UI.Xaml.Controls.Border#BorderElement
+	Visibility=1
+Microsoft.UI.Xaml.Controls.Primitives.NavigationViewItemPresenter#NavigationViewItemPresenter > Microsoft.UI.Xaml.Controls.Grid#LayoutRoot
+	BorderThickness=$ElementBorderThickness
+	Background:=$ElementBackground
+	BorderBrush:=$ElementBorderBrush
+	CornerRadius=$ElementCornerRadius
+Microsoft.UI.Xaml.Controls.Primitives.NavigationViewItemPresenter#NavigationViewItemPresenter > Microsoft.UI.Xaml.Controls.Grid#LayoutRoot@PointerStates
+	Background@Selected:=<WindhawkBlur BlurAmount="{blur}" TintColor="{tintChosen}" />
+	Background@PointerOverSelected:=<WindhawkBlur BlurAmount="{blur}" TintColor="{tintChosen}" />
+	Background@PressedSelected:=<WindhawkBlur BlurAmount="{blur}" TintColor="{tintChosen}" />
+Microsoft.UI.Xaml.Controls.Primitives.NavigationViewItemPresenter#NavigationViewItemPresenter > * > Microsoft.UI.Xaml.Controls.ContentPresenter#ContentPresenter
+	Foreground:=<SolidColorBrush Color="{ThemeResource TextFillColorPrimary}" />
+FileExplorerExtensions.CommandBarControl_Wave1 > Grid, Grid#CommandBarControlRootGrid
+	Background=Transparent
+	BorderBrush=Transparent
+Microsoft.UI.Xaml.Controls.CommandBar#FileExplorerCommandBar, Microsoft.UI.Xaml.Controls.CommandBar#FileExplorerSecondaryCommandBar
+	Background=Transparent
+Microsoft.UI.Xaml.Controls.CommandBar#FileExplorerCommandBar > Microsoft.UI.Xaml.Controls.Grid#LayoutRoot > Microsoft.UI.Xaml.Controls.Grid#ContentRoot
+	Background=Transparent
+	BorderBrush=Transparent
+Microsoft.UI.Xaml.Controls.CommandBar#FileExplorerSecondaryCommandBar > Microsoft.UI.Xaml.Controls.Grid#LayoutRoot > Microsoft.UI.Xaml.Controls.Grid#ContentRoot
+	Background=Transparent
+	BorderBrush=Transparent
+Microsoft.UI.Xaml.Controls.Grid#NavigationBarControlGrid
+	Background=Transparent
+	BorderBrush=Transparent
+Microsoft.UI.Xaml.Controls.Grid#HomeViewRootGrid
+	Background=Transparent
+	BorderBrush:=$ElementBorderBrush
+	CornerRadius=$ElementCornerRadius
+	BorderThickness=$ElementBorderThickness
+	Margin=4,0
+FileExplorerExtensions.GalleryViewControl#GalleryViewControl > Grid
+	Background=Transparent
+	BorderBrush:=$ElementBorderBrush
+	CornerRadius=$ElementCornerRadius
+	BorderThickness=$ElementBorderThickness
+	Margin=4,0
+FileExplorerExtensions.GalleryViewControl#GalleryViewControl > Grid > Grid#GalleryRootGrid
+	Background=Transparent
+ToolTip
+	Background:=$ElementBackground
+	BorderBrush:=$ElementBorderBrush
+	BorderThickness=$ElementBorderThickness
+	CornerRadius=$ElementCornerRadius
+Grid#TabContainerGrid > Border#LeftBottomBorderLine
+	Visibility=1
+Grid#TabContainerGrid > Border#RightBottomBorderLine
+	Visibility=1
+TabViewItem > Grid#LayoutRoot > Canvas
+	Visibility=1
+TabViewItem > Grid#LayoutRoot > Grid#TabContainer
+	Background=Transparent
+	BorderBrush=Transparent
+Microsoft.UI.Xaml.Controls.Border#BottomBorderLine
+	Visibility=1
+Microsoft.UI.Xaml.Shapes.Path#LeftRadiusRenderArc
+	Visibility=1
+Microsoft.UI.Xaml.Shapes.Path#RightRadiusRenderArc
+	Visibility=1
+Microsoft.UI.Xaml.Controls.Grid#TabContainer
+	Visibility=0
+CommandBarOverflowPresenter#SecondaryItemsControl > Grid#LayoutRoot
+	Background:=$ElementBackground
+	BorderThickness=$ElementBorderThickness
+	BorderBrush:=$ElementBorderBrush
+	CornerRadius=$ElementCornerRadius
+Microsoft.UI.Xaml.Controls.AutoSuggestBox#FileExplorerSearchBox
+	Background=Transparent
+Microsoft.UI.Xaml.Controls.AutoSuggestBox#FileExplorerSearchBox > Microsoft.UI.Xaml.Controls.Grid#LayoutRoot
+	Background=Transparent
+	CornerRadius=$ElementCornerRadius
+Microsoft.UI.Xaml.Controls.AutoSuggestBox#FileExplorerSearchBox > Microsoft.UI.Xaml.Controls.Grid#LayoutRoot > Microsoft.UI.Xaml.Controls.TextBox#TextBox
+	Background:=$SearchGlassBackground
+	BorderBrush:=$ElementBorderBrush
+	BorderThickness=$ElementBorderThickness
+	CornerRadius=$ElementCornerRadius
+Microsoft.UI.Xaml.Controls.Grid#FileExplorerAddressBarGrid
+	CornerRadius=$ElementCornerRadius
+	Background=Transparent
+	BorderBrush:=$ElementBorderBrush
+	BorderThickness=$ElementBorderThickness
+Microsoft.UI.Xaml.Controls.AutoSuggestBox#PART_AutoSuggestBox
+	Background=Transparent
+Microsoft.UI.Xaml.Controls.AutoSuggestBox#PART_AutoSuggestBox > Microsoft.UI.Xaml.Controls.Grid#LayoutRoot
+	Background=Transparent
+	CornerRadius=$ElementCornerRadius
+Microsoft.UI.Xaml.Controls.AutoSuggestBox#PART_AutoSuggestBox > Microsoft.UI.Xaml.Controls.Grid#LayoutRoot > Microsoft.UI.Xaml.Controls.TextBox#TextBox
+	Background:=$SearchGlassBackground
+	BorderBrush:=$ElementBorderBrush
+	BorderThickness=$ElementBorderThickness
+	CornerRadius=$ElementCornerRadius
+Microsoft.UI.Xaml.Controls.Grid#RootContainer
+	Background=Transparent
+Microsoft.UI.Xaml.Controls.Border > Microsoft.UI.Xaml.Controls.Button#AddButton
+	RenderTransform:=<TranslateTransform Y="-8" />
+Grid#DetailsViewControlRootGrid
+	Background=Transparent
+StackPanel#DetailsViewThumbnail
+	Background=Transparent
+Microsoft.UI.Xaml.Controls.Viewbox#IconBox
+	{icons}Visibility=Collapsed
+Microsoft.UI.Xaml.Controls.CommandBar#FileExplorerCommandBar > * > Microsoft.UI.Xaml.Controls.TextBlock#TextLabel
+	{labels}Visibility=Collapsed
+Microsoft.UI.Xaml.Controls.CommandBar#FileExplorerCommandBar > * > Microsoft.UI.Xaml.Controls.Grid#SubItemChevronPanel > Microsoft.UI.Xaml.Controls.FontIcon#SubItemChevron
+	{labels}RenderTransform:=<TranslateTransform X="-5" Y="12" />
+FileExplorerExtensions.CommandBarControl_Wave1, FileExplorerExtensions.CommandBarControl
+	{commands}Visibility=Collapsed
+FileExplorerExtensions.NavigationBarControl
+	{commands}Grid.RowSpan=2
+	{commands}Margin=0,0,0,1
+AutoSuggestBox#FileExplorerSearchBox > Grid#LayoutRoot > TextBox > Grid@CommonStates > Border#BorderElement
+	Background:=<WindhawkBlur BlurAmount="{blur}" TintColor="{tint}" />
+	CornerRadius={radius}
+	BorderThickness={border}
+	BorderBrush:={line}
+Microsoft.UI.Xaml.Controls.AutoSuggestBox#FileExplorerSearchBox
+	{search}Visibility=Collapsed
+Grid#PART_LayoutRoot
+	Background:=<WindhawkBlur BlurAmount="{blur}" TintColor="{tint}" />
+	CornerRadius={radius}
+	BorderThickness={border}
+	BorderBrush:={line}
+TabViewItem > Grid#LayoutRoot
+	CornerRadius={tabRadius}
+	Margin=2,4,0,4
+	Height=27
+	BorderThickness={border}
+	BorderBrush:={line}
+TabViewItem > Grid#LayoutRoot@CommonStates
+	Background@PressedSelected:=$ButtonBackground2
+	Background@PointerOver:=$AccentBackground
+	Background@Selected:=<WindhawkBlur BlurAmount="{blur}" TintColor="{tint}" />
+	Background@PointerOverSelected:=<WindhawkBlur BlurAmount="{blur}" TintColor="{tintMore}" />
+	Background@Normal:=<WindhawkBlur BlurAmount="{blur}" TintColor="{tintLess}" />

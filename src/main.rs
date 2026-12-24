@@ -10,8 +10,10 @@ mod edit;
 mod dock;
 mod early;
 mod engine;
+mod hold;
 mod icons;
 mod look;
+mod looks;
 mod near;
 mod net;
 mod notch;
@@ -127,7 +129,8 @@ fn status(app: tauri::State<App>) -> Value {
         "start": of(Part::Start),
         "notify": of(Part::Notify),
         "settingsApp": of(Part::SettingsApp),
-        "explorer": of(Part::Explorer),
+        "explorer": of(if app.settings().explorer.effect == settings::GLASS { Part::Folders } else { Part::Explorer }),
+        "volume": of(Part::Volume),
         "logo": of(Part::Logo),
         "battery": battery,
         "desk": if app.desk.shown() { "on" } else { "starting" },
@@ -155,6 +158,12 @@ fn set_autostart(on: bool) -> Result<bool, String> {
 #[tauri::command]
 fn restart_explorer(app: tauri::State<App>) {
     app.engine.restart_explorer();
+}
+
+/// The real Start menu stays open while its look is chosen, or no longer.
+#[tauri::command]
+fn hold_start(window: tauri::WebviewWindow, on: bool) {
+    if on { hold::start(window) } else { hold::stop() }
 }
 
 #[tauri::command]
@@ -595,7 +604,8 @@ fn quit(app: &AppHandle) {
         }
         let state = app.state::<App>();
         state.control.stop();
-        let explorer = state.engine.status().states.get(&Part::Explorer) == Some(&State::On);
+        let states = state.engine.status().states;
+        let explorer = states.get(&Part::Explorer) == Some(&State::On) || states.get(&Part::Folders) == Some(&State::Restart);
         state.engine.stop();
         // Explorer's own module leaves only when Explorer does.
         if explorer {
@@ -794,7 +804,7 @@ fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .invoke_handler(tauri::generate_handler![
-            load, status, save, wide, set_autostart, restart_explorer, retry, refresh_batteries, export, import, look_save, look_open, stop, uninstall,
+            load, status, save, wide, set_autostart, restart_explorer, hold_start, retry, refresh_batteries, export, import, look_save, look_open, stop, uninstall,
             check_update, install_update, project_page,
             get_icue, icue_page, desk_load, desk_keep, desk_region, desk_through, desk_arrange, desk_cancel, desk_edit, desk_undo, desk_reset, desk_before, desk_pick, desk_more, desk_notify, prayer_try, recite, copy_text, open_verse, open_hadith, open_settings,
             dock_picture, dock_choose, dock_item, dock_icon, dock_reset,

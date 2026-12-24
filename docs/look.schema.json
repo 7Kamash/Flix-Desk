@@ -74,6 +74,40 @@
         "layout": { "enum": ["", "default", "forceNewLayout", "newLayoutSideBySide", "disableNewLayoutKeepPhoneLink", "legacyClassicLayout"], "description": "Layout of the menu; empty is as Windows has it" }
       }
     },
+    "menu": {
+      "type": "object",
+      "description": "The Start menu in plain words, over the theme and the rules",
+      "properties": {
+        "ownBack": { "type": "boolean", "description": "Uses color, fill and blur" },
+        "color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "description": "Color of the background" },
+        "fill": { "type": "integer", "minimum": 0, "maximum": 100, "description": "How much the color covers, in percent" },
+        "blur": { "type": "integer", "minimum": 0, "maximum": 100, "description": "Blur behind the menu" },
+        "ownEdge": { "type": "boolean", "description": "Uses radius and border" },
+        "radius": { "type": "integer", "minimum": 0, "maximum": 60, "description": "Rounded corners" },
+        "border": { "type": "integer", "minimum": 0, "maximum": 6, "description": "Width of the edge" },
+        "borderColor": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "description": "Color of the edge" },
+        "borderFill": { "type": "integer", "minimum": 0, "maximum": 100, "description": "How visible the edge is, in percent" },
+        "ownSize": { "type": "boolean", "description": "Uses width and height" },
+        "width": { "type": "integer", "minimum": 400, "maximum": 1600, "description": "Width" },
+        "height": { "type": "integer", "minimum": 360, "maximum": 1300, "description": "Height" },
+        "middle": { "type": "boolean", "description": "In the middle of the screen" },
+        "side": { "enum": ["", "left", "right"], "description": "Pinned programs beside all programs, on this side; empty is as it is" },
+        "accountPlace": { "enum": ["", "left", "middle", "right"], "description": "Where the account is; empty is as it is" },
+        "powerPlace": { "enum": ["", "left", "middle", "right"], "description": "Where the power button is; empty is as it is" },
+        "footEdge": { "type": "integer", "minimum": 0, "maximum": 200, "description": "How far these two are from the edge" },
+        "accountX": { "type": "integer", "minimum": -1600, "maximum": 1600, "description": "Moves the account from there: to the right, less than 0 to the left" },
+        "accountY": { "type": "integer", "minimum": -60, "maximum": 1300, "description": "The same, up; less than 0 is down" },
+        "powerX": { "type": "integer", "minimum": -1600, "maximum": 1600, "description": "Moves the power button to the right, less than 0 to the left" },
+        "powerY": { "type": "integer", "minimum": -60, "maximum": 1300, "description": "The same, up; less than 0 is down" },
+        "hideSearch": { "type": "boolean", "description": "Hides the search box" },
+        "hidePinned": { "type": "boolean", "description": "Hides pinned programs" },
+        "hideRecommended": { "type": "boolean", "description": "Hides the recommended part" },
+        "hideNames": { "type": "boolean", "description": "Hides names below pinned programs" },
+        "hideAccount": { "type": "boolean", "description": "Hides the account" },
+        "hidePower": { "type": "boolean", "description": "Hides the power button" },
+        "hidePhone": { "type": "boolean", "description": "Hides the phone beside the menu" }
+      }
+    },
     "notify": {
       "type": "object",
       "description": "Notifications, the calendar and quick settings",
@@ -103,13 +137,31 @@
       "description": "File Explorer",
       "properties": {
         "on": { "type": "boolean", "description": "Whether this part is on" },
-        "effect": { "type": "integer", "minimum": 0, "maximum": 4, "description": "1 acrylic, 2 Mica, 3 clear blur, 4 Mica Alt" },
+        "effect": { "type": "integer", "minimum": 0, "maximum": 5, "description": "1 acrylic, 2 Mica, 3 clear blur, 5 glass, which is set by glass below" },
         "clearAddress": { "type": "boolean", "description": "Clear address bar" },
         "clearBarBg": { "type": "boolean", "description": "Clear toolbar" },
         "clearWinUIBg": { "type": "boolean", "description": "Clear background of the newer parts" },
         "showLine": { "type": "boolean", "description": "The line between the parts" },
         "light": { "$ref": "#/$defs/rgba" },
-        "dark": { "$ref": "#/$defs/rgba" }
+        "dark": { "$ref": "#/$defs/rgba" },
+        "glass": {
+          "type": "object",
+          "description": "The glass look, effect 5",
+          "properties": {
+            "back": { "enum": ["acrylic", "acrylicblur", "mica"], "description": "Behind the whole window" },
+            "color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "description": "Color of the bars and tabs" },
+            "fill": { "type": "integer", "minimum": 0, "maximum": 100, "description": "How much the color covers, in percent" },
+            "blur": { "type": "integer", "minimum": 0, "maximum": 60, "description": "Blur behind the bars and tabs" },
+            "radius": { "type": "integer", "minimum": 0, "maximum": 24, "description": "Rounded corners" },
+            "border": { "type": "integer", "minimum": 0, "maximum": 4, "description": "Width of the edge" },
+            "borderColor": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "description": "Color of the edge" },
+            "borderFill": { "type": "integer", "minimum": 0, "maximum": 100, "description": "How visible the edge is, in percent" },
+            "commands": { "type": "boolean", "description": "The toolbar with New, Copy and Sort" },
+            "search": { "type": "boolean", "description": "The search box" },
+            "labels": { "type": "boolean", "description": "Names below the icons of the first page" },
+            "icons": { "type": "boolean", "description": "Icons of the tabs" }
+          }
+        }
       }
     },
     "battery": {

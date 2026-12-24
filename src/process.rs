@@ -143,10 +143,11 @@ impl Process {
         unsafe { WaitForSingleObject(self.handle, 0) != WAIT_OBJECT_0 }
     }
 
-    /// It ended with an error of Windows' own, not because someone closed it.
-    pub fn crashed(&self) -> bool {
+    /// What it ended with; from 0xC0000000 on it is an error of Windows' own.
+    pub fn ended(&self) -> u32 {
         let mut code = 0;
-        unsafe { GetExitCodeProcess(self.handle, &mut code) != 0 && code >= 0xC000_0000 }
+        unsafe { GetExitCodeProcess(self.handle, &mut code) };
+        code
     }
 
     pub fn started(&self) -> Option<FILETIME> {
