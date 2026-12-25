@@ -202,6 +202,8 @@ function glassClock(el) {
   const GAP = 14, item = itemOf('clock'), held = document.querySelector('.item.held'), box = k => bodyOf(k).getBoundingClientRect(), free = k => itemOf(k).classList.contains('free');
   const others = ITEMS.filter(k => k !== 'clock' && visible(itemOf(k)) && itemOf(k) !== held), below = [];
   let r = el.getBoundingClientRect(), unit = +el.dataset.unit, room = floor();
+  // What stands side by side stays so: a thing makes room only for what is in its own column.
+  const column = (a, b) => a.left <= b.right && a.right >= b.left;
   for (const k of others) {
     const b = box(k), beside = b.right < r.left || b.left > r.right;
     if (!free(k)) {
@@ -210,9 +212,13 @@ function glassClock(el) {
     } else if (!beside && k === 'date' && b.bottom > r.top && b.top < r.top + unit * DeskGlass.LEAST + 90 && free('clock')) {
       // The date stands above the glass numbers.
       const top = r.top; itemOf(k).style.top = Math.round(top) + 'px'; item.style.top = Math.round(top + b.height + GAP) + 'px'; r = el.getBoundingClientRect();
-    } else if (!beside && b.top >= r.top) { below.push([k, b.top, b.height]); room -= b.height + GAP; }
+    } else if (!beside && b.top >= r.top) below.push([k, b]);
   }
-  room -= r.top;
+  // The highest column is what the numbers have to leave room for.
+  below.sort((a, b) => a[1].top - b[1].top);
+  const deep = [];
+  below.forEach(([, b], n) => deep.push(b.height + GAP + Math.max(0, ...deep.filter((_, m) => column(below[m][1], b)))));
+  room -= Math.max(0, ...deep) + r.top;
   // Without the room for numbers this wide they are smaller.
   if (room < unit * DeskGlass.LEAST) {
     const was = r.width; unit = Math.max(unit * .45, room / DeskGlass.LEAST); glassWidth(el, unit);
@@ -226,8 +232,11 @@ function glassClock(el) {
   // How tall one is that the program draws is known when it has been drawn.
   if (art === artOf.art && art) size.h = artOf.h;
   el.style.height = size.h / zoom + 'px';
-  let next = r.top + size.h + GAP;
-  for (const [k, top, height] of below.sort((a, b) => a[1] - b[1])) { const at = Math.max(top, next); itemOf(k).style.top = Math.round(at) + 'px'; next = at + height + GAP; }
+  const ends = [];
+  below.forEach(([k, b], n) => {
+    const at = Math.max(b.top, r.top + size.h + GAP, ...ends.filter((_, m) => column(below[m][1], b)));
+    itemOf(k).style.top = Math.round(at) + 'px'; ends.push(at + b.height + GAP);
+  });
   if (now === drawnOf && el.firstChild || held) return;
   drawnOf = now;
   if (art) return drawArt(el, { style: art, text, unit: unit * dpr, mid: Math.round(mid * dpr), top: Math.round(top * dpr), room: room * dpr, height: innerHeight * dpr, ink: C.color, other: C.accent, scale: dpr }, r, zoom);

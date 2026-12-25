@@ -1,4 +1,12 @@
 {
+  "2.10.1": {
+    "ar": [
+      ["desk","الويدجت تبقى جنب بعض","مع الساعة الزجاجية الكبيرة صار بإمكانك وضع الآية والحديث وباقي القطع تحتها جنبًا إلى جنب، ولم تعد إحداها تنزل تحت الأخرى."]
+    ],
+    "en": [
+      ["desk","Widgets stay side by side","With the large glass clock, the verse, the hadith and the other pieces below it can stand beside one another: one no longer drops under the other."]
+    ]
+  },
   "2.10.0": {
     "ar": [
       ["mishmish","شعره يطول، وأنت تقصّه","يطول شعره مع الأيام فوق الطول الذي اخترته، ويتعثّر به. اختر «قصّ شعره» فيأتي المشط والماكينة والمقص، ويعود إلى طوله."],

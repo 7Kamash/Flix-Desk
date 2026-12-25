@@ -558,11 +558,12 @@ impl Widgets {
                 puts[i].y = y;
                 y += high + GAP;
             } else if !beside && b.y >= y {
-                room -= b.h + GAP;
                 below.push(i);
             }
         }
-        room -= y;
+        // The highest column is what the numbers have to leave room for.
+        below.sort_by(|a, b| puts[*a].y.total_cmp(&puts[*b].y));
+        room -= stacked(puts, &below, GAP) + y;
         // Without the room for numbers this wide they are smaller.
         if room < unit * numbers::LEAST {
             unit = (unit * 0.45).max(room / numbers::LEAST);
@@ -585,12 +586,7 @@ impl Widgets {
             flow(puts, tall, true);
         }
         (puts[c].x, puts[c].y) = (left / k, y);
-        let mut next = y + size.h / k + GAP;
-        below.sort_by(|a, b| puts[*a].y.total_cmp(&puts[*b].y));
-        for i in below {
-            puts[i].y = puts[i].y.max(next);
-            next = puts[i].y + puts[i].h + GAP;
-        }
+        make_room(puts, &below, y + size.h / k + GAP, GAP);
         Ok((size, unit_k, text))
     }
 
@@ -1131,6 +1127,29 @@ fn flow(puts: &mut [Put], tall: f32, cut: bool) {
     }
 }
 
+/// Whether two things are over one another, and not side by side.
+fn column(a: &Put, b: &Put) -> bool {
+    a.x <= b.x + b.w && a.x + a.w >= b.x
+}
+
+/// How high the highest column of `below` is; `below` goes from the top down.
+fn stacked(puts: &[Put], below: &[usize], gap: f32) -> f32 {
+    let mut deep: Vec<f32> = Vec::new();
+    for (n, &i) in below.iter().enumerate() {
+        let over = (0..n).filter(|&m| column(&puts[below[m]], &puts[i])).map(|m| deep[m]).fold(0.0, f32::max);
+        deep.push(puts[i].h + gap + over);
+    }
+    deep.into_iter().fold(0.0, f32::max)
+}
+
+/// Each of `below` goes down to under `top` and under what is in its own column.
+fn make_room(puts: &mut [Put], below: &[usize], top: f32, gap: f32) {
+    for (n, &i) in below.iter().enumerate() {
+        let under = below[..n].iter().filter(|&&j| column(&puts[j], &puts[i])).map(|&j| puts[j].y + puts[j].h + gap).fold(top, f32::max);
+        puts[i].y = puts[i].y.max(under);
+    }
+}
+
 /// The mouse goes through a widget to the icon below it.
 fn pass(shared: &Arc<Shared>, window: HWND, buttons: Vec<Place>) {
     if shared.through.swap(true, Ordering::AcqRel) {
@@ -1219,6 +1238,16 @@ mod tests {
             }
             std::fs::write(format!("{to}/desk-whole.bin"), all).unwrap();
         }
+    }
+
+    #[test]
+    fn what_is_side_by_side_stays_side_by_side() {
+        let at = |name, x, y, h| Put { x, y, ..put(name, h) };
+        // Two cards beside each other, and a third under the first one.
+        let mut all = [at("verse", 0.0, 300.0, 200.0), at("hadith", 150.0, 300.0, 100.0), at("prayers", 20.0, 320.0, 50.0)];
+        assert_eq!(stacked(&all, &[0, 1, 2], 14.0), 200.0 + 14.0 + 50.0 + 14.0);
+        make_room(&mut all, &[0, 1, 2], 400.0, 14.0);
+        assert_eq!(all.map(|p| p.y), [400.0, 400.0, 614.0]);
     }
 
     #[test]
