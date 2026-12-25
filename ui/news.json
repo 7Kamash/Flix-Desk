@@ -1,4 +1,18 @@
 {
+  "2.11.0": {
+    "ar": [
+      ["desk","حدّد عدة قطع معًا","في ترتيب سطح المكتب ارسم إطارًا حول القطع أو انقر عليها مع Ctrl، فتنقلها وتكبّرها معًا كأنها شكل واحد."],
+      ["mishmish","يشيب مع العمر","يبيضّ فروه بالتدريج، وتظهر له حواجب وشوارب ولحية بيضاء وتجاعيد ونظارة قراءة."],
+      ["mishmish","مشية ختيار وعكاز","في آخر عمره يمشي منحنيًا بخطوات قصيرة على عكازه ولا يركض."],
+      ["mishmish","زر العمر بجانب اسمه","زر «ابدأ عمره من جديد» صار بجانب اسمه في صفحته."]
+    ],
+    "en": [
+      ["desk","Choose several pieces","While arranging the desktop, draw a frame around pieces or click them with Ctrl, then move and size them as one shape."],
+      ["mishmish","It turns white with the years","Its fur whitens little by little, and it gets white brows, a moustache, a beard, wrinkles and reading glasses."],
+      ["mishmish","An old walk and a cane","Very old, it walks bent with short steps on its cane, and runs no more."],
+      ["mishmish","The age button by its name","\"Start its age over\" now stands beside its name on its page."]
+    ]
+  },
   "2.10.1": {
     "ar": [
       ["desk","الويدجت تبقى جنب بعض","مع الساعة الزجاجية الكبيرة صار بإمكانك وضع الآية والحديث وباقي القطع تحتها جنبًا إلى جنب، ولم تعد إحداها تنزل تحت الأخرى."]

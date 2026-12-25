@@ -290,6 +290,10 @@ impl Coat {
         let seed = match piece.part { Part::Tail => 1, Part::Leg(i) => 10 + i as u64, Part::Trunk => 2, Part::Arm(i) => 20 + i as u64, Part::Ear(i) => 30 + i as u64, Part::Head => 3, Part::Lock(i) => 40 + i as u64, Part::Bobble => 4, _ => 0 } * 17 + 100;
         let base = Cut { long, wide, cover: 4.6, comb: 1.0, lift: 0.40, fall: 0.40 + 0.45 * grown, mess: 0.38 + 0.26 * grown + 0.10 * dirt, grain: 1.0 + 0.3 * dirt, stray: 0.05 + 0.10 * grown, seed };
         let short = |most: f32| { let long = long.min(most * (1.0 + 0.55 * grown)).max(3.0 / fine); Cut { long, wide: (long * 0.46).clamp(1.1, 5.0).max(2.4 / fine), ..base } };
+        // It turns white at its ears and around its face first, then on its
+        // back and arms, and at last its legs and its tail.
+        let from = match piece.part { Part::Ear(_) => 0.0, Part::Head => 0.10, Part::Lock(_) => 0.20, Part::Trunk => 0.35, Part::Arm(_) => 0.45, _ => 0.55 };
+        let white = 0.75 * smooth(from, from + 0.45, look.lived.much().2);
         let (mut ramp, mut other) = (dye.fur, dye.second);
         let mut strands = match (&piece.solid, piece.part) {
             // Bare skin, and what it wears.
@@ -381,6 +385,12 @@ impl Coat {
             }
         }
         strands.retain(|s| !wear::covers(look, piece.part, s.at));
+        // A hat of fur stays as it is.
+        if white > 0.0 && !matches!(piece.part, Part::Bobble) && !(matches!(look.hair.style, HairStyle::Leaf) && matches!(piece.part, Part::Lock(_))) {
+            let silver = Ramp::of(hex(0xE6E4E2));
+            let grey = |r: Ramp| Ramp(std::array::from_fn(|i| r.0[i].to(silver.0[i], white)));
+            (ramp, other) = (grey(ramp), grey(other));
+        }
         Some(Coat { part: piece.part, strands, ramp, other, long })
     }
 }

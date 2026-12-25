@@ -76,21 +76,28 @@ pub fn stand(t: f32) -> Pose {
 
 /// `way` is how far it went by now, in units, and `side` where to: -1 is left.
 pub fn walk(way: f32, side: f32, fast: bool) -> Pose {
+    walk_aged(way, side, fast, 0.0)
+}
+
+/// With the years its steps get short and its feet hardly leave the ground; it
+/// bends forward and sways from one foot to the other.
+pub fn walk_aged(way: f32, side: f32, fast: bool, old: f32) -> Pose {
     let (long, high) = if fast { (40.0, 7.0) } else { (27.0, 5.0) };
+    let (long, high) = (long * (1.0 - 0.48 * old), high * (1.0 - 0.68 * old));
     let step = |i: usize| {
         let p = (way / long + i as f32 * 0.5).rem_euclid(1.0);
         // Half of the time a foot stays where it is while the body goes on.
         if p < 0.5 { foot(mix(1.0, -1.0, p * 2.0) * long * 0.25, 0.0, 0.0) } else { let q = p * 2.0 - 1.0; foot(mix(-1.0, 1.0, smooth(0.0, 1.0, q)) * long * 0.25, (q * PI).sin() * high, 0.0) }
     };
     let beat = way / long * TAU;
-    let far = if fast { 0.85 } else { 0.50 };
+    let far = if fast { 0.85 } else { 0.50 } * (1.0 - 0.65 * old);
     Pose {
         turn: side * 1.02,
         head: v(-side * 0.36, 0.0),
-        up: beat.sin().abs() * if fast { 3.4 } else { 1.5 },
-        lean: side * if fast { 0.10 } else { 0.03 } + beat.sin() * 0.030,
-        tilt: -beat.sin() * 0.045,
-        nod: v(side * 1.2, (beat * 2.0).cos() * 0.5),
+        up: beat.sin().abs() * if fast { 3.4 } else { 1.5 } * (1.0 - 0.6 * old),
+        lean: side * (if fast { 0.10 } else { 0.03 } + 0.11 * old) + beat.sin() * (0.030 + 0.035 * old),
+        tilt: -beat.sin() * (0.045 + 0.035 * old),
+        nod: v(side * (1.2 + 1.6 * old), (beat * 2.0).cos() * 0.5),
         // Each arm goes with the leg of the other side.
         arms: [arm(0.12, beat.cos() * far * -1.0, 0.15), arm(0.12, beat.cos() * far, 0.15)],
         feet: [step(0), step(1)],

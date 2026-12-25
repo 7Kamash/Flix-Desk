@@ -1240,6 +1240,8 @@ impl Body {
             Doing::Walk { to, fast } => {
                 let gap = to - self.at.x;
                 self.side = gap.signum();
+                // Very old, it doesn't run any more.
+                let fast = fast && self.old <= 0.7;
                 // It begins and ends slowly.
                 // What is far away makes it run.
                 let top = if fast { 84.0 + ((gap.abs() / u - 250.0) * 0.12).clamp(0.0, 150.0) } else { 33.0 } * u;
@@ -1687,7 +1689,7 @@ impl Body {
         match self.doing {
             Doing::Stand { .. } | Doing::Land | Doing::Away => moves::stand(self.clock).into(),
             Doing::Sit { .. } => moves::sit(self.clock, edge).into(),
-            Doing::Walk { fast, .. } => moves::walk(self.stride, side, fast).into(),
+            Doing::Walk { fast, .. } => moves::walk_aged(self.stride, side, fast && self.old <= 0.7, self.old).into(),
             Doing::Crouch { jump } => {
                 let far = match jump { Jump::To { to, .. } | Jump::Side { to, .. } => (to.x - self.at.x).abs() / self.unit };
                 let side = if matches!(jump, Jump::Side { .. }) || far > 12.0 { side } else { 0.0 };
@@ -1808,7 +1810,7 @@ impl Body {
             target = habits::stoop(target, self.old);
         }
         // Then it walks with a cane.
-        let leans = self.old > 0.7 && fear <= 0.0 && matches!(self.doing, Doing::Stand { .. } | Doing::Walk { fast: false, .. });
+        let leans = self.old > 0.7 && fear <= 0.0 && matches!(self.doing, Doing::Stand { .. } | Doing::Walk { .. });
         self.cane = if leans { (self.cane + dt / 0.4).min(1.0) } else { (self.cane - dt / 0.25).max(0.0) };
         if self.cane > 0.0 {
             let holds = super::pose::Arm { up: 0.30, forward: target.arms[1].forward * 0.4 + 0.30, bend: 0.10, more: 0.0 };

@@ -48,7 +48,7 @@ Eleven ready-made looks and 40 outfits to begin with. Then choose each thing alo
 
 Right-click it for its card: how it is, four things to eat, a bath, a haircut, a game, or a sheet of paper that it folds into something.
 
-**It needs you every two or three days.** Its fur grows beyond the length you chose, and it trips over it. It gets the color of dust, and it asks for a bath. Cut its fur with a comb, a clipper and scissors, and it is as long as before. **And it grows old**: within two weeks it gets slower, tires sooner and walks with a cane, and stays with you like that. On its page you can start its age over.
+**It needs you every two or three days.** Its fur grows beyond the length you chose, and it trips over it. It gets the color of dust, and it asks for a bath. Cut its fur with a comb, a clipper and scissors, and it is as long as before. **And it grows old**: within two weeks its fur turns white, first at its ears and face, it gets white brows, a moustache, a beard, wrinkles and reading glasses, and it gets slower and tires sooner. It walks like an old one, bent and in short shuffling steps, with a cane, and stays with you like that. The button beside its name, on its page, starts its age over.
 
 <p align="center"><img src="docs/readme/en/mishmish-days.webp" alt="Mishmish clean, then with long fur, then dirty, then at its haircut, and old with its cane" width="860"></p>
 
@@ -96,7 +96,7 @@ Move the mouse near the morning or evening adhkar and they open up: play, pause 
 <p align="center"><img src="docs/readme/en/adhkar.webp" alt="The adhkar with their play button and volume" width="860"></p>
 <p align="center"><img src="docs/readme/en/desk.webp" alt="The desktop page of Flix Desk" width="860"></p>
 
-**Arrange it all on the desktop itself.** *Arrange the desktop* puts a frame around every piece. Drag it to its place, size it with the wheel or at its corner, and click it for its options. *Look* gives all pieces and the dock one shape and color: glass, solid, clear or tinted. There is undo and redo, and a button that shows how it was before.
+**Arrange it all on the desktop itself.** *Arrange the desktop* puts a frame around every piece. Drag it to its place, size it with the wheel or at its corner, and click it for its options. Several at once: draw a frame around them, click them with <kbd>Ctrl</kbd>, or press <kbd>Ctrl</kbd>+<kbd>A</kbd>; then they move together, and grow or shrink as one shape. *Look* gives all pieces and the dock one shape and color: glass, solid, clear or tinted. There is undo and redo, and a button that shows how it was before.
 
 ### Dock
 

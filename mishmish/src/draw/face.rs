@@ -14,6 +14,8 @@ use windows::Win32::Graphics::Direct2D::{ID2D1Geometry, ID2D1Layer, ID2D1PathGeo
 use windows_numerics::Matrix3x2;
 
 const WHITE: Rgb = hex(0xFFFFFF);
+/// The hair of old age.
+const SNOW: Rgb = hex(0xF4F2EF);
 const DARK: Rgb = hex(0x1E1310);
 const LINE: Rgb = hex(0x4E2A1C);
 /// Inside the mouth.
@@ -42,12 +44,26 @@ impl Painter {
         // They go a little further than the skin does, towards what it sees.
         let aside = face.gaze.times(v(0.045, 0.03));
         let by = doll.look.eyes.size.clamp(60, 160) as f32 / 100.0;
+        let old = doll.look.lived.much().2;
         let half = match doll.look.eyes.shape { EyeShape::Bead => v(3.45, 3.42), EyeShape::Oval => v(3.0, 4.1), EyeShape::Bright => v(4.2, 4.2) } * by;
         for (i, side) in [-1.0f32, 1.0].into_iter().enumerate() {
             let Some(way) = on(head, side * EYES.x + aside.x, EYES.y + aside.y, view) else { continue };
             unsafe { self.dc.SetTransform(&way) };
             self.eye(doll, half, face.open[i], pose)?;
-            if face.brows.x.abs() + face.brows.y.abs() > 0.03 {
+            if old > 0.15 {
+                self.wrinkles(doll, half, side, old)?;
+            }
+            // With the years its brows are white and bushy, and always there.
+            if old > 0.25 {
+                let (lift, slant) = (half.y * 1.2 + 1.2 + face.brows.x * 1.8, face.brows.y * 1.5);
+                let (inner, outer) = (v(-side * 2.6, -lift - slant), v(side * 3.4, -lift + slant * 0.5 + 1.2 * old));
+                let line = self.through(&[inner, inner.to(outer, 0.5) + v(0.0, -1.1), outer], false)?;
+                let much = smooth(0.25, 0.7, old);
+                unsafe {
+                    self.dc.DrawGeometry(&line, self.ink(LINE, 0.45 * much), 1.4 + 1.5 * much, &self.round);
+                    self.dc.DrawGeometry(&line, self.ink(SNOW, 1.0), 0.6 + 1.5 * much, &self.round);
+                }
+            } else if face.brows.x.abs() + face.brows.y.abs() > 0.03 {
                 let (lift, slant) = (half.y * 1.2 + 2.0 + face.brows.x * 1.8, face.brows.y * 1.5);
                 // The inner end goes up with worry, and down with anger.
                 let (inner, outer) = (v(-side * 2.2, -lift - slant), v(side * 2.4, -lift + slant * 0.5));
@@ -57,6 +73,13 @@ impl Painter {
         }
         if let Some(way) = on(head, aside.x * 0.8, MOUTH + aside.y * 0.8, view) {
             unsafe { self.dc.SetTransform(&way) };
+            // A little white beard below its mouth.
+            if old > 0.6 {
+                let grown = smooth(0.6, 1.0, old);
+                let low = 6.0 + 4.0 * grown + face.mouth.open * 8.0;
+                let top = low - 2.0 - 2.5 * grown;
+                self.snow(&[v(-3.6, top), v(0.0, top + 0.9), v(3.6, top), v(2.2, low - 0.8), v(0.0, low + 0.8), v(-2.2, low - 0.8)])?;
+            }
             self.mouth(&face.mouth)?;
         }
         if doll.look.nose.on {
@@ -66,6 +89,64 @@ impl Painter {
                 self.glow(v(0.0, 0.5), v(3.3, 2.3), &[(0.0, doll.dye.skin.at(0.0), 0.40), (0.6, doll.dye.skin.at(0.0), 0.28), (1.0, doll.dye.skin.at(0.0), 0.0)])?;
                 self.glow_from(v(0.0, 0.0), v(2.55, 1.62), v(0.22, -0.42), &[(0.0, c.at(0.92), 1.0), (0.35, c.at(0.58), 1.0), (0.82, c.at(0.36), 1.0), (1.0, c.at(0.20), 1.0)])?;
             }
+        }
+        // A white moustache that hangs on both sides of its nose.
+        if old > 0.4 {
+            if let Some(way) = on(head, aside.x, NOSE + aside.y, view) {
+                unsafe { self.dc.SetTransform(&way) };
+                let long = 0.55 + 0.25 * smooth(0.4, 0.9, old);
+                for side in [-1.0f32, 1.0] {
+                    let p = |x: f32, y: f32| v(side * x * long, 1.3 + y * long * 0.75);
+                    self.snow(&[p(0.3, 0.0), p(3.6, 0.2), p(7.4, 2.4), p(9.6, 5.4), p(5.8, 3.9), p(2.4, 3.0), p(0.3, 1.9)])?;
+                }
+            }
+        }
+        // It needs glasses to read, if it wears none anyway.
+        if old > 0.75 && !doll.look.clothes.glasses.is_on() {
+            self.reading(head, half, view)?;
+        }
+        Ok(())
+    }
+
+    /// A white tuft of hair with a thin line around it.
+    fn snow(&mut self, line: &[V2]) -> Result<()> {
+        let shape = self.through(line, true)?;
+        unsafe {
+            self.dc.DrawGeometry(&shape, self.ink(LINE, 0.30), 0.7, &self.round);
+            self.dc.FillGeometry(&shape, self.ink(SNOW, 1.0), None);
+        }
+        Ok(())
+    }
+
+    /// Lines below an eye and at its outer corner, around the middle of the eye.
+    fn wrinkles(&mut self, doll: &Doll, half: V2, side: f32, old: f32) -> Result<()> {
+        let (much, color) = (smooth(0.15, 0.8, old), doll.dye.skin.at(0.0).to(LINE, 0.55));
+        let (x, y) = (half.x, half.y);
+        let under = [v(-x * 0.8, y + 1.0), v(0.0, y + 2.0), v(x * 0.9, y + 0.8)];
+        let upper = [v(side * (x + 1.0), -0.6), v(side * (x + 2.4), -1.4), v(side * (x + 3.6), -2.6)];
+        let lower = [v(side * (x + 1.0), 1.0), v(side * (x + 2.4), 1.7), v(side * (x + 3.6), 2.9)];
+        for line in [under, upper, lower] {
+            let line = self.through(&line, false)?;
+            unsafe { self.dc.DrawGeometry(&line, self.ink(color, 0.85 * much), 0.6, &self.round) };
+        }
+        Ok(())
+    }
+
+    /// Small half glasses, low on its nose.
+    fn reading(&mut self, head: &Ball, half: V2, view: &Matrix3x2) -> Result<()> {
+        const FRAME: Rgb = hex(0x8A6A2F);
+        let wide = half.x * 1.25;
+        for side in [-1.0f32, 1.0] {
+            let Some(way) = on(head, side * EYES.x, EYES.y + 0.065, view) else { continue };
+            unsafe { self.dc.SetTransform(&way) };
+            let glass = self.through(&[v(-wide, 0.0), v(0.0, 0.3), v(wide, 0.0), v(wide * 0.75, 2.8), v(0.0, 3.7), v(-wide * 0.75, 2.8)], true)?;
+            unsafe {
+                self.dc.FillGeometry(&glass, self.ink(WHITE, 0.22), None);
+                self.dc.DrawGeometry(&glass, self.ink(FRAME, 1.0), 0.8, &self.round);
+            }
+            // The bridge, towards the other one.
+            let bridge = self.through(&[v(-side * wide, 0.2), v(-side * (wide + 1.4), -0.6), v(-side * (wide + 2.8), -0.5)], false)?;
+            unsafe { self.dc.DrawGeometry(&bridge, self.ink(FRAME, 1.0), 0.8, &self.round) };
         }
         Ok(())
     }

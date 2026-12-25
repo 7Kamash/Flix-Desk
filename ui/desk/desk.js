@@ -200,7 +200,7 @@ function floor() {
 /// clock makes room for them, and is back in its own place with another clock.
 function glassClock(el) {
   const GAP = 14, item = itemOf('clock'), held = document.querySelector('.item.held'), box = k => bodyOf(k).getBoundingClientRect(), free = k => itemOf(k).classList.contains('free');
-  const others = ITEMS.filter(k => k !== 'clock' && visible(itemOf(k)) && itemOf(k) !== held), below = [];
+  const others = ITEMS.filter(k => k !== 'clock' && visible(itemOf(k)) && !itemOf(k).classList.contains('held')), below = [];
   let r = el.getBoundingClientRect(), unit = +el.dataset.unit, room = floor();
   // What stands side by side stays so: a thing makes room only for what is in its own column.
   const column = (a, b) => a.left <= b.right && a.right >= b.left;

@@ -8,7 +8,7 @@ editing = (() => {
     ar: {
       done: 'تم', back: 'تراجع', again: 'إعادة', before: 'قبل / بعد', look: 'المظهر', parts: 'القطع', reset: 'إعادة كل شيء إلى مكانه الأول', more: 'كل الإعدادات', cancel: 'إلغاء التعديل والخروج (Esc)', close: 'إغلاق', move: 'اسحب من هنا لتحريك الأدوات',
       clock: 'الساعة', date: 'التاريخ', prayers: 'الصلوات', reminders: 'الأذكار', verse: 'الآية', hadith: 'الحديث', dock: 'الشريط',
-      note: 'اسحبها إلى مكانها، والعجلة فوقها أو زاويتها تغيّر حجمها', dockNote: 'اسحبه إلى أي حافة، والعجلة فوقه تغيّر حجمه', lookNote: 'شكل كل القطع ولونها معًا', partsNote: 'ما يظهر على سطح المكتب', oldNote: 'هكذا كان قبل التعديل',
+      note: 'اسحبها إلى مكانها، والعجلة فوقها أو زاويتها تغيّر حجمها', group: 'القطع المحددة', groupNote: 'اسحب إحداها لتتحرك كلها، وشدّ زاوية أو أدر العجلة لتكبر كلها معًا. Ctrl مع الضغط يضيف قطعة أو يزيلها', dockNote: 'اسحبه إلى أي حافة، والعجلة فوقه تغيّر حجمه', lookNote: 'شكل كل القطع ولونها معًا', partsNote: 'ما يظهر على سطح المكتب', oldNote: 'هكذا كان قبل التعديل',
       size: 'الحجم', words: 'شفافية الكلام', box: 'شفافية الخلفية', blur: 'الضباب خلفها', moreOf: 'خيارات أكثر', home: 'إلى مكانها الأول', hide: 'إخفاء',
       edge: 'الحافة', bottom: 'أسفل', top: 'أعلى', left: 'يسار', right: 'يمين', along: 'على الحافة', middle: 'وسط', icons: 'حجم الأيقونات', grow: 'تكبير عند المرور',
       shape: 'الشكل', glass: 'زجاج', solid: 'معتم', clear: 'شفاف', tinted: 'ملوّن', color: 'اللون', own: 'لون آخر', auto: 'تلقائي', see: 'الشفافية',
@@ -16,7 +16,7 @@ editing = (() => {
     en: {
       done: 'Done', back: 'Undo', again: 'Redo', before: 'Before / after', look: 'Look', parts: 'Pieces', reset: 'Put everything back in its first place', more: 'All settings', cancel: 'Undo everything and leave (Esc)', close: 'Close', move: 'Drag here to move the tools',
       clock: 'Clock', date: 'Date', prayers: 'Prayers', reminders: 'Adhkar', verse: 'Verse', hadith: 'Hadith', dock: 'Dock',
-      note: 'Drag it to its place. The wheel over it, or its corner, changes its size', dockNote: 'Drag it to any edge. The wheel over it changes its size', lookNote: 'The shape and color of all pieces together', partsNote: 'What is on the desktop', oldNote: 'This is how it was before',
+      note: 'Drag it to its place. The wheel over it, or its corner, changes its size', group: 'Chosen pieces', groupNote: 'Drag one of them to move them all. Pull a corner, or turn the wheel, to size them together. Ctrl and a click adds or removes one', dockNote: 'Drag it to any edge. The wheel over it changes its size', lookNote: 'The shape and color of all pieces together', partsNote: 'What is on the desktop', oldNote: 'This is how it was before',
       size: 'Size', words: 'Transparency of the words', box: 'Transparency of the box', blur: 'Blur behind it', moreOf: 'More options', home: 'Back to its first place', hide: 'Hide',
       edge: 'Edge', bottom: 'Bottom', top: 'Top', left: 'Left', right: 'Right', along: 'On the edge', middle: 'Middle', icons: 'Size of the icons', grow: 'Grow under the pointer',
       shape: 'Shape', glass: 'Glass', solid: 'Solid', clear: 'Clear', tinted: 'Tinted', color: 'Color', own: 'Another color', auto: 'Automatic', see: 'Transparency',
@@ -35,7 +35,7 @@ editing = (() => {
   const GROW = 122;
 
   /// What the open card is about: a piece, "dock", "look", "parts" or "".
-  let chosen = '', state = { back: false, again: false, before: false }, placed = null, grown = GROW, drawnFor = '';
+  let chosen = '', picked = new Set(), state = { back: false, again: false, before: false }, placed = null, grown = GROW, drawnFor = '';
 
   // ---- what is sent: the page changes at once, the program a little later
   let waiting = null, timer = 0, flying = 0, hand = false, missed = false;
@@ -184,19 +184,25 @@ editing = (() => {
     const own = k => flip(w(k), () => C.on && C[k].on, on => change(k + '.on', C.on ? { [k]: { on } } : { on: true, ...Object.fromEntries(ITEMS.map(o => [o, { on: o === k }])) }));
     return [...ITEMS.map(own), flip(w('dock'), () => DOCK.on, on => change('dock.on', {}, { on }))];
   }
-  const CARDS = { dock, look, parts };
+  function group() {
+    const each = what => Object.fromEntries([...picked].map(k => [k, what]));
+    return [h('div', { className: 'ed-two' },
+      h('button', { textContent: w('home'), onclick: () => change('group.home', { places: { [SCREEN.name]: each(null) } }) }),
+      h('button', { textContent: w('hide'), onclick: () => { change('group.on', Object.fromEntries([...picked].map(k => [k, { on: false }]))); choose(''); } }))];
+  }
+  const CARDS = { dock, look, parts, group };
 
   /// The card of what is chosen; whole again only if that is something else.
   function draw(anew) {
     if (!arranging) return;
-    const el = $('card-of'), key = [chosen, LANG, chosen === 'dock' && upright(), chosen === 'clock' && numbers()].join();
+    const el = $('card-of'), key = [chosen, LANG, chosen === 'dock' && upright(), chosen === 'clock' && numbers(), picked.size].join();
     tools();
-    for (const k of ITEMS) { itemOf(k).classList.toggle('chosen', k === chosen); itemOf(k).dataset.name = w(k); }
+    for (const k of ITEMS) { itemOf(k).classList.toggle('chosen', picked.has(k)); itemOf(k).dataset.name = w(k); }
     if (!anew && key === drawnFor) return renew();
     drawnFor = key;
     el.hidden = !chosen || state.before;
     if (!chosen) return;
-    const note = { dock: 'dockNote', look: 'lookNote', parts: 'partsNote' }[chosen] ?? 'note';
+    const note = { dock: 'dockNote', look: 'lookNote', parts: 'partsNote', group: 'groupNote' }[chosen] ?? 'note';
     el.replaceChildren(h('header', {}, h('b', { textContent: w(chosen) }), h('button', { className: 'ed-x', title: w('close'), ariaLabel: w('close'), onclick: () => choose('') }, sign('close'))),
       h('p', { textContent: w(note) }), ...(CARDS[chosen] ?? (() => piece(chosen)))());
     follow();
@@ -204,8 +210,17 @@ editing = (() => {
   function renew() { for (const el of $('card-of').children) el.renew?.(); $('card-of').hidden = !chosen || state.before; follow(); }
   function choose(k) {
     const was = chosen;
+    picked = new Set(ITEMS.includes(k) ? [k] : []);
     chosen = k;
     if ((was === 'dock') !== (k === 'dock')) invoke('desk_pick', { on: k === 'dock' });
+    draw(true);
+  }
+  /// Several pieces at once: with one of them it is that piece's card again.
+  function pick(list) {
+    const set = new Set(list);
+    if (set.size < 2) return choose([...set][0] ?? '');
+    choose('group');
+    picked = set;
     draw(true);
   }
 
@@ -244,8 +259,10 @@ editing = (() => {
     let left = b.left + (b.width - W) / 2;
     // How all of them look is seen best on the largest one.
     const about = ITEMS.includes(chosen) ? chosen : chosen === 'look' ? 'verse' : '';
-    if (about && visible(itemOf(about))) {
-      const r = itemOf(about).getBoundingClientRect();
+    const shown = (chosen === 'group' ? [...picked] : about ? [about] : []).filter(k => visible(itemOf(k)));
+    // Nor does it cover the chosen ones: they are to be taken hold of.
+    if (shown.length) {
+      const r = frame(shown.map(k => itemOf(k).getBoundingClientRect()));
       if (r.bottom + 16 > top && r.top - 16 < top + H && r.right + 16 > left && r.left - 16 < left + W) left = r.left - W - 24 >= 8 ? r.left - W - 24 : r.right + W + 24 <= innerWidth ? r.right + 24 : 8;
     }
     Object.assign(card.style, { left: fit(left, 8, innerWidth - W - 8) + 'px', top: top + 'px' });
@@ -262,39 +279,77 @@ editing = (() => {
   function guide(id, at) { const el = $(id); el.classList.toggle('on', at != null); if (at != null) el.style[id === 'gx' ? 'left' : 'top'] = Math.round(at) + 'px'; }
   const largest = k => k === 'clock' && numbers() ? 300 : 400;
 
-  function drag(e, el) {
-    const k = el.dataset.item, r = el.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top, from = [e.clientX, e.clientY];
-    const others = ITEMS.filter(o => o !== k && visible(itemOf(o))).map(o => itemOf(o).getBoundingClientRect());
+  /// The frame around all of these.
+  function frame(rects) {
+    const left = Math.min(...rects.map(r => r.left)), top = Math.min(...rects.map(r => r.top));
+    const width = Math.max(...rects.map(r => r.right)) - left, height = Math.max(...rects.map(r => r.bottom)) - top;
+    return { left, top, width, height, right: left + width, bottom: top + height };
+  }
+  /// `add`: with Ctrl or Shift. Without moving, that adds the piece or takes it out.
+  function drag(e, el, add) {
+    const k = el.dataset.item, was = new Set(picked), many = add || was.size > 1 && was.has(k);
+    const list = (many ? [...new Set([...was, k])] : [k]).filter(o => visible(itemOf(o)));
+    const rects = list.map(o => itemOf(o).getBoundingClientRect()), r = frame(rects), from = [e.clientX, e.clientY];
+    const others = ITEMS.filter(o => !list.includes(o) && visible(itemOf(o))).map(o => itemOf(o).getBoundingClientRect());
     const xs = [innerWidth / 2, ...others.flatMap(o => [o.left, o.left + o.width / 2, o.right])], ys = [innerHeight / 2, ...others.flatMap(o => [o.top, o.bottom])];
     let to = null;
     el.setPointerCapture(e.pointerId); hand = true;
     const move = e => {
       if (!to && Math.hypot(e.clientX - from[0], e.clientY - from[1]) < 4) return;
-      el.classList.add('held');
-      let x = e.clientX - dx, y = e.clientY - dy;
+      if (!to && list.length > 1) pick(list);
+      let x = r.left + e.clientX - from[0], y = r.top + e.clientY - from[1];
       const sx = e.altKey ? null : snap([x + r.width / 2, x, x + r.width], xs), sy = e.altKey ? null : snap([y + r.height / 2, y, y + r.height], ys);
       if (sx) x += sx[0];
       if (sy) y += sy[0];
       guide('gx', sx?.[1]); guide('gy', sy?.[1]);
-      to = [(x + r.width / 2) / innerWidth, Math.max(0, y / innerHeight)];
-      (C.places[SCREEN.name] ??= {})[k] = to;
-      el.classList.add('free');
+      y = Math.max(0, y);
+      to = {};
+      list.forEach((o, n) => {
+        const own = rects[n];
+        to[o] = [(own.left + x - r.left + own.width / 2) / innerWidth, Math.max(0, (own.top + y - r.top) / innerHeight)];
+        (C.places[SCREEN.name] ??= {})[o] = to[o];
+        itemOf(o).classList.add('held', 'free');
+      });
       settle();
     };
     const up = () => {
       el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up);
-      el.classList.remove('held'); guide('gx'); guide('gy');
-      if (to) change(k + '.place', { places: { [SCREEN.name]: { [k]: to } } });
-      else choose(chosen === k ? '' : k);
+      list.forEach(o => itemOf(o).classList.remove('held')); guide('gx'); guide('gy');
+      if (to) change(list.length > 1 ? 'group.place' : k + '.place', { places: { [SCREEN.name]: to } });
+      else if (add) pick(was.has(k) ? [...was].filter(o => o !== k) : [...was, k]);
+      else choose(was.size === 1 && was.has(k) ? '' : k);
       free();
     };
     el.addEventListener('pointermove', move); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
   }
+  /// The chosen pieces as one shape: `by` times as large as they were when it
+  /// was taken, around the middle of its upper edge.
+  function shapeOf(list) {
+    const rects = list.map(k => itemOf(k).getBoundingClientRect()), all = frame(rects);
+    const x = all.left + all.width / 2, scales = list.map(k => C[k].scale);
+    // No piece may leave its own range, or the shape would change.
+    const least = Math.max(...scales.map(v => 30 / v)), most = Math.min(...list.map((k, n) => largest(k) / scales[n]));
+    return { x, size(by) {
+      by = fit(by, Math.min(1, least), Math.max(1, most));
+      const places = {}, desk = {};
+      list.forEach((k, n) => {
+        const r = rects[n];
+        desk[k] = { scale: Math.round(scales[n] * by) };
+        places[k] = [(x + (r.left + r.width / 2 - x) * by) / innerWidth, Math.max(0, (all.top + (r.top - all.top) * by) / innerHeight)];
+      });
+      change('group.scale', { ...desk, places: { [SCREEN.name]: places } });
+      draw();
+    } };
+  }
+  const together = k => picked.size > 1 && picked.has(k) ? [...picked].filter(o => visible(itemOf(o))) : null;
   /// At a corner: as far from the middle as the hand is.
   function pull(e, el) {
-    const k = el.dataset.item, r = el.getBoundingClientRect(), middle = r.left + r.width / 2, start = Math.abs(e.clientX - middle) || 1, was = C[k].scale, grip = e.target;
+    const k = el.dataset.item, list = together(k), grip = e.target;
+    if (!list && !(picked.size === 1 && picked.has(k))) choose(k);
+    const shape = list && shapeOf(list), r = el.getBoundingClientRect(), middle = shape ? shape.x : r.left + r.width / 2;
+    const start = Math.abs(e.clientX - middle) || 1, was = C[k].scale;
     grip.setPointerCapture(e.pointerId); hand = true; el.classList.add('held');
-    const move = e => scale(k, was * Math.abs(e.clientX - middle) / start);
+    const move = e => { const by = Math.abs(e.clientX - middle) / start; shape ? shape.size(by) : scale(k, was * by); };
     const up = () => { grip.removeEventListener('pointermove', move); el.classList.remove('held'); free(); };
     grip.addEventListener('pointermove', move); grip.addEventListener('pointerup', up, { once: true }); grip.addEventListener('pointercancel', up, { once: true });
   }
@@ -304,24 +359,52 @@ editing = (() => {
     change(k + '.scale', { [k]: { scale: to } });
     draw();
   }
+  /// A frame drawn on the empty desktop chooses what it touches.
+  function band(e) {
+    const el = $('band'), from = [e.clientX, e.clientY], keep = e.ctrlKey || e.shiftKey ? [...picked] : [], root = document.body;
+    let drawn = false;
+    root.setPointerCapture(e.pointerId);
+    const move = e => {
+      if (!drawn && Math.hypot(e.clientX - from[0], e.clientY - from[1]) < 4) return;
+      drawn = true;
+      const left = Math.min(from[0], e.clientX), top = Math.min(from[1], e.clientY), right = Math.max(from[0], e.clientX), bottom = Math.max(from[1], e.clientY);
+      Object.assign(el.style, { display: 'block', left: left + 'px', top: top + 'px', width: right - left + 'px', height: bottom - top + 'px' });
+      const inside = ITEMS.filter(k => { if (!visible(itemOf(k))) return false; const r = itemOf(k).getBoundingClientRect(); return r.right > left && r.left < right && r.bottom > top && r.top < bottom; });
+      pick([...keep, ...inside]);
+    };
+    const up = () => {
+      root.removeEventListener('pointermove', move); root.removeEventListener('pointerup', up); root.removeEventListener('pointercancel', up);
+      el.style.display = '';
+      if (!drawn && !keep.length) choose('');
+    };
+    root.addEventListener('pointermove', move); root.addEventListener('pointerup', up); root.addEventListener('pointercancel', up);
+  }
   document.addEventListener('pointerdown', e => {
     if (!arranging || e.button || e.target.closest?.('#tools, #card-of')) return;
     // How it was is only to be seen.
     if (state.before) return void ask('desk_before', { on: false });
     const el = e.target.closest?.('.item');
-    if (!el) return choose('');
-    e.target.matches('.ed-grip') ? pull(e, el) : drag(e, el);
+    if (!el) return band(e);
+    e.target.matches('.ed-grip') ? pull(e, el) : drag(e, el, e.ctrlKey || e.shiftKey || e.metaKey);
   });
+  // Turns of the wheel in a row size the shape as it was before the first one.
+  let turning = null;
   document.addEventListener('wheel', e => {
     const el = arranging && !state.before && e.target.closest?.('.item');
     if (!el || !e.deltaY) return;
-    const k = el.dataset.item, was = C[k].scale;
-    scale(k, e.deltaY < 0 ? Math.max(was + 1, was * 1.05) : Math.min(was - 1, was / 1.05));
+    const k = el.dataset.item, was = C[k].scale, list = together(k);
+    if (!list) return scale(k, e.deltaY < 0 ? Math.max(was + 1, was * 1.05) : Math.min(was - 1, was / 1.05));
+    const key = list.join();
+    if (!turning || turning.key !== key || e.timeStamp - turning.at > 500) turning = { key, by: 1, shape: shapeOf(list) };
+    turning.at = e.timeStamp;
+    turning.by = fit(turning.by * (e.deltaY < 0 ? 1.05 : 1 / 1.05), .2, 5);
+    turning.shape.size(turning.by);
   }, { passive: true });
   document.addEventListener('keydown', e => {
     if (!arranging) return;
     if (e.key === 'Escape') return void cancel();
     if (!e.ctrlKey || e.altKey) return;
+    if (e.code === 'KeyA') { e.preventDefault(); return pick(ITEMS.filter(k => visible(itemOf(k)))); }
     const back = e.code === 'KeyZ' && !e.shiftKey, again = e.code === 'KeyY' || e.code === 'KeyZ' && e.shiftKey;
     if (back || again) { e.preventDefault(); ask('desk_undo', { back }); }
   });
@@ -342,10 +425,10 @@ editing = (() => {
     for (const k of ITEMS) {
       itemOf(k).querySelectorAll(':scope > .ed-grip').forEach(g => g.remove());
       if (on) itemOf(k).append(...['start', 'end'].map(side => h('i', { className: 'ed-grip ' + side })));
-      else itemOf(k).classList.remove('chosen');
+      else itemOf(k).classList.remove('chosen', 'held');
     }
-    if (on) { $('sheet').hidden = true; placed = null; drawnFor = ''; chosen = ''; state = { back: false, again: false, before: false }; draw(true); }
-    else { drop(); chosen = ''; $('card-of').hidden = true; document.body.classList.remove('before'); $('near').className = ''; }
+    if (on) { $('sheet').hidden = true; placed = null; drawnFor = ''; chosen = ''; picked = new Set(); state = { back: false, again: false, before: false }; draw(true); }
+    else { drop(); chosen = ''; picked = new Set(); $('band').style.display = ''; $('card-of').hidden = true; document.body.classList.remove('before'); $('near').className = ''; }
     settle();
   }
   listen('desk-edit', e => { state = e.payload; draw(); });

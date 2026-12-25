@@ -283,6 +283,54 @@ mod tests {
         }
     }
 
+    /// Its years on one sheet, for the eye.
+    #[test]
+    #[ignore]
+    fn its_years() {
+        use crate::look::Lived;
+        let (w, h) = (300u32, 360u32);
+        let looks: Vec<Look> = [0.0, 0.25, 0.5, 0.75, 1.0].map(|old| Look { lived: Lived::of(0.0, 0.0, old), ..Look::default() }).to_vec();
+        let all = portraits(&looks, w, h).unwrap();
+        let mut sheet = Picture { width: w * 5, height: h, pixels: vec![0; (w * 5 * h * 4) as usize] };
+        for (n, one) in all.iter().enumerate() {
+            for row in 0..h {
+                let (from, at) = ((row * w * 4) as usize, ((row * w * 5 + n as u32 * w) * 4) as usize);
+                sheet.pixels[at..at + w as usize * 4].copy_from_slice(&one.pixels[from..from + w as usize * 4]);
+            }
+        }
+        sheet.save(std::path::Path::new(&format!("{}/years.png", std::env::var("MM_OUT").unwrap()))).unwrap();
+    }
+
+    /// How it walks when young, and very old with its cane, for the eye.
+    #[test]
+    #[ignore]
+    fn its_old_walk() {
+        use crate::body::{habits, moves};
+        use crate::look::Lived;
+        let (w, h) = (210u32, 230u32);
+        let mut painter = painter().unwrap();
+        let mut sheet = Picture { width: w * 6, height: h * 2, pixels: vec![0; (w * 6 * h * 2 * 4) as usize] };
+        for (line, old) in [0.0f32, 1.0].into_iter().enumerate() {
+            let look = Look { lived: Lived::of(0.0, 0.0, old), ..Look::default() };
+            let doll = Doll::new(&look, 1.4);
+            for n in 0..6usize {
+                let pose = habits::stoop(moves::walk_aged(n as f32 * 27.0 * (1.0 - 0.48 * old) / 6.0, 1.0, false, old), old);
+                let mut pose = pose;
+                if old > 0.7 {
+                    pose.arms[1] = crate::body::pose::Arm { up: 0.30, forward: pose.arms[1].forward * 0.4 + 0.30, bend: 0.10, more: 0.0 };
+                }
+                let s = Sight { pose, above: Some(0.0), cane: if old > 0.7 { 1.0 } else { 0.0 }, ..Sight::default() };
+                let to = view(1.4, w as f32 / 2.0, h as f32 - 16.0);
+                let one = take(&mut painter, w, h, |p| p.shadow(&s, &to).and_then(|_| p.behind(&s, &look, &to)).and_then(|_| p.creature(&doll, &s.pose, &to)).and_then(|_| p.around(&s, &look, &to))).unwrap();
+                for row in 0..h {
+                    let (from, at) = ((row * w * 4) as usize, (((line as u32 * h + row) * w * 6 + n as u32 * w) * 4) as usize);
+                    sheet.pixels[at..at + w as usize * 4].copy_from_slice(&one.pixels[from..from + w as usize * 4]);
+                }
+            }
+        }
+        sheet.save(std::path::Path::new(&format!("{}/walk.png", std::env::var("MM_OUT").unwrap()))).unwrap();
+    }
+
     /// Everything of its fur and its habits on one sheet, for the eye.
     #[test]
     fn its_habits_can_be_drawn() {

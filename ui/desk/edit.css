@@ -18,6 +18,9 @@
 
 .arranging .item:is(:hover, .chosen, .held) > .ed-grip { display: block; }
 
+/* What is being chosen. */
+#band { position: absolute; z-index: 11; display: none; border: 1px solid var(--tone); background: color-mix(in srgb, var(--tone) 18%, transparent); border-radius: 4px; pointer-events: none; }
+
 /* What it is held by: the middle of the screen, or another piece. */
 #gx, #gy { position: absolute; background: var(--tone); opacity: 0; } #gx { top: 0; bottom: 0; width: 1px; } #gy { left: 0; right: 0; height: 1px; } #gx.on, #gy.on { opacity: .9; }
 /* The edge that the dock would stay at. */
