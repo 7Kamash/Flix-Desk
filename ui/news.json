@@ -1,4 +1,12 @@
 {
+  "2.14.1": {
+    "ar": [
+      ["desk","أخف على المعالج","يقوم البرنامج بالعمل نفسه بجهد أقل، خصوصًا أثناء استعمال الجهاز. شكرًا لـ motzaraj57-del على هذه المساهمة."]
+    ],
+    "en": [
+      ["desk","Lighter on your processor","The program does the same with less work, above all while you use the computer. Thanks to motzaraj57-del for this contribution."]
+    ]
+  },
   "2.14.0": {
     "ar": [
       ["mishmish","ورقة من مشمش","يكتب لك مقولة على ورقة صفراء، ومعها قائلها، ويثبّتها على الشاشة بدبوس. اسحبها إلى مكان آخر، أو انقر عليها لتزول."],
