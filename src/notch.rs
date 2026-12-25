@@ -700,8 +700,8 @@ struct Keeper {
     /// How far the icons were there when they were drawn.
     unfolded: f32,
     seconds: Instant,
-    /// What the picture on the screen was made of.
-    made: Option<Made>,
+    /// What the picture on the screen was made of, and when it was sent.
+    made: Option<(Made, Instant)>,
     /// What stays of the shape's pixels while it keeps its size.
     lasting: Body,
     #[cfg(test)]
@@ -717,6 +717,15 @@ struct Made {
     k: u32,
     at: (i32, i32),
     layers: Vec<((i32, i32), u32, [i32; 4], (i32, i32), u64)>,
+}
+
+/// So long the picture on the screen is taken to be there still. Windows may
+/// have moved the window, as when a screen goes off, or not have shown it.
+const TRUST: Duration = Duration::from_secs(10);
+
+/// Is this what is on the screen already?
+fn stays(last: Option<&(Made, Instant)>, made: &Made, now: Instant) -> bool {
+    last.is_some_and(|(m, at)| m == made && now.duration_since(*at) < TRUST)
 }
 
 /// Tells pictures apart (FNV-1a over whole pixels).
@@ -1245,13 +1254,14 @@ impl Keeper {
         {
             let layers = all.iter_mut().map(|o| (o.at, o.alpha.to_bits(), o.clip, (o.plate.width, o.plate.height), sum(o.plate.pixels()))).collect();
             let made = Made { window: self.window as isize, body: body.clone(), k: k.to_bits(), at, layers };
-            if self.made.as_ref() == Some(&made) {
+            let now = Instant::now();
+            if stays(self.made.as_ref(), &made, now) {
                 if !self.mind.hidden && unsafe { IsWindowVisible(self.window) } == 0 {
                     unsafe { ShowWindow(self.window, SW_SHOWNOACTIVATE) };
                 }
                 return;
             }
-            self.made = Some(made);
+            self.made = Some((made, now));
         }
         body.draw_kept(plate, k, &mut all, &mut self.lasting);
         #[cfg(test)]
@@ -2085,6 +2095,20 @@ mod tests {
             assert!(middle - half >= -1921 && middle + half <= 1);
         }
         assert!((middle(&screen, 100, 0.5) + 960).abs() <= 1);
+    }
+
+    #[test]
+    fn a_picture_stays_while_it_is_the_same_but_not_for_ever() {
+        let look = Look { back: Color(0, 1.0), ink: WHITE, a: WHITE, a2: WHITE, light: false };
+        let body = Shape { w: 190.0, h: 34.0, round: 17.0, float: false, thin: false, fill: 1.0, gloss: true, look, rim: None, drop: false };
+        let made = |at: (i32, i32), sum: u64| Made { window: 1, body: body.clone(), k: 1, at, layers: vec![((0, 0), 0, [0; 4], (9, 9), sum)] };
+        let then = Instant::now();
+        let last = Some((made((5, 0), 7), then));
+        let after = |secs: f32| then + Duration::from_secs_f32(secs);
+        assert!(!stays(None, &made((5, 0), 7), then));
+        assert!(stays(last.as_ref(), &made((5, 0), 7), after(9.0)));
+        assert!(!stays(last.as_ref(), &made((5, 0), 7), after(10.0)), "the window may be somewhere else by now");
+        assert!(!stays(last.as_ref(), &made((6, 0), 7), after(1.0)) && !stays(last.as_ref(), &made((5, 0), 8), after(1.0)));
     }
 
     #[test]
