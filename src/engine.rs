@@ -201,6 +201,8 @@ struct Target {
 #[derive(Default)]
 struct Shared {
     settings: Option<Settings>,
+    /// Goes up with each change of the settings.
+    version: u64,
     states: HashMap<Part, State>,
     symbols: Option<Result<(), String>>,
     /// The same for the modules that are off at first.
@@ -242,7 +244,10 @@ impl Engine {
 
     pub fn apply(&self, settings: Settings) {
         crate::setup::corner(&self.dir, settings.logo.center);
-        self.change(|s| s.settings = Some(settings));
+        self.change(|s| {
+            s.settings = Some(settings);
+            s.version += 1;
+        });
     }
 
     pub fn retry(&self) {
@@ -456,6 +461,13 @@ struct Worker {
     /// Whose names were asked for already.
     asked: Vec<Part>,
     restarting: Option<Instant>,
+    /// The settings as they were last taken, and which change that was: a
+    /// copy is made only when they are new.
+    settings: Option<Arc<Settings>>,
+    version: u64,
+    /// When the files of the modules were last made from them. Only a change
+    /// makes them different, but now and then they are made anyway.
+    written: Option<Instant>,
 }
 
 impl Worker {
@@ -484,6 +496,9 @@ impl Worker {
             halted_after: 0,
             asked: Vec::new(),
             restarting: None,
+            settings: None,
+            version: 0,
+            written: None,
         }
     }
 
@@ -502,7 +517,12 @@ impl Worker {
                     }
                 }
                 let restart = std::mem::take(&mut s.restart_explorer);
-                let out = (s.settings.clone().expect("settings"), matches!(s.symbols, Some(Ok(()))), [Part::Folders, Part::Volume].map(|p| s.more.get(&p).map(Result::is_ok)), s.stop);
+                if self.settings.is_none() || s.version != self.version {
+                    self.settings = s.settings.clone().map(Arc::new);
+                    self.version = s.version;
+                    self.written = None;
+                }
+                let out = (self.settings.clone().expect("settings"), matches!(s.symbols, Some(Ok(()))), [Part::Folders, Part::Volume].map(|p| s.more.get(&p).map(Result::is_ok)), s.stop);
                 drop(s);
                 if restart {
                     self.kill_explorer();
@@ -510,7 +530,10 @@ impl Worker {
                 out
             };
             if !stop {
-                self.write_cfgs(&settings);
+                if self.written.is_none_or(|at| at.elapsed() >= Duration::from_secs(10)) {
+                    self.write_cfgs(&settings);
+                    self.written = Some(Instant::now());
+                }
                 for part in [Part::Folders, Part::Volume] {
                     if wanted(part, &settings) && !self.asked.contains(&part) {
                         self.asked.push(part);
