@@ -6,6 +6,8 @@
 use crate::art;
 use crate::plate::Plate;
 use crate::wall::{View, Wall};
+use std::cell::RefCell;
+use std::collections::HashMap;
 use std::f32::consts::PI;
 
 fn smooth(a: f32, b: f32, v: f32) -> f32 {
@@ -142,32 +144,55 @@ fn field(text: &str, unit: f32, each: &[f32], pad: f32, w: usize, h: usize) -> V
     field_at(text, unit, each, pad, w, h)
 }
 
+thread_local! {
+    /// How far from each sign of the last text every pixel near it was, by
+    /// all that decides it: from one minute to the next most signs stay.
+    static SIGNS: RefCell<HashMap<(char, [u32; 6], usize, usize), Vec<f32>>> = RefCell::default();
+}
+
 fn field_at(text: &str, unit: f32, each: &[f32], pad: f32, w: usize, h: usize) -> Vec<f32> {
     let (mut out, reach) = (vec![unit; w * h], pad / unit);
-    for (n, (c, x, wide)) in row(text).0.into_iter().enumerate() {
-        let tall = each[n] / unit;
-        let y = (tall * 0.5).min(1.45);
-        let parts = if c == ':' { vec![vec![I(S / 2.0, y, S / 2.0, y + 0.001)]] } else { strokes(c, tall) };
-        let x0 = ((x - reach) * unit + pad).floor().max(0.0) as usize;
-        let x1 = (((x + wide + reach) * unit + pad).ceil() as usize).min(w);
-        for py in 0..h {
-            for px in x0..x1 {
-                let (u, v) = ((px as f32 + 0.5 - pad) / unit - x, (py as f32 + 0.5 - pad) / unit);
-                let mut d = 9.0f32;
-                for part in &parts {
-                    let e = part.iter().fold(9.0f32, |e, p| e.min(far(*p, u, v)));
-                    // Where two strokes meet they flow into each other.
-                    let (k, near) = (0.15, (d - e).abs());
-                    let m = (k - near).max(0.0) / k;
-                    d = d.min(e) - if parts.len() > 1 { m * m * k / 4.0 } else { 0.0 };
+    SIGNS.with_borrow_mut(|kept| {
+        let mut used = Vec::new();
+        for (n, (c, x, wide)) in row(text).0.into_iter().enumerate() {
+            let tall = each[n] / unit;
+            let x0 = ((x - reach) * unit + pad).floor().max(0.0) as usize;
+            let x1 = (((x + wide + reach) * unit + pad).ceil() as usize).min(w);
+            let key = (c, [x, wide, tall, unit, pad, reach].map(f32::to_bits), w, h);
+            let near = kept.entry(key).or_insert_with(|| {
+                let y = (tall * 0.5).min(1.45);
+                let parts = if c == ':' { vec![vec![I(S / 2.0, y, S / 2.0, y + 0.001)]] } else { strokes(c, tall) };
+                let mut near = Vec::with_capacity(x1.saturating_sub(x0) * h);
+                for py in 0..h {
+                    for px in x0..x1 {
+                        let (u, v) = ((px as f32 + 0.5 - pad) / unit - x, (py as f32 + 0.5 - pad) / unit);
+                        let mut d = 9.0f32;
+                        for part in &parts {
+                            let e = part.iter().fold(9.0f32, |e, p| e.min(far(*p, u, v)));
+                            // Where two strokes meet they flow into each other.
+                            let (k, near) = (0.15, (d - e).abs());
+                            let m = (k - near).max(0.0) / k;
+                            d = d.min(e) - if parts.len() > 1 { m * m * k / 4.0 } else { 0.0 };
+                        }
+                        near.push((d - S / 2.0) * unit);
+                    }
                 }
-                let (i, s) = (py * w + px, (d - S / 2.0) * unit);
-                if s < out[i] {
-                    out[i] = s;
+                near
+            });
+            let mut at = 0;
+            for py in 0..h {
+                for px in x0..x1 {
+                    let (i, s) = (py * w + px, near[at]);
+                    at += 1;
+                    if s < out[i] {
+                        out[i] = s;
+                    }
                 }
             }
+            used.push(key);
         }
-    }
+        kept.retain(|k, _| used.contains(k));
+    });
     out
 }
 
@@ -796,6 +821,47 @@ pub fn draw(clock: &Clock, size: &Size, back: &Back, land: Option<&Land>) -> Opt
 mod tests {
     use super::*;
     use crate::wall::Lies;
+
+    /// field_at as it was before each sign was kept.
+    fn field_anew(text: &str, unit: f32, each: &[f32], pad: f32, w: usize, h: usize) -> Vec<f32> {
+        let (mut out, reach) = (vec![unit; w * h], pad / unit);
+        for (n, (c, x, wide)) in row(text).0.into_iter().enumerate() {
+            let tall = each[n] / unit;
+            let y = (tall * 0.5).min(1.45);
+            let parts = if c == ':' { vec![vec![I(S / 2.0, y, S / 2.0, y + 0.001)]] } else { strokes(c, tall) };
+            let x0 = ((x - reach) * unit + pad).floor().max(0.0) as usize;
+            let x1 = (((x + wide + reach) * unit + pad).ceil() as usize).min(w);
+            for py in 0..h {
+                for px in x0..x1 {
+                    let (u, v) = ((px as f32 + 0.5 - pad) / unit - x, (py as f32 + 0.5 - pad) / unit);
+                    let mut d = 9.0f32;
+                    for part in &parts {
+                        let e = part.iter().fold(9.0f32, |e, p| e.min(far(*p, u, v)));
+                        let (k, near) = (0.15, (d - e).abs());
+                        let m = (k - near).max(0.0) / k;
+                        d = d.min(e) - if parts.len() > 1 { m * m * k / 4.0 } else { 0.0 };
+                    }
+                    let (i, s) = (py * w + px, (d - S / 2.0) * unit);
+                    if s < out[i] {
+                        out[i] = s;
+                    }
+                }
+            }
+        }
+        out
+    }
+
+    #[test]
+    fn kept_signs_make_the_same_numbers() {
+        // One minute after the other, and the hour that turns.
+        for (unit, pad) in [(40.0, 9.0), (90.0, 18.0)] {
+            for text in ["10:41", "10:42", "10:42", "9:59", "10:00", "12:07", "1:07"] {
+                let each = vec![unit * 1.7; text.chars().count()];
+                let (w, h) = ((row(text).1 * unit + pad * 2.0).ceil() as usize, (unit * 1.7 + pad * 2.0).ceil() as usize);
+                assert!(field_at(text, unit, &each, pad, w, h) == field_anew(text, unit, &each, pad, w, h), "{text} at {unit}");
+            }
+        }
+    }
 
     #[test]
     fn a_hill_is_found() {

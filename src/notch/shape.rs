@@ -52,6 +52,26 @@ pub struct Over<'a> {
     pub clip: [i32; 4],
 }
 
+/// What stays of the picture while the shape does: for each pixel its color
+/// before anything lies on it (or, outside of it, what is there), how much of
+/// it the shape covers, and how far outside of it it is.
+#[derive(Default)]
+pub struct Body {
+    key: Option<Kept>,
+    p: Vec<[f32; 4]>,
+    cover: Vec<f32>,
+    out: Vec<f32>,
+}
+
+/// All that those depend on.
+#[derive(PartialEq)]
+struct Kept {
+    wide: i32,
+    tall: i32,
+    s: u32,
+    shape: Shape,
+}
+
 /// As `hypot`, which is far slower because it is exact for all numbers.
 #[inline(always)]
 fn far(x: f32, y: f32) -> f32 {
@@ -134,6 +154,17 @@ impl Shape {
 
     /// All of it, with what lies on it, on this plate.
     pub fn draw(&self, plate: &mut Plate, s: f32, over: &mut [Over]) {
+        self.paint(plate, s, over, None);
+    }
+
+    /// The same, keeping in `body` what stays from one picture to the next
+    /// while the shape does: then only the edge that moves and what lies on
+    /// it are worked out again. The pixels are the same as without it.
+    pub fn draw_kept(&self, plate: &mut Plate, s: f32, over: &mut [Over], body: &mut Body) {
+        self.paint(plate, s, over, Some(body));
+    }
+
+    fn paint(&self, plate: &mut Plate, s: f32, over: &mut [Over], body: Option<&mut Body>) {
         let (wide, tall) = (plate.width, plate.height);
         let (ox, oy) = self.from();
         let (w, h) = (self.w, self.h);
@@ -150,11 +181,9 @@ impl Shape {
         let mut layers: Vec<_> = over.iter_mut().map(|o| (o.plate.width, o.plate.height, o.at, o.alpha, o.clip, o.plate.pixels() as &[[u8; 4]])).collect();
         layers.retain(|o| o.3 > 0.0);
         let near = 14.0;
-        for (i, to) in plate.pixels().iter_mut().enumerate() {
-            let (px, py) = (i as i32 % wide, i as i32 / wide);
-            debug_assert!(py < tall);
+        // Where a pixel is: how far outside the shape, and how much of it is covered.
+        let place = |px: i32, py: i32| {
             let (x, y) = ((px as f32 + 0.5) / s - ox, (py as f32 + 0.5) / s - oy);
-            let mut p = [0f32; 4];
             let out = self.out(x, y);
             let mut cover = (0.5 - out * s).clamp(0.0, 1.0);
             let beside = if x < 0.0 { -x } else { x - w };
@@ -164,11 +193,13 @@ impl Shape {
                     cover = corner(FLARE, beside, y, s);
                 }
             }
-            if cover <= 0.0 {
-                // The edge above it still belongs to it while it floats.
-                *to = if self.float && y < 0.0 && x > 0.0 && x < w { [0, 0, 0, 1] } else { [0; 4] };
-                continue;
-            }
+            (x, y, out, cover)
+        };
+        // What is outside of it.
+        let outside = |x: f32, y: f32| if self.float && y < 0.0 && x > 0.0 && x < w { [0, 0, 0, 1] } else { [0u8; 4] };
+        // Its color with its light and its edge, before anything lies on it.
+        let under = |x: f32, y: f32, out: f32, rim: Option<Rim>| {
+            let mut p = [0f32; 4];
             put(&mut p, back, self.fill);
             let inner = out <= 0.5 / s;
             // Fades where it comes out of the edge.
@@ -198,6 +229,55 @@ impl Shape {
                     put(&mut p, ink, 0.1 * on);
                 }
             }
+            p
+        };
+        // The same shape a second time in a row: from now on what stays is kept.
+        let key = Kept { wide, tall, s: s.to_bits(), shape: Shape { rim: None, drop: false, ..self.clone() } };
+        let kept = match body {
+            Some(body) if body.key.as_ref() == Some(&key) => {
+                if body.cover.is_empty() {
+                    let n = (wide * tall) as usize;
+                    (body.p, body.cover, body.out) = (Vec::with_capacity(n), Vec::with_capacity(n), Vec::with_capacity(n));
+                    for i in 0..n as i32 {
+                        let (x, y, out, cover) = place(i % wide, i / wide);
+                        let p = if cover <= 0.0 { outside(x, y).map(|v| v as f32) } else { under(x, y, out, None) };
+                        body.p.push(p);
+                        body.cover.push(cover);
+                        body.out.push(out);
+                    }
+                }
+                Some(&*body)
+            }
+            Some(body) => {
+                *body = Body { key: Some(key), ..Body::default() };
+                None
+            }
+            None => None,
+        };
+        for (i, to) in plate.pixels().iter_mut().enumerate() {
+            let (px, py) = (i as i32 % wide, i as i32 / wide);
+            debug_assert!(py < tall);
+            let (x, y, out, cover, mut p);
+            if let Some(k) = kept {
+                (x, y) = ((px as f32 + 0.5) / s - ox, (py as f32 + 0.5) / s - oy);
+                (out, cover) = (k.out[i], k.cover[i]);
+                if cover <= 0.0 {
+                    *to = k.p[i].map(|v| v as u8);
+                    continue;
+                }
+                // Only the edge that moves is new.
+                p = if rim.is_some() && out <= 0.5 / s && out > -near { under(x, y, out, rim) } else { k.p[i] };
+            } else {
+                (x, y, out, cover) = place(px, py);
+                if cover <= 0.0 {
+                    // The edge above it still belongs to it while it floats.
+                    *to = outside(x, y);
+                    continue;
+                }
+                p = under(x, y, out, rim);
+            }
+            let inner = out <= 0.5 / s;
+            let hangs = if self.float { 1.0 } else { (y / 15.0).clamp(0.0, 1.0) };
             for (ow, oh, at, alpha, clip, pixels) in &layers {
                 let (lx, ly) = (px - at.0, py - at.1);
                 if lx < 0 || ly < 0 || lx >= *ow || ly >= *oh || px < clip[0] || py < clip[1] || px >= clip[2] || py >= clip[3] {
@@ -417,6 +497,35 @@ mod tests {
         // Clockwise: above, right, below, left.
         let at = [(100.0, -4.0), (190.0, 14.0), (100.0, 34.0), (0.0, 14.0)].map(|(x, y)| s.around(x, y).0);
         assert!(at.windows(2).all(|p| p[0] < p[1]) && at[3] < all, "{at:?} {all}");
+    }
+
+    #[test]
+    fn what_is_kept_is_the_same_picture() {
+        // Something that lies on it, with some see-through pixels.
+        let mut over = Plate::new(60, 20).unwrap();
+        over.pixels().iter_mut().enumerate().for_each(|(i, p)| *p = if i % 3 == 0 { [0; 4] } else { [(i % 200) as u8 / 2, 40, 90, 160] });
+        let rim = |how: How, turn: f32| Some(Rim { how, turn, c: Color(0x33aaff, 1.0), c2: Color(0xffffff, 1.0) });
+        let light = Look { light: true, ..shape(1.0, 1.0).look };
+        let mut cases: Vec<(Shape, f32)> = Vec::new();
+        for (w, h, k) in [(190.0, 34.0, 1.25), (412.0, 160.0, 1.0), (120.0, 7.0, 1.5)] {
+            for (float, thin, gloss, look) in [(false, false, true, shape(1.0, 1.0).look), (true, false, true, light), (false, true, false, shape(1.0, 1.0).look), (true, false, false, light)] {
+                let base = Shape { float, thin, gloss, look, ..shape(w, h) };
+                // The same shape for several pictures, with the edge moving and something held over it.
+                for (rim, drop) in [(None, false), (None, false), (rim(How::Spin, 0.1), false), (rim(How::Twin, 0.6), true), (rim(How::Pulse, 0.4), false), (rim(How::Flash, 0.9), false), (None, true)] {
+                    cases.push((Shape { rim, drop, ..base.clone() }, k));
+                }
+            }
+        }
+        let mut body = Body::default();
+        for (n, (s, k)) in cases.iter().enumerate() {
+            let (w, h) = s.size(*k);
+            let (mut plain, mut kept) = (Plate::new(w, h).unwrap(), Plate::new(w, h).unwrap());
+            let mut a = [Over { plate: &mut over, at: (20, 3), alpha: 0.8, clip: [0, 0, w, h] }];
+            s.draw(&mut plain, *k, &mut a);
+            let mut b = [Over { plate: &mut over, at: (20, 3), alpha: 0.8, clip: [0, 0, w, h] }];
+            s.draw_kept(&mut kept, *k, &mut b, &mut body);
+            assert!(plain.bytes() == kept.bytes(), "picture {n} differs");
+        }
     }
 
     const KINDS: [&str; 8] = ["pill", "dots", "round", "shiny", "robot", "cat", "one", "smile"];

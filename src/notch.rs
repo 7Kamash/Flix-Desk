@@ -23,7 +23,7 @@ use crate::sky::{self, Sky, Weather};
 use crate::snow;
 use mind::{Act, Mind, News, Said, Slide, Slot, Small, Wish};
 use serde_json::{json, Map, Value};
-use shape::{eyes, Eyes, How, Over, Rim, Shape};
+use shape::{eyes, Body, Eyes, How, Over, Rim, Shape};
 use std::cell::{Cell, RefCell};
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{Arc, Mutex};
@@ -700,8 +700,28 @@ struct Keeper {
     /// How far the icons were there when they were drawn.
     unfolded: f32,
     seconds: Instant,
+    /// What the picture on the screen was made of.
+    made: Option<Made>,
+    /// What stays of the shape's pixels while it keeps its size.
+    lasting: Body,
     #[cfg(test)]
     film: Vec<Plate>,
+}
+
+/// The same shape, at the same place, with the same pictures on it, makes the
+/// same picture: then the one that is shown stays.
+#[derive(PartialEq)]
+struct Made {
+    window: isize,
+    body: Shape,
+    k: u32,
+    at: (i32, i32),
+    layers: Vec<((i32, i32), u32, [i32; 4], (i32, i32), u64)>,
+}
+
+/// Tells pictures apart (FNV-1a over whole pixels).
+fn sum(pixels: &[[u8; 4]]) -> u64 {
+    pixels.iter().fold(0xcbf2_9ce4_8422_2325u64, |h, p| (h ^ u32::from_le_bytes(*p) as u64).wrapping_mul(0x100_0000_01b3))
 }
 
 /// Where its upper edge is, for a middle at this share of the screen.
@@ -728,7 +748,7 @@ impl Keeper {
         Self {
             shared, mind, window: std::ptr::null_mut(), screen: None, scale: 100, ear: std::ptr::null_mut(), rest: false, game: None, x: 0.5, held: None, keys: Default::default(), caps: None, looks: (false, true, false), weather: Weather::new(), city: None, chosen: None, snows: (false, false), chance: None, rolled: None, falls: 0,
             w: Way::rest(100.0), h: Way::rest(34.0), opens: Way::rest(0.0), icons: Way::rest(0.0), comes: Way::rest(1.0), side: 0, tip: None, inner: None, paged: None, plate: None, dots: Vec::new(), laid: None, warmth: Vec::new(), least: [0.0; 3], of: String::new(), small: 150.0, pointer: None, unfolds: None, sorts: None, press: None, coming: None, turned: now, field: None, tipped: None, label: std::ptr::null_mut(),
-            gaze: (0.0, 0.0), goal: (0.0, 0.0), looking: None, beat: None, lid: 1.0, blinks: None, blinked: now, lit: None, lit_next: now, dirty: true, turns: false, lives: None, stirs: false, bed: None, unfolded: -1.0, seconds: now,
+            gaze: (0.0, 0.0), goal: (0.0, 0.0), looking: None, beat: None, lid: 1.0, blinks: None, blinked: now, lit: None, lit_next: now, dirty: true, turns: false, lives: None, stirs: false, bed: None, unfolded: -1.0, seconds: now, made: None, lasting: Body::default(),
             #[cfg(test)]
             film: Vec::new(),
         }
@@ -1219,9 +1239,21 @@ impl Keeper {
             let at = (px + ((LEFT + (1.0 - come) * 16.0 * self.side as f32) * k).round() as i32, py + (TOP * k).round() as i32);
             all.push(Over { plate: page, at, alpha: open * come, clip: whole });
         }
-        body.draw(plate, k, &mut all);
         let x = middle(screen, self.scale, self.x);
         let at = (x - (pw as f32 / 2.0).round() as i32, screen.rect.top);
+        #[cfg(not(test))]
+        {
+            let layers = all.iter_mut().map(|o| (o.at, o.alpha.to_bits(), o.clip, (o.plate.width, o.plate.height), sum(o.plate.pixels()))).collect();
+            let made = Made { window: self.window as isize, body: body.clone(), k: k.to_bits(), at, layers };
+            if self.made.as_ref() == Some(&made) {
+                if !self.mind.hidden && unsafe { IsWindowVisible(self.window) } == 0 {
+                    unsafe { ShowWindow(self.window, SW_SHOWNOACTIVATE) };
+                }
+                return;
+            }
+            self.made = Some(made);
+        }
+        body.draw_kept(plate, k, &mut all, &mut self.lasting);
         #[cfg(test)]
         if std::env::var_os("GB_REAL").is_none() {
             let bytes = plate.bytes();

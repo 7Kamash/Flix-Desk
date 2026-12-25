@@ -101,6 +101,11 @@ impl Write {
     }
 }
 
+thread_local! {
+    /// Text formats by font, weight, size, line height, direction and wrapping.
+    static FORMATS: std::cell::RefCell<std::collections::HashMap<(String, bool, i32, u32, u32, bool, bool), (IDWriteTextFormat, f32)>> = Default::default();
+}
+
 fn write<T>(what: impl FnOnce(&Write) -> Result<T>) -> Result<T> {
     WRITE.with_borrow_mut(|w| {
         if w.is_none() {
@@ -169,14 +174,29 @@ pub fn words(text: &str, font: &Font, taste: &Taste, width: Option<f32>) -> Resu
         let name = HSTRING::from(if own || taste.font.is_empty() { font.name } else { &taste.font });
         // The fonts for the Quran have only the one weight.
         let weight = DWRITE_FONT_WEIGHT(if own { 400 } else if taste.weight > 0 { taste.weight as i32 } else { font.weight as i32 });
-        let from: Option<IDWriteFontCollection> = if own { w.own.as_ref().and_then(|c| c.cast().ok()) } else { w.system.clone() };
-        let format = w.factory.CreateTextFormat(&name, from.as_ref(), weight, DWRITE_FONT_STYLE_NORMAL, DWRITE_FONT_STRETCH_NORMAL, font.size, w!("ar"))?;
-        format.SetReadingDirection(if backwards(text) { DWRITE_READING_DIRECTION_RIGHT_TO_LEFT } else { DWRITE_READING_DIRECTION_LEFT_TO_RIGHT })?;
-        format.SetWordWrapping(if width.is_some() { DWRITE_WORD_WRAPPING_WRAP } else { DWRITE_WORD_WRAPPING_NO_WRAP })?;
-        // The line of letters is in the middle of its height, as in a page.
-        let (up, down) = heights(from.as_ref(), &name, weight).unwrap_or((1.08, 0.25));
-        let (high, base) = (font.size * font.line, font.size * ((font.line - up - down) / 2.0 + up));
-        format.SetLineSpacing(DWRITE_LINE_SPACING_METHOD_UNIFORM, high, base)?;
+        let (rtl, wraps) = (backwards(text), width.is_some());
+        // The same kind of words come again and again: their format is kept.
+        let key = (name.to_string(), own, weight.0, font.size.to_bits(), font.line.to_bits(), rtl, wraps);
+        let (format, base) = match FORMATS.with_borrow(|all| all.get(&key).cloned()) {
+            Some(known) => known,
+            None => {
+                let from: Option<IDWriteFontCollection> = if own { w.own.as_ref().and_then(|c| c.cast().ok()) } else { w.system.clone() };
+                let format = w.factory.CreateTextFormat(&name, from.as_ref(), weight, DWRITE_FONT_STYLE_NORMAL, DWRITE_FONT_STRETCH_NORMAL, font.size, w!("ar"))?;
+                format.SetReadingDirection(if rtl { DWRITE_READING_DIRECTION_RIGHT_TO_LEFT } else { DWRITE_READING_DIRECTION_LEFT_TO_RIGHT })?;
+                format.SetWordWrapping(if wraps { DWRITE_WORD_WRAPPING_WRAP } else { DWRITE_WORD_WRAPPING_NO_WRAP })?;
+                // The line of letters is in the middle of its height, as in a page.
+                let (up, down) = heights(from.as_ref(), &name, weight).unwrap_or((1.08, 0.25));
+                let (high, base) = (font.size * font.line, font.size * ((font.line - up - down) / 2.0 + up));
+                format.SetLineSpacing(DWRITE_LINE_SPACING_METHOD_UNIFORM, high, base)?;
+                FORMATS.with_borrow_mut(|all| {
+                    if all.len() >= 96 {
+                        all.clear();
+                    }
+                    all.insert(key, (format.clone(), base));
+                });
+                (format, base)
+            }
+        };
         let text: Vec<u16> = text.encode_utf16().collect();
         let layout = w.factory.CreateTextLayout(&text, &format, width.unwrap_or(10_000.0), 10_000.0)?;
         let all = DWRITE_TEXT_RANGE { startPosition: 0, length: text.len() as u32 };

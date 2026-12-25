@@ -34,6 +34,9 @@ const PEEK: usize = 2;
 /// So long the pointer waits at the edge until a hidden dock comes, and away
 /// from it until it hides again.
 const COME: u128 = 80;
+/// How often the pointer is looked at while it is far from a hidden row's
+/// edge. Near it, or while the row comes or goes, it is 30 or 15 ms as before.
+const FAR: u32 = 100;
 const LEAVE: u128 = 180;
 pub const WM_MOUSELEAVE: u32 = 0x02A3;
 
@@ -143,6 +146,8 @@ struct Ui {
     undo: Option<(usize, DockItem)>,
     menu: bool,
     last: Instant,
+    /// How often PEEK fires now; 0 while it doesn't.
+    pace: u32,
 }
 
 thread_local! {
@@ -331,6 +336,15 @@ impl Bar {
     /// A point along and across the row, on the canvas; and back.
     fn turn(&self, (along, across): (f32, f32)) -> (f32, f32) {
         if self.tall { (across, along) } else { (along, across) }
+    }
+
+    /// The pointer is in the third of the screen next to the edge it comes
+    /// out of: it may be there in a moment.
+    fn close(&self, p: (f32, f32)) -> bool {
+        let r = self.screen.rect;
+        let (here, from, until) = (self.turn(p), self.turn((r.left as f32, r.top as f32)), self.turn((r.right as f32, r.bottom as f32)));
+        let band = (until.1 - from.1) * 0.3;
+        if self.top { here.1 < from.1 + band } else { here.1 >= until.1 - band }
     }
 
     /// The canvas along the row, and across it.
@@ -866,12 +880,34 @@ impl Ui {
         }
         self.peek();
         self.layer();
-        unsafe {
-            match self.bars.iter().any(|b| b.hidden) {
-                true => SetTimer(self.ghost.window, PEEK, if self.look.hide == "behind" { 30 } else { 15 }, None),
-                false => KillTimer(self.ghost.window, PEEK) as usize,
-            }
+        self.pace();
+    }
+
+    /// While a row is hidden the pointer is looked at often near the edge it
+    /// comes out of, and while it comes or goes; further away less often, as
+    /// it can't ask for it from there.
+    fn pace(&mut self) {
+        let quick = if self.look.hide == "behind" { 30 } else { 15 };
+        let every = if !self.bars.iter().any(|b| b.hidden) {
+            0
+        } else if self.menu || self.drag.is_some() || self.placing || {
+            let p = pointer();
+            self.bars.iter().any(|b| b.hidden && (b.peek || b.since.is_some() || b.close((p.x as f32, p.y as f32))))
+        } {
+            quick
+        } else {
+            FAR
         };
+        if every != self.pace {
+            self.pace = every;
+            unsafe {
+                if every == 0 {
+                    KillTimer(self.ghost.window, PEEK);
+                } else {
+                    SetTimer(self.ghost.window, PEEK, every, None);
+                }
+            }
+        }
     }
 
     /// Behind the windows, or over them.
@@ -943,6 +979,7 @@ impl Ui {
         if behind && turned {
             self.layer();
         }
+        self.pace();
     }
 
     /// The whole row follows the hand, and goes to the edge that it comes near.
@@ -1562,6 +1599,7 @@ pub fn run(shared: Arc<Shared>, send: Sender<Event>) {
             accent: 0xFFFF_7A00,
             menu: false,
             last: Instant::now(),
+            pace: 0,
         };
         UI.with(|cell| *cell.borrow_mut() = Some(ui));
         shared.window.store(window as isize, Ordering::Release);
@@ -1624,7 +1662,7 @@ mod tests {
             RegisterClassW(&WNDCLASSW { lpfnWndProc: Some(DefWindowProcW), hInstance: GetModuleHandleW(std::ptr::null()), lpszClassName: name.as_ptr(), ..std::mem::zeroed() });
         }
         let ghost = Ghost { window: unsafe { create(true) }, canvas: None, alpha: 0.0, fading: false, away: false };
-        let mut ui = Ui { shared: shared.clone(), send, look: Look { items: Vec::new(), on: false, ..look.clone() }, arabic: true, on: false, bars: Vec::new(), pictures: HashMap::new(), sized: HashMap::new(), drag: None, ghost, undo: None, placing: false, carry: None, carried: false, picked: false, accent: 0, menu: false, last: Instant::now() };
+        let mut ui = Ui { shared: shared.clone(), send, look: Look { items: Vec::new(), on: false, ..look.clone() }, arabic: true, on: false, bars: Vec::new(), pictures: HashMap::new(), sized: HashMap::new(), drag: None, ghost, undo: None, placing: false, carry: None, carried: false, picked: false, accent: 0, menu: false, last: Instant::now(), pace: 0 };
         for item in &look.items {
             if let Some(picture) = super::super::icons::load(item, false) {
                 ui.pictures.insert(key(item, false), picture);
