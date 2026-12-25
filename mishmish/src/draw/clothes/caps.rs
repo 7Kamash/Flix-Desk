@@ -79,6 +79,19 @@ fn peak(r: &Round, foot: Circle, places: &[[f32; 4]]) -> (Vec<V2>, Limb) {
     (line, limb)
 }
 
+/// The line around two circles and all that is between them.
+fn ribbon((a, wa): (V2, f32), (b, wb): (V2, f32)) -> Vec<V2> {
+    let (way, far) = (b - a, (b - a).len());
+    let turn = way.y.atan2(way.x);
+    // Up to there the line is on the second one: all around if the first is in it.
+    let side = ((wa - wb) / far.max(1e-3)).clamp(-1.0, 1.0).acos();
+    let arc = |p: V2, w: f32, from: f32, to: f32| {
+        let count = ((to - from) / TAU * 48.0).ceil().max(1.0) as usize;
+        (0..=count).map(move |i| { let (s, c) = (turn + mix(from, to, i as f32 / count as f32)).sin_cos(); p + v(c, s) * w })
+    };
+    arc(b, wb, -side, side).chain(arc(a, wa, side, TAU - side)).collect()
+}
+
 impl Painter {
     /// A brim between two edges: the half of it that is before the hat, or the
     /// one behind that. Where it is turned up one sees what is below it.
@@ -1030,17 +1043,23 @@ impl Painter {
     /// All of something round along a limb, also where that points to you: from
     /// one place on it to another.
     fn cap_rounded(&self, limb: &Limb, (from, to): (f32, f32)) -> Result<ID2D1PathGeometry1> {
-        let count = (limb.long() * (to - from) / 1.4).ceil().max(4.0) as usize;
-        self.path(|sink| unsafe {
+        let count = (limb.long() * (to - from) / 3.5).ceil().max(4.0) as usize;
+        let round = |t: f32| (limb.at(t).0, limb.width(t));
+        // A ribbon around each two circles that follow each other.
+        let all = self.path(|sink| unsafe {
             sink.SetFillMode(D2D1_FILL_MODE_WINDING);
-            for i in 0..=count {
-                let t = mix(from, to, i as f32 / count as f32);
-                let (p, w) = (limb.at(t).0, limb.width(t));
-                let at = |k: usize| { let (s, c) = (k as f32 / 24.0 * TAU).sin_cos(); point(p + v(c, s) * w) };
-                sink.BeginFigure(at(0), D2D1_FIGURE_BEGIN_FILLED);
-                sink.AddLines(&(1..24).map(at).collect::<Vec<_>>());
+            for i in 0..count {
+                let [a, b] = [i, i + 1].map(|i| round(mix(from, to, i as f32 / count as f32)));
+                let line = ribbon(a, b);
+                sink.BeginFigure(point(line[0]), D2D1_FIGURE_BEGIN_FILLED);
+                sink.AddLines(&line[1..].iter().map(|p| point(*p)).collect::<Vec<_>>());
                 sink.EndFigure(D2D1_FIGURE_END_CLOSED);
             }
-        })
+        })?;
+        // It is drawn several times, and what lies on itself is slow: so only
+        // the line around all of them.
+        let mut done = Ok(());
+        let line = self.path(|sink| done = unsafe { all.Outline(None, 0.02, sink) })?;
+        done.map(|()| line)
     }
 }

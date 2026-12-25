@@ -91,7 +91,209 @@ impl Painter {
                     self.faded(stepped(k), v(16.0, 16.0), |me| me.food(Food::Apricot, 0.0))?;
                 }
             }
+            Show::Snow => self.snowballs(t, s, look, view)?,
+            Show::Shiver => {
+                // Its breath, which one can see.
+                for born in [0.65, 1.85] {
+                    let e = t - born;
+                    if !(0.0..1.25).contains(&e) {
+                        continue;
+                    }
+                    let shown = stepped(smooth(0.0, 0.15, e) * smooth(1.25, 0.35, e) * k);
+                    unsafe { self.dc.SetTransform(view) };
+                    for (i, (x, y, r)) in [(0.0f32, 0.0f32, 1.0f32), (6.0, -2.5, 0.75), (11.0, 0.5, 0.55)].into_iter().enumerate() {
+                        let at = borne(&s.pose, v(7.0, -57.0)) + v((x + 24.0 * smooth(0.0, 1.25, e)) * smooth(-0.1, 0.5, e), y - 9.0 * e);
+                        let r = r * (3.5 + 7.5 * smooth(0.0, 1.0, e)) + i as f32 * 0.4;
+                        self.glow(at, v(r, r * 0.8), &[(0.0, hex(0xF4F8FC), 0.62 * shown), (0.6, hex(0xDCE8F2), 0.34 * shown), (1.0, hex(0xDCE8F2), 0.0)])?;
+                    }
+                }
+            }
+            Show::Fire => self.campfire(t, all, s, look, view)?,
             _ => {}
+        }
+        Ok(())
+    }
+
+    /// A ball of snow about 0, that is a little uneven.
+    fn snowball(&mut self, r: f32) -> Result<()> {
+        let edge = |by: f32| -> Vec<V2> { (0..14).map(|i| { let a = i as f32 / 14.0 * PI * 2.0; let (sin, cos) = a.sin_cos(); v(cos, sin) * (r * (1.0 + 0.035 * (a * 3.0 + 0.6).sin() + 0.02 * (a * 5.0).cos()) + by) }).collect() };
+        let (line, body) = (self.through(&edge(0.5), true)?, self.through(&edge(0.0), true)?);
+        unsafe {
+            self.dc.FillGeometry(&line, self.ink(hex(0xA9BCCD), 1.0), None);
+            self.dc.FillGeometry(&body, self.ink(hex(0xE3EAF0), 1.0), None);
+        }
+        self.glow(v(-0.22 * r, -0.26 * r), v(r, r) * 0.85, &[(0.0, hex(0xFFFFFF), 1.0), (0.55, hex(0xFBFDFE), 0.8), (1.0, hex(0xF2F6F9), 0.0)])
+    }
+
+    /// The balls it makes, those that fly, and what is left of them.
+    fn snowballs(&mut self, t: f32, s: &Sight, look: &Look, view: &Matrix3x2) -> Result<()> {
+        let floor = s.above.unwrap_or(0.0);
+        let body = figure(look, &s.pose);
+        if let (Some(r), Some(a), Some(b)) = (habits::packed(t), body.hand(0), body.hand(1)) {
+            if r > 0.4 {
+                let at = habits::held(borne(&s.pose, a.to(b, 0.5) + v(0.0, -0.35 * r)), t);
+                unsafe { self.dc.SetTransform(&placed(at, 0.7 * t, v(1.0, 1.0), view)) };
+                self.snowball(r)?;
+            }
+        }
+        // Some of it falls out of its hands as it digs.
+        unsafe { self.dc.SetTransform(view) };
+        for i in 0..14 {
+            let mut dice = Dice::new(i as u64 * 17 + 3);
+            let born = if i < 9 { 0.45 + 0.14 * i as f32 } else { 3.35 + 0.13 * (i - 9) as f32 };
+            let e = t - born;
+            let life = dice.between(0.35, 0.55);
+            if (0.0..life).contains(&e) {
+                let at = v(dice.between(-13.0, 13.0) + dice.between(-30.0, 30.0) * e, floor - 9.0 - 62.0 * e + 175.0 * e * e);
+                self.flake(v(at.x, at.y.min(floor - 0.6)), dice.between(0.7, 1.7), smooth(life, life - 0.15, e));
+            }
+        }
+        if let Some(at) = habits::tossed(t, floor) {
+            unsafe { self.dc.SetTransform(&placed(at, t * 6.0, v(1.0, 1.0), view)) };
+            self.snowball(if t < habits::HITS[0] { 6.6 } else { 6.0 })?;
+        }
+        unsafe { self.dc.SetTransform(view) };
+        for (n, hits) in habits::HITS.into_iter().enumerate() {
+            let e = t - hits;
+            if !(0.0..1.7).contains(&e) {
+                continue;
+            }
+            let at = habits::hit(n, floor);
+            let puff = smooth(0.42, 0.0, e);
+            if puff > 0.0 {
+                let r = 7.0 + 16.0 * smooth(0.0, 0.35, e);
+                self.glow(at, v(r, r * 0.75), &[(0.0, hex(0xFFFFFF), 0.85 * puff), (0.5, hex(0xEAF1F7), 0.5 * puff), (1.0, hex(0xEAF1F7), 0.0)])?;
+            }
+            for i in 0..22 {
+                let mut dice = Dice::new((n * 100 + i) as u64 * 13 + 5);
+                let (way, fast) = (dice.between(-PI, 0.0), dice.between(18.0, 66.0));
+                let e = e - dice.between(0.0, 0.03);
+                let aside = way.cos() * fast * if n == 0 { 0.5 } else { 0.9 };
+                let to = at + v(aside * (1.0 - (-e * 2.6).exp()) / 1.3, way.sin() * fast * e + 130.0 * e * e);
+                let lies = to.y >= floor - 0.8;
+                self.flake(v(to.x, to.y.min(floor - 0.8)), dice.between(0.8, 2.2), smooth(1.7, if lies { 0.9 } else { 1.3 }, e));
+            }
+        }
+        // What stays on its head, until it laughs that off.
+        let cap = smooth(habits::HITS[1], habits::HITS[1] + 0.06, t) * smooth(6.9, 6.4, t);
+        if cap > 0.0 {
+            let top = borne(&s.pose, crate::body::figure::HEAD.0 + s.pose.nod + v(0.0, -s.pose.up - 18.5));
+            unsafe { self.dc.SetTransform(&placed(top, s.pose.lean + s.pose.tilt, v(1.0, 1.0), view)) };
+            for (more, color) in [(0.5, hex(0xA9BCCD)), (0.0, hex(0xF6F9FB))] {
+                for (x, y, r) in [(-6.5f32, 1.4f32, 3.2f32), (-1.5, -0.6, 4.6), (4.0, 0.2, 3.9), (8.0, 2.2, 2.3)] {
+                    self.oval(v(x, y), v(r * 1.15, r) * cap + v(more, more), color);
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// A bit of snow.
+    fn flake(&self, at: V2, r: f32, shown: f32) {
+        use windows::Win32::Graphics::Direct2D::D2D1_ELLIPSE;
+        for (more, color, much) in [(0.35, hex(0xA9BCCD), 0.55), (0.0, hex(0xF8FBFD), 1.0)] {
+            unsafe { self.dc.FillEllipse(&D2D1_ELLIPSE { point: super::painter::point(at), radiusX: r + more, radiusY: r * 0.85 + more }, self.ink(color, much * stepped(shown))) };
+        }
+    }
+
+    /// Three logs beside it, and what burns on them.
+    fn campfire(&mut self, t: f32, all: f32, s: &Sight, look: &Look, view: &Matrix3x2) -> Result<()> {
+        let floor = s.above.unwrap_or(0.0);
+        let at = v(habits::HEARTH, floor);
+        let (burns, goes) = (habits::burns(t), smooth(all, all - 0.55, t));
+        let flicker = 1.0 + 0.07 * (t * 11.3).sin() + 0.05 * (t * 17.9 + 1.0).sin() + 0.04 * (t * 29.0).sin();
+        unsafe { self.dc.SetTransform(view) };
+        if burns > 0.01 {
+            // Its light, on the ground and on who sits by it.
+            let light = burns * flicker;
+            self.glow(at + v(0.0, -15.0), v(56.0, 50.0), &[(0.0, hex(0xFFB347), 0.42 * light), (0.45, hex(0xFF8A30), 0.17 * light), (1.0, hex(0xFF7A20), 0.0)])?;
+            self.glow(at + v(0.0, -1.0), v(44.0, 5.0), &[(0.0, hex(0xFFC36B), 0.55 * light), (1.0, hex(0xFF8A30), 0.0)])?;
+        }
+        // Smoke: first of the match, and most of it when the fire is out.
+        for i in 0..5 {
+            let e = (t / 2.6 + i as f32 / 5.0).fract();
+            let much = (0.10 * burns + 0.26 * smooth(12.6, 13.6, t) * goes + 0.16 * smooth(2.2, 2.6, t) * smooth(4.2, 3.4, t)) * smooth(0.0, 0.2, e) * smooth(1.0, 0.4, e);
+            if much > 0.004 {
+                let r = 4.0 + 10.0 * e;
+                self.glow(at + v(3.5 * (e * 5.0 + i as f32).sin() + 4.0 * e, -30.0 * burns - 8.0 - 62.0 * e), v(r, r), &[(0.0, hex(0xB9BDC2), much), (0.6, hex(0xB9BDC2), 0.5 * much), (1.0, hex(0xB9BDC2), 0.0)])?;
+            }
+        }
+        // The one behind, the flames, and the two before them.
+        let logs = [(v(-14.0, -3.4), v(12.0, -5.6)), (v(-15.0, -2.6), v(8.0, -8.4)), (v(15.0, -2.6), v(-7.0, -8.0))];
+        for (n, (from, to)) in logs.into_iter().enumerate() {
+            if n == 1 {
+                self.flames(&placed(at + v(0.0, -4.0), 0.0, v(1.0, 1.0), view), t, burns, flicker)?;
+            }
+            let e = t - habits::LOGS[n];
+            if e < -0.25 || goes <= 0.0 {
+                continue;
+            }
+            // Out of its hand, and onto the ground.
+            let falls = v(-10.0, -13.0) * smooth(0.0, -0.25, e).powi(2);
+            unsafe { self.dc.SetTransform(&placed(at + falls, 0.0, v(1.0, 1.0), view)) };
+            let shown = stepped(smooth(-0.25, -0.12, e) * goes);
+            self.faded(shown, v(26.0, 20.0), |me| me.log(from, to, burns))?;
+        }
+        unsafe { self.dc.SetTransform(view) };
+        // What still glows between them.
+        let embers = smooth(2.6, 4.5, t) * goes * (0.75 + 0.25 * (t * 3.1).sin());
+        if embers > 0.01 {
+            self.glow(at + v(0.0, -4.5), v(11.0, 4.0), &[(0.0, hex(0xFFD071), 0.85 * embers), (0.5, hex(0xFF6A1F), 0.55 * embers), (1.0, hex(0xE0400A), 0.0)])?;
+        }
+        for i in 0..9 {
+            let e = (t * (0.62 + 0.05 * (i % 4) as f32) + i as f32 * 0.37).fract();
+            let shown = burns * smooth(0.0, 0.1, e) * smooth(1.0, 0.55, e);
+            if shown > 0.02 {
+                let x = 5.0 * ((i * 7 % 9) as f32 / 4.0 - 1.0) + 5.0 * (e * 6.0 + i as f32 * 1.7).sin();
+                let r = 0.95 - 0.45 * e;
+                self.glow(at + v(x, -14.0 - 50.0 * e), v(r, r) * 2.4, &[(0.0, hex(0xFFF0B0), shown), (0.45, hex(0xFFA63A), 0.8 * shown), (1.0, hex(0xFF7A20), 0.0)])?;
+            }
+        }
+        // The match in its hand.
+        let lit = smooth(1.72, 1.85, t) * smooth(2.75, 2.55, t);
+        if let Some(hand) = figure(look, &s.pose).hand(1).filter(|_| lit > 0.0) {
+            let from = borne(&s.pose, hand);
+            let tip = from + v(6.5, 3.5);
+            self.stroke(&[from, tip], hex(0x7A5230), lit, 1.5)?;
+            self.glow(tip + v(0.2, -1.6), v(5.5, 6.5), &[(0.0, hex(0xFFE9A0), 0.9 * lit), (0.35, hex(0xFFAE3D), 0.6 * lit), (1.0, hex(0xFF8A30), 0.0)])?;
+        }
+        Ok(())
+    }
+
+    /// Bark, and the cut at both of its ends.
+    fn log(&mut self, from: V2, to: V2, burns: f32) -> Result<()> {
+        let (dark, bark, light) = (hex(0x3B2415), hex(0x7C5234), hex(0xA87449));
+        self.stroke(&[from, to], dark, 1.0, 6.4)?;
+        self.stroke(&[from, to], bark, 1.0, 5.2)?;
+        let up = v(0.0, -1.3);
+        self.stroke(&[from.to(to, 0.08) + up, from.to(to, 0.80) + up], light, 0.85, 0.9)?;
+        self.stroke(&[from.to(to, 0.30) - up * 0.6, from.to(to, 0.62) - up * 0.6], dark, 0.55, 0.6)?;
+        self.oval(from, v(2.0, 2.7), dark);
+        self.oval(from, v(1.5, 2.2), hex(0xE2B77F));
+        self.ring(from, v(0.75, 1.1), hex(0xA87449), 1.0, 0.45);
+        // Black where the fire is.
+        self.stroke(&[from.to(to, 0.72), to], hex(0x1E1410), 0.55 * burns, 5.0)
+    }
+
+    fn flames(&mut self, view: &Matrix3x2, t: f32, burns: f32, flicker: f32) -> Result<()> {
+        if burns < 0.03 {
+            return Ok(());
+        }
+        // Each: from the middle, how wide, how high, and its own time.
+        const TONGUES: [(f32, f32, f32, f32); 3] = [(-5.2, 5.2, 21.0, 0.0), (5.4, 4.8, 18.5, 2.1), (0.0, 7.2, 32.0, 4.0)];
+        for (size, low, color, alpha) in [(1.0f32, 0.0f32, hex(0xF2621B), 0.88f32), (0.74, 0.6, hex(0xFF9A2B), 0.92), (0.50, 1.0, hex(0xFFD257), 0.95), (0.27, 1.2, hex(0xFFF6D2), 0.95)] {
+            for (x, wide, high, own) in TONGUES {
+                let wave = |f: f32, y: f32| (t * f + own - y * 2.6).sin();
+                let h = high * size * flicker * (0.90 + 0.12 * wave(7.7, 0.0)) * mix(0.25, 1.0, burns);
+                let w = wide * size * mix(0.5, 1.0, burns);
+                // It bends more the higher it is.
+                let p = |side: f32, y: f32, out: f32| v(x * mix(0.6, 1.0, size) + side * w * out + (1.5 * wave(6.1, y) + 0.8 * wave(10.3, y * 1.7)) * y * y * 1.7, low - h * y);
+                let line = self.through(&[p(0.0, -0.03, 0.0), p(-1.0, 0.10, 0.86), p(-1.0, 0.34, 0.90), p(-1.0, 0.66, 0.42), p(0.0, 1.0, 0.0), p(1.0, 0.62, 0.46), p(1.0, 0.32, 0.92), p(1.0, 0.10, 0.84)], true)?;
+                unsafe {
+                    self.dc.SetTransform(view);
+                    self.dc.FillGeometry(&line, self.ink(color, alpha * stepped(smooth(0.0, 0.35, burns))), None);
+                }
+            }
         }
         Ok(())
     }

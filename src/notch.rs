@@ -745,7 +745,7 @@ impl Keeper {
             self.shared.ready.store(false, Ordering::Relaxed);
             (self.city, self.chosen, self.chance) = (None, None, None);
             self.weather.end();
-            snow::set(0);
+            snow::end();
             if !self.window.is_null() {
                 self.untip();
                 self.field = None;
@@ -1696,7 +1696,11 @@ impl Keeper {
             _ => 0,
         };
         snow::from(shape.filter(|_| !calm).map(|(r, _)| (r.left, r.right, r.bottom)));
-        snow::set(snows);
+        if self.snows.1 && !self.rest {
+            snow::set(snows);
+        } else {
+            snow::end();
+        }
         if calm || !self.snows.0 {
             self.weather.end();
         } else {

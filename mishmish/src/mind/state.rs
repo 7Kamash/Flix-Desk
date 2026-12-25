@@ -195,6 +195,12 @@ impl State {
         sink(&mut self.needs.energy, 0.04, 0.05);
     }
 
+    /// In the snow, by itself.
+    pub fn romp(&mut self) {
+        rise(&mut self.needs.joy, 0.06);
+        sink(&mut self.needs.energy, 0.01, 0.05);
+    }
+
     pub fn stroke(&mut self) {
         self.care += (self.day.strokes % 5 == 0) as u32;
         self.day.strokes += 1;

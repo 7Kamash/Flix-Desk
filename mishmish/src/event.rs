@@ -30,6 +30,14 @@ pub enum Event {
         #[serde(default)]
         name: String,
     },
+    /// Snow lies on the desktop: where most of it is that can be reached, in
+    /// pixels, and how much there is in all, from 0 to 1. Nowhere: it is gone.
+    Snow {
+        #[serde(default)]
+        at: Option<[i32; 2]>,
+        #[serde(default)]
+        much: f32,
+    },
     // What the person does.
     Feed {
         #[serde(default)]
@@ -70,6 +78,8 @@ mod tests {
         assert_eq!(read(r#"{ "kind": "feed" }"#), Event::Feed { food: Food::Apricot });
         assert_eq!(read(r#"{ "kind": "music", "playing": true }"#), Event::Music { playing: true, tempo: None });
         assert_eq!(read(r#"{ "kind": "fullScreen", "screen": "\\\\.\\DISPLAY1", "game": true }"#), Event::FullScreen { screen: Some(r"\\.\DISPLAY1".into()), game: true });
+        assert_eq!(read(r#"{ "kind": "snow", "at": [300, 1392], "much": 0.5 }"#), Event::Snow { at: Some([300, 1392]), much: 0.5 });
+        assert_eq!(read(r#"{ "kind": "snow" }"#), Event::Snow { at: None, much: 0.0 });
         assert_eq!(read(r#"{ "kind": "fullScreen" }"#), Event::FullScreen { screen: None, game: false });
     }
 }

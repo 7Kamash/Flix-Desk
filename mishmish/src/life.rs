@@ -6,7 +6,7 @@ use crate::body::moves::KNOCKS;
 use crate::body::stunts;
 use crate::body::wear::{hat, thick};
 use crate::draw::props::Bubble;
-use crate::body::habits;
+use crate::body::habits::{self, HITS, LOGS};
 use crate::event::Event;
 use crate::look::{Lived, Look};
 use crate::geom::{mix, v, V2};
@@ -53,6 +53,10 @@ pub struct Status {
     pub in_bed: bool,
     /// The screen it is on; none when it is out of sight.
     pub screen: Option<String>,
+    /// Where its feet are, in pixels of the desktop, unless it is out of sight.
+    pub at: Option<[i32; 2]>,
+    /// What it shows just now.
+    pub shows: Option<Show>,
 }
 
 pub struct Life {
@@ -165,6 +169,11 @@ impl Life {
         }
     }
 
+    /// Where it plays with snow just now.
+    pub fn scoops(&self) -> Option<[i32; 2]> {
+        (self.body.showing().is_some_and(|(show, _)| show == Show::Snow)).then(|| [self.body.at.x as i32, self.body.at.y as i32])
+    }
+
     pub fn status(&self) -> Status {
         let (away, in_bed) = (self.body.is_away(), self.is_in_bed());
         Status {
@@ -180,6 +189,8 @@ impl Life {
             asleep: self.state().asleep,
             in_bed,
             screen: self.world.screens.get(self.world.screen_at(self.body.at - v(0.0, 2.0))).filter(|_| !away).map(|s| s.name.clone()),
+            at: (!away && !in_bed).then(|| [self.body.at.x.round() as i32, self.body.at.y.round() as i32]),
+            shows: self.body.showing().map(|(show, _)| show),
         }
     }
 
@@ -368,6 +379,10 @@ impl Life {
     }
 
     pub fn event(&mut self, event: &Event, time: Time) {
+        if let Event::Snow { at, much } = event {
+            // Said again and again, and nothing to be asked about.
+            return self.mind.snow(*at, *much, time.now);
+        }
         self.time = time;
         self.ask(|mind, seen, set| mind.event(event, seen, set));
         self.live();
@@ -466,6 +481,9 @@ fn voices(show: Show) -> &'static [(f32, Sound)] {
         Show::Butterfly => &[(5.5, Sound::Chirp)],
         Show::Juggle => &[(4.9, Sound::Chirp)],
         Show::Ache => &[(0.7, Sound::Groan)],
+        Show::Snow => &[(1.75, Sound::Comb), (HITS[0], Sound::Puff), (HITS[1], Sound::Puff), (6.0, Sound::Giggle)],
+        Show::Shiver => &[(0.65, Sound::Puff), (1.85, Sound::Puff)],
+        Show::Fire => &[(LOGS[0], Sound::Knock), (LOGS[1], Sound::Knock), (LOGS[2], Sound::Knock), (2.3, Sound::Puff), (5.2, Sound::Purr), (9.8, Sound::Hum)],
         Show::Rummage(_) => &[(0.95, Sound::Rustle), (1.75, Sound::Rustle), (2.6, Sound::Rustle), (3.2, Sound::Rustle)],
         Show::Fold(_) => &[(0.45, Sound::Rustle), (1.05, Sound::Rustle), (1.65, Sound::Rustle)],
         _ => &[],

@@ -61,7 +61,9 @@ struct Cut {
 
 /// How light something is there that faces this way.
 pub fn lit(n: V3, light: V3) -> f32 {
-    0.17 + 0.66 * (0.5 + 0.5 * n.dot(light)).max(0.0).powf(1.25)
+    // To the power of 1.25: this is asked for every lock.
+    let x = (0.5 + 0.5 * n.dot(light)).max(0.0);
+    0.17 + 0.66 * x * x.sqrt().sqrt()
 }
 
 /// The part of `to` that lies along the skin at `at`.

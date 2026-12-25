@@ -14,6 +14,7 @@ mod dock;
 mod early;
 mod engine;
 mod face;
+mod flurry;
 mod friend;
 mod hold;
 mod icons;
@@ -703,12 +704,16 @@ fn show(app: &AppHandle, page: &str) {
         panel::open(&window, (s.window_wide, s.window_tall));
         let _ = window.show();
         let _ = window.set_focus();
-        // Nothing is drawn while it is minimised.
-        let page = window.clone();
+        // Nothing is drawn while it is minimised, and it needs less memory.
+        let (page, was) = (window.clone(), std::sync::atomic::AtomicBool::new(false));
         window.on_window_event(move |event| {
             if let WindowEvent::Resized(_) = event {
                 let webview: &tauri::Webview = page.as_ref();
-                let _ = if page.is_minimized().unwrap_or(false) { webview.hide() } else { webview.show() };
+                let small = page.is_minimized().unwrap_or(false);
+                let _ = if small { webview.hide() } else { webview.show() };
+                if was.swap(small, std::sync::atomic::Ordering::Relaxed) != small {
+                    over::lean(&page, small);
+                }
             }
         });
     });

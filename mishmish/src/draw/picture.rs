@@ -283,6 +283,109 @@ mod tests {
         }
     }
 
+    /// What a picture costs, in what it does most of the time.
+    #[test]
+    #[ignore]
+    fn what_a_picture_costs() {
+        use windows::Win32::Foundation::FILETIME;
+        use windows::Win32::System::Threading::{GetCurrentThread, GetThreadTimes};
+        let busy = || {
+            let mut t = [FILETIME::default(); 4];
+            let [a, b, k, u] = &mut t;
+            unsafe { GetThreadTimes(GetCurrentThread(), a, b, k, u).unwrap() };
+            [t[2], t[3]].map(|t| ((t.dwHighDateTime as u64) << 32 | t.dwLowDateTime as u64) as f64 / 1e7).iter().sum::<f64>()
+        };
+        let mut painter = painter().unwrap();
+        let look = Look::default();
+        let doll = Doll::new(&look, 1.4);
+        let looks = |t: f32| { let mut p = moves::stand(t); p.head = crate::geom::v((t * 1.3).sin() * 0.4, (t * 0.9).sin() * 0.2); p };
+        let ways: [(&str, &dyn Fn(f32) -> Pose); 5] = [("breathing", &moves::stand), ("looking around", &looks), ("walking", &|t| moves::walk(t * 60.0, 1.0, false)), ("sitting", &|t| moves::sit(t, true)), ("held", &|t| moves::held(t, 0.5))];
+        let target = canvas(&painter, 420, 330).unwrap();
+        println!("{} locks", doll.locks());
+        for (name, pose) in ways {
+            let dc = painter.dc.clone();
+            unsafe { dc.SetTarget(&target) };
+            let mut spent = [0.0; 3];
+            let mut begun = (busy(), std::time::Instant::now());
+            for n in 0..420 {
+                if n == 20 {
+                    (spent, begun) = ([0.0; 3], (busy(), std::time::Instant::now()));
+                }
+                let s = Sight { pose: pose(n as f32 / 60.0), above: Some(0.0), clock: n as f32 / 60.0, ..Sight::default() };
+                let to = view(1.4, 210.0, 300.0);
+                unsafe { dc.BeginDraw(); dc.Clear(None) };
+                let at = std::time::Instant::now();
+                painter.shadow(&s, &to).and_then(|_| painter.behind(&s, &look, &to)).unwrap();
+                spent[0] += at.elapsed().as_secs_f64();
+                let at = std::time::Instant::now();
+                painter.creature(&doll, &s.pose, &to).unwrap();
+                spent[1] += at.elapsed().as_secs_f64();
+                let at = std::time::Instant::now();
+                painter.around(&s, &look, &to).unwrap();
+                unsafe { dc.EndDraw(None, None).unwrap() };
+                spent[2] += at.elapsed().as_secs_f64();
+            }
+            println!("{name}: {:.2} ms of the thread, {:.2} ms in all: behind {:.2}, creature {:.2}, end {:.2}", (busy() - begun.0) * 2.5, begun.1.elapsed().as_secs_f64() * 2.5, spent[0] * 2.5, spent[1] * 2.5, spent[2] * 2.5);
+        }
+        unsafe { painter.dc.SetTarget(None) };
+    }
+
+    fn alone(painter: &mut Painter, doll: &Doll, pose: &Pose, to: &Matrix3x2) {
+        take(painter, 300, 300, |p| p.creature(doll, pose, to)).unwrap();
+    }
+
+    /// Locks that were combed for the picture before are as good as new ones.
+    #[test]
+    fn what_was_combed_before_looks_the_same_and_is_combed_seldom() {
+        let look = Look::default();
+        let fine = 1.4;
+        let doll = Doll::new(&look, fine);
+        let (mut one, to) = (painter().unwrap(), view(fine, 150.0, 260.0));
+        let parts = { alone(&mut one, &doll, &moves::stand(0.0), &to); one.combings };
+        assert!(parts > 5);
+        // Two breaths, 60 pictures a second.
+        for n in 1..=240 {
+            alone(&mut one, &doll, &moves::stand(n as f32 / 60.0), &to);
+        }
+        assert!(one.combings < parts * 241 / 3, "{} of {}", one.combings, parts * 241);
+        // A picture again is no work at all.
+        let was = one.combings;
+        alone(&mut one, &doll, &moves::stand(4.0), &to);
+        assert_eq!(one.combings, was);
+        let mut most = (0u8, 0.0f64);
+        for n in 0..24 {
+            let pose = if n < 12 { moves::stand(4.0 + n as f32 / 60.0) } else { moves::walk(n as f32 * 0.4, 1.0, false) };
+            let mut fresh = painter().unwrap();
+            let [a, b] = [&mut one, &mut fresh].map(|p| take(p, 300, 300, |p| p.creature(&doll, &pose, &to)).unwrap());
+            let off = || a.pixels.iter().zip(&b.pixels).map(|(a, b)| a.abs_diff(*b));
+            most = (most.0.max(off().max().unwrap()), most.1.max(off().map(|d| d as f64).sum::<f64>() / a.pixels.len() as f64));
+        }
+        println!("off by {} at most, {:.3} on average", most.0, most.1);
+        assert!(most.1 < 0.25, "{most:?}");
+        // Another look is combed at once.
+        let was = one.combings;
+        alone(&mut one, &Doll::new(&look, fine), &moves::stand(4.0), &to);
+        assert_eq!(one.combings, was + parts);
+    }
+
+    /// Long caps from all sides, and one after the other as on the screen: for
+    /// the eye, and to compare with another version.
+    #[test]
+    #[ignore]
+    fn its_long_caps() {
+        let mut painter = painter().unwrap();
+        for (name, clothes) in [("nightcap", r#"{"hat":{"kind":"nightcap"},"shirt":{"kind":"pajama"},"trousers":{"kind":"pajama"},"shoes":{"kind":"bunny"},"hand":{"kind":"teddy"}}"#), ("santa", r#"{"hat":{"kind":"santa"},"shirt":{"kind":"pajama"}}"#)] {
+            let look = wearing(clothes);
+            let doll = Doll::new(&look, 1.8);
+            for (way, pose) in [("turns", (&|i: usize| { let mut p = moves::stand(0.4); p.turn = i as f32 * 0.52; p.head = crate::geom::v((i as f32 * 1.7).sin() * 0.5, (i as f32).cos() * 0.3); p }) as &dyn Fn(usize) -> Pose), ("walks", &|i| moves::walk(i as f32 * 1.9, 1.0, false)), ("breathes", &|i| moves::stand(i as f32 / 12.0))] {
+                let picture = take(&mut painter, 1560, 660, |p| (0..12).try_for_each(|i| p.creature(&doll, &pose(i), &view(1.8, 130.0 + (i % 6) as f32 * 260.0, 310.0 + (i / 6) as f32 * 325.0)))).unwrap();
+                if let Some(to) = std::env::var_os("MM_OUT") {
+                    picture.save(&Path::new(&to).join(format!("{name}_{way}.png"))).unwrap();
+                }
+            }
+        }
+    }
+
     /// Its years on one sheet, for the eye.
     #[test]
     #[ignore]
@@ -337,9 +440,9 @@ mod tests {
         use crate::body::habits;
         use crate::look::Lived;
         use crate::wish::Show;
-        let (w, h, across) = (210u32, 230u32, 8u32);
+        let (w, h, across) = (320u32, 236u32, 8u32);
         let mut painter = painter().unwrap();
-        let shows = [Show::Trim, Show::Blow, Show::Groom, Show::Dust, Show::Peekaboo, Show::Drum, Show::Butterfly, Show::Bubbles, Show::Juggle, Show::Ache];
+        let shows = [Show::Trim, Show::Blow, Show::Groom, Show::Dust, Show::Peekaboo, Show::Drum, Show::Butterfly, Show::Bubbles, Show::Juggle, Show::Ache, Show::Snow, Show::Shiver, Show::Fire];
         let mut all: Vec<Picture> = Vec::new();
         let mut put = |lived: Lived, s: &Sight, painter: &mut Painter| {
             let look = Look { lived, ..Look::default() };
@@ -355,7 +458,11 @@ mod tests {
         }
         for show in shows {
             let long = habits::long(show);
-            let times = if show == Show::Trim { 16 } else { 8 };
+            let times = match show {
+                Show::Snow => 24,
+                Show::Trim | Show::Fire => 16,
+                _ => 8,
+            };
             for n in 0..times {
                 let t = long * (n as f32 + 0.5) / times as f32;
                 let stance = moves::show(show, t);

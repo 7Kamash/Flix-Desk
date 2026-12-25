@@ -608,7 +608,7 @@ mod tests {
     use super::*;
     use crate::wish::{Bin, Food, Paper};
 
-    const ALL: [Show; 32] = [Show::Trim, Show::Blow, Show::Groom, Show::Dust, Show::Peekaboo, Show::Drum, Show::Butterfly, Show::Bubbles, Show::Juggle, Show::Ache, Show::Rummage(Bin::Own), Show::Fold(Paper::Plane), Show::Wave, Show::Look, Show::Stretch, Show::Yawn, Show::Scratch, Show::Hop, Show::Laugh, Show::Shake, Show::Think, Show::Sulk, Show::Love, Show::Knock, Show::Eat(Food::Milk), Show::Wash, Show::Ball, Show::Bow, Show::Clap, Show::Spin, Show::Flip, Show::Kiss];
+    const ALL: [Show; 35] = [Show::Snow, Show::Shiver, Show::Fire, Show::Trim, Show::Blow, Show::Groom, Show::Dust, Show::Peekaboo, Show::Drum, Show::Butterfly, Show::Bubbles, Show::Juggle, Show::Ache, Show::Rummage(Bin::Own), Show::Fold(Paper::Plane), Show::Wave, Show::Look, Show::Stretch, Show::Yawn, Show::Scratch, Show::Hop, Show::Laugh, Show::Shake, Show::Think, Show::Sulk, Show::Love, Show::Knock, Show::Eat(Food::Milk), Show::Wash, Show::Ball, Show::Bow, Show::Clap, Show::Spin, Show::Flip, Show::Kiss];
 
     #[test]
     fn every_show_moves_softly_and_ends_at_rest() {

@@ -136,7 +136,7 @@ A small shape at the top of the screen with two eyes that follow your pointer, a
 
 **The weather falls from it.** Drops when it rains, flakes when it snows, small clouds when it is cloudy, and a glow when the sun shines, by the weather of your city, whichever you choose, or at random, changing by itself now and then. It is off until you turn it on.
 
-**And snow that piles up.** With a switch of its own: while the weather is snow, it falls from Notchi and stays on the taskbar and on your windows. Move the mouse through it to push it away and make balls of it, then take a ball and throw it. It stops for games and films.
+**And snow that piles up.** With a switch of its own: while the weather is snow, it falls from Notchi and stays on the taskbar, on your windows and on the clock of the desktop. Move a window, and its snow falls to the ground. Roll a ball with the mouse and it grows with the snow it gathers; throw it, or put one on another for a snowman. A third ball gives it a scarf, a fourth is too much for it. Mishmish plays in the snow, and when there is a lot of it he gets cold and lights a fire. It stops for games and films.
 
 **A shine of glass.** A soft light in the color of the program falls in from the corner and the edge catches it, as in the window of Flix Desk itself. It has a switch too.
 

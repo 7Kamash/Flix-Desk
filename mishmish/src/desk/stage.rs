@@ -29,7 +29,8 @@ pub fn reach(look: &Look, sight: &Sight) -> (f32, f32, f32) {
         // What flies out of the bin, or away from its hands. It hangs at a bin
         // that is high, and some of that lies on the floor by then.
         (_, Some((Show::Rummage(_), _))) => (150.0, 118.0, 54.0 + sight.above.unwrap_or(0.0)),
-        (_, Some((Show::Butterfly | Show::Bubbles | Show::Juggle, _))) => (104.0, 134.0, 0.0),
+        (_, Some((Show::Butterfly | Show::Bubbles | Show::Juggle | Show::Shiver, _))) => (104.0, 134.0, 0.0),
+        (_, Some((Show::Snow | Show::Fire, _))) => (112.0, 146.0, 0.0),
         (_, Some((Show::Fold(_), _))) => (152.0, 142.0, 0.0),
         // It turns over high above the ground, with all that it wears.
         (_, Some((Show::Stunt(..) | Show::Joy, _))) => (0.0, up + 64.0, 0.0),
@@ -132,5 +133,44 @@ impl Stage {
     /// Puts it on the screen.
     pub fn commit(&self) -> Result<()> {
         unsafe { self.device.Commit() }
+    }
+}
+
+/// It on the screen, 60 times a second as it is there: what the whole program
+/// needs for that. Off the screen, and without pauses, the processor is awake
+/// and everything looks much cheaper.
+#[cfg(test)]
+#[test]
+#[ignore]
+fn what_it_costs_on_the_screen() {
+    use super::window::Windows;
+    use crate::body::{moves, pose::Pose};
+    use windows::Win32::Foundation::FILETIME;
+    use windows::Win32::System::Threading::{GetCurrentProcess, GetProcessTimes};
+    let look = std::env::var("MM_LOOK").ok().and_then(|p| std::fs::read_to_string(p).ok()).and_then(|t| serde_json::from_str::<serde_json::Value>(t.trim_start_matches('\u{feff}')).ok()).and_then(|v| serde_json::from_value(v["mishmish"]["look"].clone()).ok()).unwrap_or_default();
+    let mut windows = Windows::new().unwrap();
+    let mut stage = Stage::new(windows.show, false).unwrap();
+    let busy = || {
+        let mut t = [FILETIME::default(); 4];
+        let [a, b, k, u] = &mut t;
+        unsafe { GetProcessTimes(GetCurrentProcess(), a, b, k, u).unwrap() };
+        [t[2], t[3]].map(|t| ((t.dwHighDateTime as u64) << 32 | t.dwLowDateTime as u64) as f64 / 1e7).iter().sum::<f64>()
+    };
+    let looks = |t: f32| { let mut p = moves::stand(t); p.head = v((t * 1.3).sin() * 0.4, (t * 0.9).sin() * 0.2); p };
+    let ways: [(&str, &dyn Fn(f32) -> Pose); 4] = [("breathing", &moves::stand), ("looking around", &looks), ("walking", &|t| moves::walk(t * 33.0, 1.0, false)), ("sitting", &|t| moves::sit(t, true))];
+    for (name, pose) in ways {
+        let (begun, mut was, mut n) = (std::time::Instant::now(), 0.0, 0);
+        while begun.elapsed().as_secs_f32() < 3.5 {
+            if n == 30 {
+                was = busy();
+            }
+            let sight = Sight { pose: pose(n as f32 / 60.0), above: Some(0.0), clock: n as f32 / 60.0, ..Sight::default() };
+            stage.draw(&sight, None, &look, 1.8, v(210.0, 260.0), (420, 300), None).unwrap();
+            windows.place((300, 300, 420, 300));
+            stage.commit().unwrap();
+            n += 1;
+            std::thread::sleep(std::time::Duration::from_secs_f64(n as f64 / 60.0).saturating_sub(begun.elapsed()));
+        }
+        println!("{name}: {:.2} ms a picture", (busy() - was) * 1000.0 / (n - 30) as f64);
     }
 }

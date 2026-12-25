@@ -8,6 +8,7 @@ use crate::geom::{bounds, mix, smooth, v, v3, Dice, V2, V3};
 use crate::look::Look;
 use std::collections::HashMap;
 use std::f32::consts::PI;
+use std::sync::atomic::{AtomicU64, Ordering};
 use windows::core::{Interface, Result};
 use windows::Win32::Graphics::Direct2D::Common::*;
 use windows::Win32::Graphics::Direct2D::*;
@@ -43,6 +44,8 @@ pub struct Doll {
     coats: Vec<Coat>,
     /// The longest and the widest of its locks.
     most: (f32, f32),
+    /// No other one has the same: what was combed is for this one.
+    own: u64,
 }
 
 impl Doll {
@@ -51,7 +54,8 @@ impl Doll {
         let dye = Dye::of(look);
         let coats: Vec<Coat> = figure(look, &Pose::default()).pieces.iter().filter_map(|p| Coat::new(look, p, &dye, fine)).collect();
         let most = coats.iter().flat_map(|c| &c.strands).fold((1.0f32, 1.0f32), |m, s| (m.0.max(s.way.len()), m.1.max(s.wide)));
-        Doll { look: look.clone(), dye, coats, most }
+        static NEXT: AtomicU64 = AtomicU64::new(1);
+        Doll { look: look.clone(), dye, coats, most, own: NEXT.fetch_add(1, Ordering::Relaxed) }
     }
 
     pub fn locks(&self) -> usize {
@@ -123,15 +127,92 @@ impl Shadow {
     fn on(&self, p: V2) -> f32 {
         let way = self.to - self.from;
         let t = ((p.x - self.from.x) * way.x + (p.y - self.from.y) * way.y) / (way.x * way.x + way.y * way.y).max(1e-3);
-        self.dark * smooth(self.wide, self.wide * 0.35, (p - self.from - way * t.clamp(0.0, 1.0)).len())
+        let off = p - self.from - way * t.clamp(0.0, 1.0);
+        if off.dot(off) >= self.wide * self.wide {
+            return 0.0;
+        }
+        self.dark * smooth(self.wide, self.wide * 0.35, off.len())
     }
+}
+
+/// Everything that decides where the locks of a part lie and which color they
+/// have, seen from its own place: where it is only moves all of them.
+#[derive(Clone, Default)]
+struct Way {
+    /// In units: how it is shaped, and what blows it.
+    lines: Vec<f32>,
+    /// Which way it is turned, and where the light is; from -1 to 1.
+    turns: Vec<f32>,
+    /// What is as soft as a shadow.
+    soft: Vec<f32>,
+    /// Where the ground is, if that touches it.
+    floor: Option<f32>,
+}
+
+impl Way {
+    fn of(piece: &Piece, pose: &Pose, light: V3, shadows: &[Shadow], ground: &Ground) -> (V2, Way) {
+        let mut way = Way { lines: vec![pose.wind.x, pose.wind.y, pose.fluff * 14.0], turns: vec![light.x, light.y, light.z], ..Way::default() };
+        let base = match &piece.solid {
+            Solid::Ball(b) => {
+                way.lines.extend([b.half.x, b.half.y, b.top * b.half.x, b.square.0 * 4.0, b.square.1 * 4.0]);
+                for n in [v3(1.0, 0.0, 0.0), v3(0.0, 1.0, 0.0), v3(0.0, 0.0, 1.0)].map(|n| b.turn.of(n)) {
+                    way.turns.extend([n.x, n.y, n.z]);
+                }
+                // As far down as its longest locks go.
+                let far = b.middle.dot(ground.down) + b.half.len() + 26.0;
+                if far > ground.floor {
+                    way.floor = Some(ground.floor - b.middle.dot(ground.down));
+                    way.turns.extend([ground.down.x, ground.down.y]);
+                }
+                b.middle
+            }
+            Solid::Limb(l) => {
+                let base = l.points[0];
+                way.lines.extend(l.points.iter().flat_map(|p| [p.x - base.x, p.y - base.y]).chain(l.wide.iter().copied()));
+                if pose.ground > 0.5 {
+                    way.floor = Some(ground.floor - base.dot(ground.down));
+                    way.turns.extend([ground.down.x, ground.down.y]);
+                }
+                base
+            }
+            _ => v(0.0, 0.0),
+        };
+        way.soft = shadows.iter().flat_map(|s| [s.from.x - base.x, s.from.y - base.y, s.to.x - base.x, s.to.y - base.y, s.wide, s.dark * 40.0]).collect();
+        (base, way)
+    }
+
+    /// Nobody could tell the two apart, a unit being `fine` pixels: nothing is
+    /// further than a fifth of one from its place.
+    fn alike(&self, o: &Way, fine: f32) -> bool {
+        let near = 0.2 / fine.max(0.1);
+        let within = |a: &[f32], b: &[f32], by: f32| a.len() == b.len() && a.iter().zip(b).all(|(a, b)| (a - b).abs() <= by);
+        // The widest part is about 34 units from its middle to its edge.
+        within(&self.turns, &o.turns, near / 34.0) && within(&self.lines, &o.lines, near) && within(&self.soft, &o.soft, near * 2.0) && match (self.floor, o.floor) {
+            (Some(a), Some(b)) => (a - b).abs() <= near,
+            (a, b) => a == b,
+        }
+    }
+}
+
+/// The locks of a part as they were combed last. While it is only moved, or not
+/// even that, the graphics card has them already.
+struct Combed {
+    batch: ID2D1SpriteBatch,
+    count: u32,
+    base: V2,
+    way: Way,
 }
 
 pub struct Painter {
     pub dc: ID2D1DeviceContext3,
     pub factory: ID2D1Factory4,
     device: ID2D1Device3,
-    batch: ID2D1SpriteBatch,
+    combed: HashMap<Part, Combed>,
+    /// Whose locks these are.
+    whose: u64,
+    /// How often one was combed.
+    #[cfg(test)]
+    pub combings: usize,
     hairs: Option<Hairs>,
     sprites: Vec<Sprite>,
     near: Vec<Sprite>,
@@ -170,7 +251,10 @@ impl Painter {
             let dc = gpu.device.CreateDeviceContext(D2D1_DEVICE_CONTEXT_OPTIONS_NONE)?;
             let caps = D2D1_STROKE_STYLE_PROPERTIES1 { startCap: D2D1_CAP_STYLE_ROUND, endCap: D2D1_CAP_STYLE_ROUND, dashCap: D2D1_CAP_STYLE_ROUND, lineJoin: D2D1_LINE_JOIN_ROUND, miterLimit: 1.0, ..Default::default() };
             Ok(Painter {
-                batch: dc.CreateSpriteBatch()?,
+                combed: HashMap::new(),
+                whose: 0,
+                #[cfg(test)]
+                combings: 0,
                 plain: dc.CreateSolidColorBrush(&tint(rgb(0.0, 0.0, 0.0), 1.0), None)?,
                 round: gpu.factory.CreateStrokeStyle(&caps, None)?,
                 factory: gpu.factory.clone(),
@@ -297,6 +381,7 @@ impl Painter {
             }
             dc.EndDraw(None, None)?;
             self.hairs = Some(Hairs { picture, cell });
+            self.combed.clear();
         }
         Ok(())
     }
@@ -416,6 +501,35 @@ impl Painter {
         self.sprites.append(&mut self.near);
     }
 
+    /// The locks of a part, combed anew if it isn't as it was: how many there
+    /// are, and how far they have moved since.
+    fn locks(&mut self, piece: &Piece, coat: &Coat, pose: &Pose, light: V3, shadows: &[Shadow], ground: &Ground, fine: f32) -> Result<(u32, V2)> {
+        let (base, way) = Way::of(piece, pose, light, shadows, ground);
+        if let Some(c) = self.combed.get(&piece.part).filter(|c| c.way.alike(&way, fine)) {
+            return Ok((c.count, base - c.base));
+        }
+        self.sprites.clear();
+        self.comb(piece, coat, pose, light, shadows, ground);
+        #[cfg(test)]
+        {
+            self.combings += 1;
+        }
+        let batch = match self.combed.remove(&piece.part) {
+            Some(c) => c.batch,
+            None => unsafe { self.dc.CreateSpriteBatch()? },
+        };
+        let count = self.sprites.len() as u32;
+        unsafe {
+            batch.Clear();
+            if let Some(first) = self.sprites.first() {
+                let step = size_of::<Sprite>() as u32;
+                batch.AddSprites(count, &first.place, Some(&first.from), Some(&first.color), Some(&first.way), step, step, step, step)?;
+            }
+        }
+        self.combed.insert(piece.part, Combed { batch, count, base, way });
+        Ok((count, v(0.0, 0.0)))
+    }
+
     /// Everything of it. `view` brings its units to pixels.
     pub fn creature(&mut self, doll: &Doll, pose: &Pose, view: &Matrix3x2) -> Result<()> {
         let fine = (view.M11 * view.M22 - view.M12 * view.M21).abs().sqrt();
@@ -447,22 +561,12 @@ impl Painter {
 
         let ground = Ground::of(pose);
         let grounds = (ground, if pose.ground > 0.5 { ground.turned(figure.neck, pose.tilt) } else { ground });
-        self.sprites.clear();
-        let mut ranges = Vec::with_capacity(figure.pieces.len());
-        for piece in &figure.pieces {
-            let from = self.sprites.len();
-            if let Some(coat) = doll.coats.iter().find(|c| c.part == piece.part) {
-                self.comb(piece, coat, pose, if piece.on_head { lights.1 } else { lights.0 }, match piece.part { Part::Trunk => &shadows, Part::Arm(_) => &below, _ => &[] }, if piece.on_head { &grounds.1 } else { &grounds.0 });
-            }
-            ranges.push((from as u32, (self.sprites.len() - from) as u32));
+        if self.whose != doll.own {
+            self.combed.clear();
+            self.whose = doll.own;
         }
         unsafe {
-            self.batch.Clear();
-            if let Some(first) = self.sprites.first() {
-                let step = size_of::<Sprite>() as u32;
-                self.batch.AddSprites(self.sprites.len() as u32, &first.place, Some(&first.from), Some(&first.color), Some(&first.way), step, step, step, step)?;
-            }
-            for (piece, (from, count)) in figure.pieces.iter().zip(ranges) {
+            for piece in &figure.pieces {
                 let (view, light) = if piece.on_head { (&head, lights.1) } else { (&whole, lights.0) };
                 self.dc.SetTransform(view);
                 if self.worn(doll, piece, pose, &shadows, light, view)? {
@@ -477,11 +581,13 @@ impl Painter {
                         self.below(doll, piece, light)?;
                     }
                 }
-                if let (Some(hairs), true) = (&self.hairs, count > 0) {
-                    self.dc.SetTransform(view);
+                let Some(coat) = doll.coats.iter().find(|c| c.part == piece.part) else { continue };
+                let (count, moved) = self.locks(piece, coat, pose, light, match piece.part { Part::Trunk => &shadows, Part::Arm(_) => &below, _ => &[] }, if piece.on_head { &grounds.1 } else { &grounds.0 }, fine)?;
+                if let (Some(hairs), Some(c), true) = (&self.hairs, self.combed.get(&piece.part), count > 0) {
+                    self.dc.SetTransform(&(Matrix3x2 { M11: 1.0, M12: 0.0, M21: 0.0, M22: 1.0, M31: moved.x, M32: moved.y } * *view));
                     // Their edges are soft in the drawings already.
                     self.dc.SetAntialiasMode(D2D1_ANTIALIAS_MODE_ALIASED);
-                    self.dc.DrawSpriteBatch(&self.batch, from, count, &hairs.picture, D2D1_BITMAP_INTERPOLATION_MODE_LINEAR, D2D1_SPRITE_OPTIONS_NONE);
+                    self.dc.DrawSpriteBatch(&c.batch, 0, count, &hairs.picture, D2D1_BITMAP_INTERPOLATION_MODE_LINEAR, D2D1_SPRITE_OPTIONS_NONE);
                     self.dc.SetAntialiasMode(D2D1_ANTIALIAS_MODE_PER_PRIMITIVE);
                 }
             }

@@ -48,6 +48,18 @@ pub fn there() -> bool {
     SHELVES.lock().unwrap().1.strong_count() > 0
 }
 
+/// Where the most snow lies, and how much there is of it, from 0 to 1.
+pub fn snow(at: Option<[i32; 2]>, much: f32) {
+    if let Some(its) = alive() {
+        its.event(Event::Snow { at, much });
+    }
+}
+
+/// Where he plays with snow at this moment.
+pub fn scoops() -> Option<[i32; 2]> {
+    alive()?.scoops()
+}
+
 /// Where he can be let go to sleep.
 pub fn bed(place: Option<[i32; 4]>) {
     if let Some(its) = alive() {

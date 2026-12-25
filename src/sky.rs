@@ -101,6 +101,17 @@ struct Cloud {
     size: f32,
     age: f32,
     life: f32,
+    /// No two are the same.
+    seed: u32,
+    /// As it was painted, for things as large as this.
+    painted: Option<(f32, Painted)>,
+}
+
+/// A picture of a cloud: how thick it is and how much light it gets, by pixel.
+struct Painted {
+    wide: usize,
+    tall: usize,
+    dots: Vec<[f32; 2]>,
 }
 
 impl Cloud {
@@ -111,20 +122,106 @@ impl Cloud {
 
     fn bounds(&self) -> [f32; 4] {
         let s = self.size;
-        [self.x - 24.0 * s, self.y - 14.0 * s, self.x + 24.0 * s, self.y + 11.0 * s]
+        [self.x - WIDE * s - 1.0, self.y - UP * s - 1.0, self.x + WIDE * s + 1.0, self.y + DOWN * s + 1.0]
     }
 
-    fn draw(&self, plate: &mut Plate, (x, y): (f32, f32), k: f32) {
-        let (s, much) = (self.size * k, self.much());
-        // A few round puffs over a flat lower side.
-        let puffs = [(-12.0, 1.0, 7.0), (-3.0, -4.0, 9.0), (8.0, -1.0, 8.0), (15.0, 2.0, 5.5), (1.0, 2.0, 8.0)];
-        plate.lay([x - 24.0 * s, y - 14.0 * s, x + 24.0 * s, y + 11.0 * s], |px, py| {
-            let inside = puffs.iter().map(|(cx, cy, r)| r * s - (px - x - cx * s).hypot(py - y - cy * s)).fold(f32::MIN, f32::max);
-            let edge = ((inside + 0.5) / 1.5).clamp(0.0, 1.0) * much;
-            let low = ((py - y) / (10.0 * s) + 0.5).clamp(0.0, 1.0);
-            let mix = |a: f32, b: f32| (a + (b - a) * low) as u8;
-            over_([mix(255.0, 178.0), mix(255.0, 196.0), mix(255.0, 220.0)], 0.94 * edge, [0; 3], 0.0)
+    fn draw(&mut self, plate: &mut Plate, (x, y): (f32, f32), k: f32) {
+        let (s, much, age) = (self.size * k, self.much(), self.age);
+        if self.painted.as_ref().is_none_or(|(at, _)| *at != s) {
+            self.painted = Some((s, Painted::new(s, self.seed)));
+        }
+        let Some((_, p)) = &self.painted else { return };
+        let (left, top) = (x - WIDE * s, y - UP * s);
+        // Small ones are far away, and thinner.
+        let thick = 0.72 + 0.24 * ((self.size - 0.55) / 0.5).clamp(0.0, 1.0);
+        // It billows, slowly: every row to its side, every column up and down.
+        let (first, high) = (left.max(0.0) as i32, top.max(0.0) as i32);
+        let aside: Vec<f32> = (0..p.tall as i32 + 2).map(|n| ((((high + n) as f32 + 0.5 - top) / s) * 0.21 + age * 0.55).sin() * 0.8 * s).collect();
+        let down: Vec<f32> = (0..p.wide as i32 + 2).map(|n| ((((first + n) as f32 + 0.5 - left) / s) * 0.13 + age * 0.40).sin() * 0.6 * s).collect();
+        plate.lay([left, top, x + WIDE * s, y + DOWN * s], |px, py| {
+            let u = px - left + aside[(py as i32 - high) as usize];
+            let v = py - top + down[(px as i32 - first) as usize];
+            let [a, light] = p.at(u - 0.5, v - 0.5);
+            if a <= 0.0 {
+                return [0.0; 4];
+            }
+            let mix = |a: f32, b: f32| (a + (b - a) * light) as u8;
+            over_([mix(112.0, 255.0), mix(126.0, 255.0), mix(150.0, 255.0)], a * thick * much, [0; 3], 0.0)
         });
+    }
+}
+
+/// How far a cloud reaches from its middle, when its size is 1.
+const WIDE: f32 = 42.0;
+const UP: f32 = 25.0;
+const DOWN: f32 = 15.0;
+
+/// Soft noise from 0 to 1.
+fn noise(x: f32, y: f32, seed: u32) -> f32 {
+    let dot = |x: i32, y: i32| {
+        let mut n = (x as u32).wrapping_mul(0x9E37_79B1) ^ (y as u32).wrapping_mul(0x85EB_CA77) ^ seed;
+        n = (n ^ n >> 15).wrapping_mul(0x2C1B_3C6D);
+        n = (n ^ n >> 12).wrapping_mul(0x297A_2D39);
+        (n ^ n >> 15) as f32 / u32::MAX as f32
+    };
+    let (i, j) = (x.floor(), y.floor());
+    let ease = |t: f32| t * t * (3.0 - 2.0 * t);
+    let (a, b, i, j) = (ease(x - i), ease(y - j), i as i32, j as i32);
+    (dot(i, j) * (1.0 - a) + dot(i + 1, j) * a) * (1.0 - b) + (dot(i, j + 1) * (1.0 - a) + dot(i + 1, j + 1) * a) * b
+}
+
+/// The same in several sizes, one in the other.
+fn billows(x: f32, y: f32, seed: u32) -> f32 {
+    let (mut sum, mut all, mut part, mut size) = (0.0, 0.0, 1.0, 1.0);
+    for n in 0..5 {
+        sum += part * noise(x * size, y * size, seed.wrapping_add(n * 977));
+        all += part;
+        (part, size) = (part * 0.55, size * 2.1);
+    }
+    sum / all
+}
+
+impl Painted {
+    fn new(s: f32, seed: u32) -> Painted {
+        let (wide, tall) = (((WIDE * 2.0 * s).ceil() as usize).max(2), (((UP + DOWN) * s).ceil() as usize).max(2));
+        let mut d = Dice(seed | 1);
+        // Heaps of air: high in the middle, and lower to both sides.
+        let heaps: Vec<[f32; 4]> = (0..9).map(|i| {
+            let x = (i as f32 - 4.0) * 6.6 + d.roll(-2.5, 2.5);
+            let r = 13.5 * (1.0 - (x / 40.0).powi(2)).max(0.15) * d.roll(0.72, 1.12);
+            [x, 5.5 - r * d.roll(0.45, 0.85), r * 1.2, r]
+        }).collect();
+        let much: Vec<f32> = (0..wide * tall).map(|i| {
+            let (x, y) = (((i % wide) as f32 + 0.5) / s - WIDE, ((i / wide) as f32 + 0.5) / s - UP);
+            let heap = heaps.iter().map(|[hx, hy, w, h]| 1.0 - ((x - hx) / w).powi(2) - ((y - hy) / h).powi(2)).fold(-2.0, f32::max);
+            // Its lower side is flat, and frayed.
+            let low = 1.0 - ((y - 4.0) / 8.0).clamp(0.0, 1.0).powi(2) * 1.3;
+            let torn = billows(x * 0.105 + 40.0, y * 0.14 + 40.0, seed) - 0.5;
+            let v = ((heap.min(low) + torn * 2.1) / 0.85).clamp(0.0, 1.0);
+            // Nothing is cut off at the sides.
+            let rim = ((WIDE - x.abs()) / 5.0).min((y + UP) / 4.0).min((DOWN - y) / 4.0).clamp(0.0, 1.0);
+            v * v * (3.0 - 2.0 * v) * rim
+        }).collect();
+        let dots = (0..wide * tall).map(|i| {
+            // The light comes from above, a little from the left, and less of
+            // it the more cloud it has gone through.
+            let (x, y) = ((i % wide) as f32, (i / wide) as f32);
+            let through: f32 = (1..=16).map(|n| {
+                let (x, y) = (x - n as f32 * 0.55 * s, y - n as f32 * s);
+                if x < 0.0 || y < 0.0 { 0.0 } else { much[y as usize * wide + x as usize] }
+            }).sum();
+            let own = billows(x / s * 0.24 + 9.0, y / s * 0.24, seed ^ 0x55) - 0.5;
+            [1.0 - (-much[i] * 3.2).exp(), ((-through * 0.085).exp() * 1.08 + own * 0.30).clamp(0.0, 1.0)]
+        }).collect();
+        Painted { wide, tall, dots }
+    }
+
+    fn at(&self, x: f32, y: f32) -> [f32; 2] {
+        let (i, j) = (x.floor(), y.floor());
+        let (a, b) = (x - i, y - j);
+        let dot = |x: f32, y: f32| if x < 0.0 || y < 0.0 || x as usize >= self.wide || y as usize >= self.tall { [0.0, 1.0] } else { self.dots[y as usize * self.wide + x as usize] };
+        let all = [dot(i, j), dot(i + 1.0, j), dot(i, j + 1.0), dot(i + 1.0, j + 1.0)];
+        std::array::from_fn(|n| (all[0][n] * (1.0 - a) + all[1][n] * a) * (1.0 - b) + (all[2][n] * (1.0 - a) + all[3][n] * a) * b)
     }
 }
 
@@ -160,8 +257,13 @@ pub struct Weather {
     done: bool,
     /// Which window it lies below, and what was drawn before this picture.
     below: HWND,
-    drawn: Option<[f32; 4]>,
+    drawn: Vec<[f32; 4]>,
+    /// The next picture can't wait: something other than clouds is new.
+    fresh: bool,
 }
+
+/// Clouds go a few pixels in a second: more pictures of them show nothing new.
+const SLOW: Duration = Duration::from_millis(46);
 
 /// A drop hangs at the edge for so long, and swells, before it lets go.
 const HANG: f32 = 0.55;
@@ -183,7 +285,8 @@ impl Weather {
             still: Instant::now(),
             done: true,
             below: std::ptr::null_mut(),
-            drawn: None,
+            drawn: Vec::new(),
+            fresh: true,
         }
     }
 
@@ -191,7 +294,7 @@ impl Weather {
     pub fn set(&mut self, sky: Option<Sky>) {
         if sky != self.sky {
             self.sky = sky;
-            self.done = false;
+            (self.done, self.fresh) = (false, true);
         }
     }
 
@@ -203,7 +306,7 @@ impl Weather {
             let by = (old.bottom - shape.bottom) as f32 / scale;
             self.bits.iter_mut().filter(|b| b.age > HANG).for_each(|b| b.y += by);
             self.bits.retain(|b| b.y >= 0.0);
-            (self.shape, self.scale, self.still, self.done) = (shape, scale, Instant::now(), false);
+            (self.shape, self.scale, self.still, self.done, self.fresh) = (shape, scale, Instant::now(), false, true);
         }
     }
 
@@ -211,7 +314,7 @@ impl Weather {
     pub fn end(&mut self) {
         self.bits.clear();
         self.clouds.clear();
-        (self.sky, self.glow, self.done, self.plate, self.drawn) = (None, 0.0, true, None, None);
+        (self.sky, self.glow, self.done, self.plate, self.drawn) = (None, 0.0, true, None, Vec::new());
         if !self.window.is_null() {
             unsafe { DestroyWindow(std::mem::replace(&mut self.window, std::ptr::null_mut())) };
         }
@@ -222,9 +325,19 @@ impl Weather {
         !self.done
     }
 
+    /// Whether the last picture, so long ago, is still good enough.
+    fn waits(&self, since: Duration) -> bool {
+        !self.fresh && since < SLOW && self.bits.is_empty() && self.glow == 0.0 && (matches!(self.sky, Some(Sky::Clouds(_))) || self.sky.is_none() && !self.clouds.is_empty())
+    }
+
     /// The next picture, below that window.
     pub fn frame(&mut self, over: HWND) {
-        let dt = self.last.elapsed().as_secs_f32().min(0.05);
+        let since = self.last.elapsed();
+        if self.below == over && self.waits(since) {
+            return;
+        }
+        self.fresh = false;
+        let dt = since.as_secs_f32().min(0.1);
         self.last = Instant::now();
         let half = (self.shape.right - self.shape.left) as f32 / 2.0 / self.scale;
         self.step(dt, half);
@@ -277,7 +390,7 @@ impl Weather {
             Some(Sky::Clouds(n)) if half > 0.0 => n as usize + 1,
             _ => 0,
         };
-        let reach = half + ASIDE - 30.0;
+        let reach = half + ASIDE - 46.0;
         for c in &mut self.clouds {
             c.age += dt;
             c.x += c.speed * dt;
@@ -292,7 +405,7 @@ impl Weather {
             let d = &mut self.dice;
             let x = d.roll(-reach, reach);
             let speed = d.roll(3.0, 9.0) * if d.roll(0.0, 1.0) < 0.5 { -1.0 } else { 1.0 };
-            let new = Cloud { x, y: d.roll(14.0, 44.0), speed, size: d.roll(0.55, 1.05), age: 0.0, life: d.roll(9.0, 22.0) };
+            let new = Cloud { x, y: d.roll(20.0, 46.0), speed, size: d.roll(0.55, 1.05), age: 0.0, life: d.roll(14.0, 30.0), seed: (d.roll(1.0, 9.0e6)) as u32, painted: None };
             // Not all of them at once, but for the first.
             if first || d.roll(0.0, 1.0) < dt * 1.5 {
                 self.clouds.push(new);
@@ -304,7 +417,7 @@ impl Weather {
         let k = self.scale;
         let (wide, tall) = (((half + ASIDE) * 2.0 * k).ceil() as i32, ((DEEP + 6.0) * k).ceil() as i32 + (self.shape.bottom - self.shape.top));
         if self.plate.as_ref().is_none_or(|p| (p.width, p.height) != (wide, tall)) {
-            (self.drawn, self.plate) = (None, Plate::new(wide, tall));
+            (self.drawn, self.plate) = (Vec::new(), Plate::new(wide, tall));
         }
         let Some(plate) = &mut self.plate else { return };
         if self.window.is_null() {
@@ -312,14 +425,13 @@ impl Weather {
         }
         let (middle, edge) = (wide as f32 / 2.0, (self.shape.bottom - self.shape.top) as f32);
         // Only what is new goes to the screen: what was drawn before, and now.
-        let now = self.bits.iter().map(|b| [b.x - 12.0, b.y - 14.0, b.x + 12.0, b.y + 8.0]).chain(self.clouds.iter().map(Cloud::bounds)).reduce(around);
-        let both = match (self.drawn, now) {
-            (Some(a), Some(b)) => Some(around(a, b)),
-            (a, b) => a.or(b),
-        };
+        let falls = self.bits.iter().map(|b| [b.x - 12.0, b.y - 14.0, b.x + 12.0, b.y + 8.0]).reduce(around);
+        let now: Vec<[f32; 4]> = falls.into_iter().chain(self.clouds.iter().map(Cloud::bounds)).collect();
         let fresh = self.below.is_null() || self.sky == Some(Sky::Sun) || self.glow > 0.0;
         let all = RECT { left: 0, top: 0, right: wide, bottom: tall };
-        let part = both.filter(|_| !fresh).map_or(all, |[l, t, r, b]| RECT { left: ((middle + l * k) as i32).max(0), top: ((edge + t * k) as i32).max(0), right: ((middle + r * k) as i32).min(wide), bottom: ((edge + b * k) as i32).min(tall) });
+        let parts: Vec<RECT> = if fresh { vec![all] } else {
+            apart(self.drawn.iter().chain(&now).copied()).into_iter().map(|[l, t, r, b]| RECT { left: ((middle + l * k) as i32).max(0), top: ((edge + t * k) as i32).max(0), right: ((middle + r * k) as i32).min(wide), bottom: ((edge + b * k) as i32).min(tall) }).filter(|r| r.right > r.left && r.bottom > r.top).collect()
+        };
         if self.glow > 0.0 {
             let (much, (w1, h1), (w2, h2)) = (self.glow, (half + ASIDE - 4.0, edge / k + 58.0), (half + 30.0, edge / k + 30.0));
             plate.fill(all, |x, y| {
@@ -328,18 +440,18 @@ impl Weather {
                 over_([0xFF, 0xD9, 0x8A], 0.6 * much * soft(w2, h2), [0xFF, 0xB3, 0x47], 0.45 * much * soft(w1, h1))
             });
         } else {
-            plate.fill(part, |_, _| [0.0; 4]);
+            parts.iter().for_each(|part| plate.fill(*part, |_, _| [0.0; 4]));
         }
         for b in &self.bits {
             let gone = 1.0 - ((b.y - DEEP * 0.55) / (DEEP * 0.45)).clamp(0.0, 1.0);
             b.draw(plate, (middle + b.x * k, edge + b.y * k), k, gone);
         }
-        for c in &self.clouds {
+        for c in &mut self.clouds {
             c.draw(plate, (middle + c.x * k, edge + c.y * k), k);
         }
         self.drawn = now;
         let at = ((self.shape.left + self.shape.right - wide) / 2, self.shape.top);
-        plate.show_part(self.window, at, &part);
+        parts.iter().for_each(|part| plate.show_part(self.window, at, part));
         if self.below != over {
             self.below = over;
             unsafe { SetWindowPos(self.window, over, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER | SWP_SHOWWINDOW) };
@@ -349,6 +461,18 @@ impl Weather {
 
 fn around(a: [f32; 4], b: [f32; 4]) -> [f32; 4] {
     [a[0].min(b[0]), a[1].min(b[1]), a[2].max(b[2]), a[3].max(b[3])]
+}
+
+/// Those that lie on each other, or nearly, become one.
+fn apart(all: impl Iterator<Item = [f32; 4]>) -> Vec<[f32; 4]> {
+    let mut out: Vec<[f32; 4]> = Vec::new();
+    for mut a in all {
+        while let Some(i) = out.iter().position(|b| a[0] < b[2] + 2.0 && b[0] < a[2] + 2.0 && a[1] < b[3] + 2.0 && b[1] < a[3] + 2.0) {
+            a = around(a, out.swap_remove(i));
+        }
+        out.push(a);
+    }
+    out
 }
 
 /// One color over another, as the screen wants them: blue, green and red
@@ -440,6 +564,48 @@ mod tests {
             let (sky, long) = chance(Some(before), 10);
             assert!(sky != before && long.as_secs() == 600);
             assert!((300..2700).contains(&chance(None, 0).1.as_secs()));
+        }
+    }
+
+    #[test]
+    fn clouds_alone_need_fewer_pictures_and_each_its_own_part() {
+        let ms = Duration::from_millis;
+        let mut w = Weather::new();
+        w.set(Some(Sky::Clouds(3)));
+        assert!(!w.waits(ms(5)), "the first one comes at once");
+        w.fresh = false;
+        assert!(w.waits(ms(16)) && !w.waits(ms(50)));
+        w.follow(RECT { left: 0, top: 0, right: 190, bottom: 40 }, 1.0);
+        assert!(!w.waits(ms(5)), "Notchi has moved");
+        w.fresh = false;
+        w.glow = 0.3;
+        assert!(!w.waits(ms(5)));
+        w.glow = 0.0;
+        w.bits.push(Bit { x: 0.0, y: 9.0, speed: 30.0, size: 2.0, age: 1.0, turn: 1.0 });
+        assert!(!w.waits(ms(5)), "what falls stays smooth");
+        w.bits.clear();
+        w.set(Some(Sky::Rain(1)));
+        w.fresh = false;
+        assert!(!w.waits(ms(5)));
+        // The last one joins the first two.
+        let (a, b, c) = ([0.0, 0.0, 10.0, 10.0], [30.0, 0.0, 40.0, 10.0], [9.0, 5.0, 31.0, 8.0]);
+        assert_eq!(apart([a, b].into_iter()), [a, b]);
+        assert_eq!(apart([a, b, c].into_iter()), [[0.0, 0.0, 40.0, 10.0]]);
+    }
+
+    /// Some clouds beside each other, on dark and on light.
+    #[test]
+    #[ignore]
+    fn a_picture_of_clouds() {
+        let mut plate = Plate::new(800, 300).unwrap();
+        plate.fill(RECT { left: 0, top: 0, right: 800, bottom: 300 }, |_, y| if y < 150.0 { [70.0, 44.0, 30.0, 255.0] } else { [240.0, 238.0, 236.0, 255.0] });
+        for i in 0..8 {
+            let mut c = Cloud { x: 0.0, y: 0.0, speed: 0.0, size: [1.05, 0.9, 0.75, 0.6][i % 4], age: 5.0, life: 30.0, seed: 7000 + 991 * i as u32, painted: None };
+            let k = if i % 4 < 2 { 2.0 } else { 1.0 };
+            c.draw(&mut plate, ([100.0, 330.0, 520.0, 680.0][i % 4], 90.0 + 150.0 * (i / 4) as f32), k);
+        }
+        if let Ok(to) = std::env::var("GB_OUT") {
+            std::fs::write(format!("{to}/clouds.bin"), plate.bytes()).unwrap();
         }
     }
 

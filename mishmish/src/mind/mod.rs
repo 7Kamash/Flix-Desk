@@ -103,6 +103,11 @@ pub struct Mind {
     low: bool,
     /// What it was allowed to do when it was last asked.
     may: Option<Does>,
+    /// Where most of the snow lies, when it plays with that, and when it is
+    /// cold from it.
+    snow: Option<V2>,
+    romps: f64,
+    freezes: f64,
     /// Where it could not get to, and until when it doesn't try again.
     avoid: Vec<(Place, f64)>,
 }
@@ -165,6 +170,9 @@ impl Mind {
             stunt: None,
             low: false,
             may: None,
+            snow: None,
+            romps: f64::INFINITY,
+            freezes: f64::INFINITY,
             avoid: Vec::new(),
         }
     }
@@ -334,7 +342,71 @@ impl Mind {
         }
     }
 
+    /// How it is with the snow now. It wants nothing of it at once.
+    pub fn snow(&mut self, at: Option<[i32; 2]>, much: f32, now: f64) {
+        self.snow = at.map(|[x, y]| crate::geom::v(x as f32, y as f32));
+        if self.snow.is_none() {
+            (self.romps, self.freezes) = (f64::INFINITY, f64::INFINITY);
+            self.plan.retain(|w| !matches!(w, Wish::Show(Show::Snow | Show::Shiver | Show::Fire)));
+            return;
+        }
+        if self.romps == f64::INFINITY {
+            self.romps = now + self.dice.between(10.0, 25.0) as f64;
+        }
+        if much > 0.55 && self.freezes == f64::INFINITY {
+            self.freezes = now + self.dice.between(40.0, 90.0) as f64;
+        } else if much < 0.45 {
+            self.freezes = f64::INFINITY;
+        }
+    }
+
+    /// It plays with the snow, or warms itself when there is much of it.
+    fn snowy(&mut self, seen: &Seen, set: &Settings) -> Option<Wish> {
+        let to_be = self.snow?;
+        let here = seen.ledges.iter().find(|l| Some(l.place) == seen.place)?;
+        // Beside it, to the right, there has to be room for what it does.
+        let room = |l: &Ledge, x: f32| l.within(x.min((l.right - 82.0 * seen.unit).max(l.left)), 40.0 * seen.unit);
+        if seen.now >= self.freezes {
+            self.freezes = seen.now + self.dice.between(240.0, 480.0) as f64;
+            // Not at once out into the cold again.
+            self.romps = self.romps.max(seen.now + 60.0);
+            self.plan = vec![Wish::Show(Show::Shiver), Wish::Show(Show::Fire), Wish::Sit { secs: self.dice.between(12.0, 30.0) }];
+            let x = room(here, seen.at.x);
+            let away = set.does.walk && seen.at.x - x > 4.0 * seen.unit;
+            return Some(if away { Wish::Go { place: here.place, x, fast: false } } else { self.plan.remove(0) });
+        }
+        if seen.now < self.romps || self.state.needs.energy < 0.2 {
+            return None;
+        }
+        self.romps = seen.now + self.dice.between(90.0, 300.0) as f64;
+        let u = seen.unit;
+        let on = self.home(seen, set);
+        let far = |l: &Ledge| (crate::geom::v(l.within(to_be.x, 0.0), l.y) - to_be).len();
+        let to = seen
+            .ledges
+            .iter()
+            .filter(|l| l.wide() > 80.0 * u && (set.screen.is_empty() || l.screen == on))
+            .filter(|l| Some(l.place) == seen.place || set.does.climb || matches!(l.place, Place::Floor(_)))
+            .filter(|l| !self.avoid.iter().any(|(place, _)| *place == l.place))
+            .filter(|l| self.full.as_ref().is_none_or(|(name, _)| seen.world.screens.get(l.screen).is_none_or(|s| s.name != *name)))
+            .min_by(|a, b| far(a).total_cmp(&far(b)))?;
+        let x = room(to, to_be.x);
+        let there = Some(to.place) == seen.place && (x - seen.at.x).abs() < 30.0 * u;
+        // Only where the snow is.
+        if far(to) > 60.0 * u || !there && !set.does.walk {
+            return None;
+        }
+        let place = to.place;
+        self.state.romp();
+        self.plan = vec![Wish::Show(Show::Snow); if self.dice.roll() < 0.4 { 2 } else { 1 }];
+        Some(if there { self.plan.remove(0) } else { Wish::Go { place, x, fast: self.old() < 0.5 } })
+    }
+
     pub fn event(&mut self, event: &Event, seen: &Seen, set: &Settings) -> Option<Wish> {
+        if let Event::Snow { at, much } = event {
+            self.snow(*at, *much, seen.now);
+            return None;
+        }
         self.pass(seen);
         // Whatever happens is noted; whether it does something about it is
         // another question.
@@ -667,6 +739,9 @@ impl Mind {
         if let Some(wish) = self.short_of(seen, set) {
             return self.say(wish);
         }
+        if let Some(wish) = self.snowy(seen, set) {
+            return self.say(wish);
+        }
         if set.does.paper && seen.now >= self.papers_at && self.state.needs.energy > 0.25 {
             return self.papers(seen, set);
         }
@@ -680,7 +755,7 @@ impl Mind {
 
     /// Something it is not taken away from by a song.
     fn calm(&self) -> bool {
-        matches!(self.thought, Some((Thought::Mosque, _))) || matches!(self.doing, Some(Wish::Show(Show::Knock | Show::Eat(_) | Show::Wash | Show::Trim | Show::Rummage(_) | Show::Fold(_))))
+        matches!(self.thought, Some((Thought::Mosque, _))) || matches!(self.doing, Some(Wish::Show(Show::Knock | Show::Eat(_) | Show::Wash | Show::Trim | Show::Rummage(_) | Show::Fold(_) | Show::Snow | Show::Shiver | Show::Fire)))
     }
 
     fn dance(&mut self, seen: &Seen) -> Option<Wish> {

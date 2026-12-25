@@ -32,6 +32,9 @@ pub fn long(show: Show) -> f32 {
         Show::Bubbles => 5.6,
         Show::Juggle => 5.4,
         Show::Ache => 3.6,
+        Show::Snow => 7.4,
+        Show::Shiver => 3.2,
+        Show::Fire => 15.0,
         _ => 0.0,
     }
 }
@@ -111,6 +114,51 @@ pub fn thrown(n: usize, t: f32) -> (V2, f32) {
     let to = v(-from - from.signum() * 5.0, -50.0);
     (low.to(to, fly) + v(0.0, -62.0 * 4.0 * fly * (1.0 - fly)), u * 1.4)
 }
+
+/// When it lets go of the first ball and of the second, and when they hit.
+pub const TOSSED: [f32; 2] = [2.65, 4.75];
+pub const HITS: [f32; 2] = [3.40, 5.60];
+/// From where they go.
+const LEAVES: [V2; 2] = [v(35.0, -67.0), v(0.0, -62.0)];
+/// Where the second one comes down: on its head.
+const CROWN: V2 = v(0.0, -101.0);
+
+/// How large the snowball in its hands is, if it has one.
+pub fn packed(t: f32) -> Option<f32> {
+    let first = 6.6 * smooth(0.45, 1.75, t);
+    let second = 6.0 * smooth(3.45, 4.15, t);
+    if (0.45..TOSSED[0]).contains(&t) { Some(first) } else if (3.45..TOSSED[1]).contains(&t) { Some(second) } else { None }
+}
+
+/// How far a ball is on its way out of the hands.
+fn leaving(n: usize, t: f32) -> f32 {
+    smooth(TOSSED[n] - 0.26, TOSSED[n], t)
+}
+
+/// Where the ball is that they hold at `hands`.
+pub fn held(hands: V2, t: f32) -> V2 {
+    if t < TOSSED[0] { hands.to(LEAVES[0], leaving(0, t)) } else { hands.to(LEAVES[1], leaving(1, t)) }
+}
+
+/// The one that flies, from between its feet; `floor` is how far below them
+/// the ground is.
+pub fn tossed(t: f32, floor: f32) -> Option<V2> {
+    let n = (0..2).find(|n| (TOSSED[*n]..HITS[*n]).contains(&t))?;
+    let p = (t - TOSSED[n]) / (HITS[n] - TOSSED[n]);
+    Some(LEAVES[n].to(hit(n, floor), p) + v(0.0, -[34.0, 52.0][n] * 4.0 * p * (1.0 - p)))
+}
+
+pub fn hit(n: usize, floor: f32) -> V2 {
+    if n == 0 { v(78.0, floor - 3.0) } else { CROWN }
+}
+
+/// How far the fire is beside it, and how much of it burns.
+pub const HEARTH: f32 = 52.0;
+pub fn burns(t: f32) -> f32 {
+    smooth(2.3, 4.2, t) * smooth(14.3, 12.2, t)
+}
+/// When each of the logs is put down.
+pub const LOGS: [f32; 3] = [0.55, 1.00, 1.45];
 
 pub fn show(what: Show, t: f32) -> Stance {
     let all = long(what);
@@ -202,6 +250,81 @@ pub fn show(what: Show, t: f32) -> Stance {
             let hurts = Face { open: [0.25; 2], squint: 0.5, brows: v(0.3, 0.8), mouth: Mouth { smile: -0.4, open: 0.30 + 0.12 * swing(t, 0.9), wide: 0.8 }, ..Face::default() };
             Pose { turn: 0.55 * sore, lean: 0.05 * sore, head: v(0.0, 0.22 * sore), size: v(1.0 + 0.02 * sore, 1.0 - 0.05 * sore), arms: [arm(-0.35 * sore, -1.0 * sore, 0.4 * sore), arm(-0.4 * sore, 0.9 * sore, -0.2 * sore)], face: Face::default().to(&hurts, sore), ..base }.into()
         }
+        Show::Snow => {
+            // Down to the snow twice, and each time up again with some of it.
+            let down = smooth(0.0, 0.45, t) * smooth(1.85, 1.40, t) + smooth(3.0, 3.35, t) * smooth(4.2, 3.85, t);
+            let has = smooth(0.1, 0.5, t) * smooth(TOSSED[0] + 0.35, TOSSED[0] + 0.05, t) + smooth(3.0, 3.35, t) * smooth(TOSSED[1] + 0.35, TOSSED[1] + 0.05, t);
+            let side = leaving(0, t) * smooth(3.12, 2.75, t);
+            let back = smooth(2.05, 2.30, t) * smooth(2.60, 2.35, t);
+            let high = leaving(1, t) * smooth(5.22, 4.85, t);
+            let looks_up = smooth(4.45, 4.75, t) * smooth(5.62, 5.55, t);
+            let (hurt, glad) = (smooth(5.58, 5.64, t) * smooth(6.20, 5.95, t), smooth(5.95, 6.25, t) * smooth(all, all - 0.35, t));
+            let r = packed(t).unwrap_or(5.0).max(3.0);
+            // It presses the ball together, from both sides.
+            let pats = (0.5 + 0.5 * swing(t, 0.30)) * (1.0 - down) * (1.0 - side - high).max(0.0) * 2.6;
+            let digs = v(2.5 * swing(t, 0.55), -1.5 * swing(t, 0.275)) * down;
+            let ball = v(0.0, -45.0).to(v(0.0, -13.0), down) + digs + v(-5.0, 6.0) * back;
+            let face = Face { gaze: v(0.0, 0.9 * down.max(0.5 * has)), mouth: Mouth { open: 0.16, ..Mouth::default() }, blush: 1.4, ..Face::default() }
+                .to(&Face { gaze: v(1.0, -0.2), mouth: Mouth { open: 0.5, ..Mouth::default() }, blush: 1.4, ..Face::default() }, smooth(2.1, 2.4, t) * smooth(3.3, 3.0, t))
+                .to(&Face { gaze: v(0.0, -1.0), mouth: Mouth { open: 0.35, ..Mouth::default() }, blush: 1.4, ..Face::default() }, looks_up)
+                .to(&Face { open: [0.0; 2], arch: -0.2, squint: 0.6, brows: v(0.5, 0.6), mouth: Mouth { smile: -0.1, open: 0.45, wide: 0.7 }, ..Face::default() }, hurt)
+                .to(&laughing(t), glad);
+            let mut pose = Pose {
+                size: v(1.0 + 0.04 * down + 0.05 * hurt, 1.0 - 0.15 * down - 0.07 * hurt + 0.03 * high),
+                nod: v(0.0, 3.4 * down + 2.0 * hurt),
+                head: v(0.35 * side, 0.26 * down - 0.26 * looks_up),
+                turn: -0.18 * back,
+                tilt: 0.09 * swing(t, 1.1) * glad,
+                up: 1.4 * swing(t, 0.24) * glad,
+                face,
+                ..base
+            };
+            pose.arms = [0, 1].map(|i| pose.arms[i].to(&arm(-0.05, 0.75, 0.35), glad));
+            for i in [0, 1] {
+                let from = if i == 0 { -1.0 } else { 1.0 };
+                pose = put(pose, i, ball + v(from * (r * 0.8 + 1.5 - pats), 1.0), has.min(1.0));
+                // The arms swing after it as it leaves them.
+                let after = [arm(0.55, 0.9, 0.7), arm(1.55, 0.6, 0.35)][i];
+                pose.arms[i] = pose.arms[i].to(&after, side).to(&arm(2.0, 0.55, 0.45), high);
+            }
+            pose.turn += 0.40 * side;
+            pose.into()
+        }
+        Show::Shiver => {
+            let shakes = k * (0.6 + 0.4 * swing(t, 1.6).abs());
+            let teeth = 0.5 + 0.5 * swing(t, 0.13);
+            let cold = Face { open: [0.72; 2], squint: 0.35, brows: v(0.35, 0.9), gaze: v(0.0, 0.25), mouth: Mouth { smile: -0.25, open: 0.12 + 0.22 * teeth, wide: 1.4 }, blush: 0.7, ..Face::default() };
+            Pose {
+                turn: 0.045 * swing(t, 0.105) * shakes,
+                nod: v(0.7 * swing(t, 0.09) * shakes, 1.8 * k),
+                size: v(1.0 - 0.03 * k, 1.0 - 0.045 * k),
+                head: v(0.0, 0.10 * k),
+                arms: [arm(-1.05 * k, (1.25 + 0.05 * swing(t, 0.11)) * k, -0.35 * k); 2],
+                fluff: 1.0 + 0.16 * k,
+                face: base.face.to(&cold, k),
+                ..base
+            }
+            .into()
+        }
+        Show::Fire => {
+            // It bends to the side with every log, and then with the light.
+            let lays = LOGS.iter().map(|at| smooth(at - 0.38, at - 0.05, t) * smooth(at + 0.30, at + 0.02, t)).sum::<f32>().min(1.0);
+            let lights = smooth(1.75, 2.10, t) * smooth(2.95, 2.55, t);
+            let bends = lays.max(lights);
+            let warm = smooth(2.9, 3.7, t) * smooth(13.6, 12.7, t);
+            let near = smooth(0.0, 0.3, t) * smooth(all, all - 0.9, t);
+            // Now and then it rubs its hands.
+            let rubs = smooth(7.0, 7.4, t) * smooth(9.2, 8.8, t);
+            let glad = Face { gaze: v(0.7, 0.35), blush: 1.0 + 0.8 * warm, squint: 0.25, mouth: Mouth { smile: 1.0, open: 0.16, wide: 1.0 }, ..Face::default() };
+            let enjoys = smooth(5.0, 5.5, t) * smooth(7.0, 6.6, t) + smooth(9.6, 10.1, t) * smooth(12.3, 11.9, t);
+            let face = base.face.to(&Face { gaze: v(0.8, 0.8), ..Face::default() }, bends * near).to(&glad.to(&Face { blush: 1.9, ..content() }, enjoys), warm);
+            let pose = Pose { turn: 0.50 * near, head: v(0.15 * near, 0.20 * bends), lean: 0.07 * bends + 0.03 * warm, nod: v(1.2 * bends, 2.4 * bends), size: v(1.0 + 0.02 * bends, 1.0 - 0.07 * bends), tilt: 0.05 * swing(t, 3.4) * warm, face, ..base };
+            let pose = put(pose, 1, v(34.0, -21.0), bends);
+            let sway = 1.4 * swing(t, 1.9);
+            let rub = v(0.0, 2.2 * swing(t, 0.34)) * rubs;
+            let pose = put(pose, 1, v(33.0, -41.0 + sway).to(v(25.0, -41.0), rubs) + rub, warm);
+            put(pose, 0, v(22.0, -36.0 - sway).to(v(21.0, -41.0), rubs) - rub, warm).into()
+        }
         _ => base.into(),
     }
 }
@@ -269,6 +392,23 @@ mod tests {
         }
         let all: Vec<V2> = (0..700).map(|i| butterfly(i as f32 / 100.0)).collect();
         assert!(all.windows(2).all(|w| (w[0] - w[1]).len() < 4.0));
+    }
+
+    #[test]
+    fn a_snowball_leaves_and_comes_down_and_the_fire_goes_out() {
+        let end = long(Show::Snow);
+        let all: Vec<V2> = (0..740).filter_map(|i| tossed(i as f32 / 100.0, 0.0)).collect();
+        assert!(all.len() > 140 && all.iter().all(|p| p.x.abs() < 80.0 && p.y > -140.0 && p.y < 0.0));
+        assert!(packed(0.0).is_none() && packed(2.0).unwrap() > 6.0 && packed(3.0).is_none() && packed(end).is_none());
+        // Never in its hands and in the air at once.
+        assert!((0..740).all(|i| packed(i as f32 / 100.0).is_none() || tossed(i as f32 / 100.0, 0.0).is_none()));
+        assert!(burns(0.0) == 0.0 && burns(8.0) == 1.0 && burns(long(Show::Fire)) == 0.0);
+        for what in [Show::Snow, Show::Shiver, Show::Fire] {
+            let n = (long(what) * 60.0) as usize;
+            let hands: Vec<_> = (0..=n).map(|i| show(what, i as f32 / 60.0).pose.arms).collect();
+            let far: Vec<_> = hands.windows(2).enumerate().filter(|(_, w)| (0..2).any(|i| (w[0][i].up - w[1][i].up).abs() > 0.35 || (w[0][i].forward - w[1][i].forward).abs() > 0.45)).map(|(n, w)| (n as f32 / 60.0, w[0], w[1])).collect();
+            assert!(far.is_empty(), "{what:?}: an arm jumps: {far:?}");
+        }
     }
 
     #[test]

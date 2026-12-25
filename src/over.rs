@@ -6,7 +6,7 @@ use crate::dock::glass::{compositor, soft, Compositor};
 use crate::process::wide;
 use std::sync::Once;
 use std::time::Duration;
-use tauri::{AppHandle, Manager};
+use tauri::{AppHandle, Manager, WebviewWindow};
 use windows::core::{Interface, Result};
 use windows::Win32::Foundation::HWND as Handle;
 use windows::Win32::System::WinRT::Composition::ICompositorDesktopInterop;
@@ -39,16 +39,22 @@ pub fn take_front(window: HWND) {
 /// The pages stay and go on, but the engine lets go of the memory that it
 /// doesn't need for that: for as long as a game fills a screen.
 pub fn spare(app: &AppHandle, on: bool) {
+    for window in app.webview_windows().into_values() {
+        // One that is minimised stays small after the game, too.
+        lean(&window, on || window.is_minimized().unwrap_or(false));
+    }
+}
+
+/// The same for one page.
+pub fn lean(window: &WebviewWindow, on: bool) {
     use webview2_com::Microsoft::Web::WebView2::Win32::*;
     let level = if on { COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW } else { COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_NORMAL };
-    for window in app.webview_windows().into_values() {
-        // An older engine doesn't know this, and stays as it is.
-        let _ = window.with_webview(move |page| unsafe {
-            if let Ok(view) = page.controller().CoreWebView2().and_then(|v| v.cast::<ICoreWebView2_19>()) {
-                let _ = view.SetMemoryUsageTargetLevel(level);
-            }
-        });
-    }
+    // An older engine doesn't know this, and stays as it is.
+    let _ = window.with_webview(move |page| unsafe {
+        if let Ok(view) = page.controller().CoreWebView2().and_then(|v| v.cast::<ICoreWebView2_19>()) {
+            let _ = view.SetMemoryUsageTargetLevel(level);
+        }
+    });
 }
 
 /// How much larger than at 96 DPI things are on this screen.

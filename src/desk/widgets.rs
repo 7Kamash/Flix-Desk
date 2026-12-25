@@ -10,7 +10,7 @@ use crate::prayer::{Reckoning, Today};
 use crate::texts::{self, Hadith, Verse, VERSES};
 use crate::voice::{self, Heard, Playing, What};
 use crate::wall::{Lies, Soft, Wall as Paper};
-use crate::{numbers, plate, setup};
+use crate::{numbers, plate, setup, snow};
 use std::cell::RefCell;
 use std::hash::{BuildHasher, Hash, Hasher};
 use std::time::{Duration, Instant};
@@ -104,6 +104,56 @@ fn destroy(window: HWND) {
     }
 }
 
+/// Where a picture begins from above: a row for each of its columns, or
+/// i32::MAX. Its shadow doesn't count, and neither does what is small beside
+/// it: the drops of water around the digits, or a line of small text.
+fn outline(pixels: &[[u8; 4]], width: usize) -> Vec<i32> {
+    let most = pixels.iter().map(|p| p[3]).max().unwrap_or(0) as u32;
+    let solid: Vec<bool> = pixels.iter().map(|p| p[3] as u32 * 5 > most * 2).collect();
+    let small = (pixels.len() / width.max(1)) as i32 / 8;
+    let mut large = vec![false; pixels.len()];
+    let mut seen = vec![false; pixels.len()];
+    for from in 0..pixels.len() {
+        if !solid[from] || seen[from] {
+            continue;
+        }
+        // All that hangs together with it.
+        let mut part = vec![from];
+        seen[from] = true;
+        let (mut l, mut t, mut r, mut b) = (i32::MAX, i32::MAX, 0, 0);
+        let mut n = 0;
+        while n < part.len() {
+            let (x, y) = (part[n] % width, part[n] / width);
+            (l, t, r, b) = (l.min(x as i32), t.min(y as i32), r.max(x as i32), b.max(y as i32));
+            for (near, is) in [(part[n].wrapping_sub(1), x > 0), (part[n] + 1, x + 1 < width), (part[n].wrapping_sub(width), y > 0), (part[n] + width, part[n] + width < pixels.len())] {
+                if is && solid[near] && !seen[near] {
+                    seen[near] = true;
+                    part.push(near);
+                }
+            }
+            n += 1;
+        }
+        if (r - l).max(b - t) >= small {
+            part.iter().for_each(|i| large[*i] = true);
+        }
+    }
+    let there = |i: usize| large.get(i).is_some_and(|l| *l);
+    let mut out = vec![i32::MAX; width];
+    // Row by row, as it lies in memory.
+    let mut left = width;
+    for i in 0..pixels.len() {
+        let x = i % width;
+        if out[x] == i32::MAX && there(i) && there(i + width) {
+            out[x] = (i / width) as i32;
+            left -= 1;
+            if left == 0 {
+                break;
+            }
+        }
+    }
+    out
+}
+
 /// One of them on one screen.
 struct Shown {
     window: HWND,
@@ -114,6 +164,18 @@ struct Shown {
     zk: f32,
     /// Everything it was drawn from.
     of: u64,
+    /// Its `outline`, for the snow; only the clock has one.
+    top: Vec<i32>,
+}
+
+impl Shown {
+    /// Snow lies on the clock, wherever that is now.
+    fn snows(&self, screen: &Screen) {
+        if !self.top.is_empty() {
+            let there = self.top.iter().map(|y| if *y == i32::MAX { *y } else { *y + self.at.1 }).collect();
+            snow::clock(&screen.name, Some((self.at.0, there)));
+        }
+    }
 }
 
 /// What the glass clock was cut from.
@@ -254,16 +316,24 @@ impl Widgets {
         self.sides.retain(|label, side| {
             let keep = screens.contains_key(label);
             if !keep {
+                snow::clock(&side.screen.name, None);
                 side.items.drain().for_each(|(_, i)| destroy(i.window));
             }
             keep
         });
+        // All the old names before any new one: two screens may have swapped.
+        for side in screens.iter().filter_map(|(label, s)| self.sides.get(label).filter(|side| side.screen.name != s.name)) {
+            snow::clock(&side.screen.name, None);
+        }
         for (label, screen) in screens {
             let wall = self.shared.walls.lock().unwrap().get(label).cloned().unwrap_or_default();
             let k = crate::over::scale(screen) as f32;
             match self.sides.get_mut(label) {
                 Some(side) if side.wall == wall && side.screen == *screen && side.k == k => {}
                 Some(side) => {
+                    if side.screen.name != screen.name {
+                        side.items.values().filter(|_| !self.hidden).for_each(|i| i.snows(screen));
+                    }
                     (side.wall, side.screen, side.k) = (wall, screen.clone(), k);
                     side.softs.clear();
                     side.ground = None;
@@ -660,6 +730,7 @@ impl Widgets {
                 let at = (left + x, top + y);
                 if s.at != at {
                     s.at = at;
+                    s.snows(&side.screen);
                     unsafe { SetWindowPos(s.window, std::ptr::null_mut(), at.0, at.1, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE) };
                 }
                 continue;
@@ -683,6 +754,9 @@ impl Widgets {
         side.items.retain(|name, i| {
             let keep = there.contains(name);
             if !keep {
+                if !i.top.is_empty() {
+                    snow::clock(&side.screen.name, None);
+                }
                 destroy(i.window);
             }
             keep
@@ -701,9 +775,14 @@ impl Widgets {
         }
     }
 
-    fn put(&self, side: &mut Side, name: &'static str, plate: plate::Plate, at: (i32, i32), spots: Vec<(Spot, [f32; 4])>, zk: f32, of: u64) {
-        let own = side.items.entry(name).or_insert_with(|| Shown { window: window(&self.shared), at, spots: Vec::new(), zk, of });
+    fn put(&self, side: &mut Side, name: &'static str, mut plate: plate::Plate, at: (i32, i32), spots: Vec<(Spot, [f32; 4])>, zk: f32, of: u64) {
+        let own = side.items.entry(name).or_insert_with(|| Shown { window: window(&self.shared), at, spots: Vec::new(), zk, of, top: Vec::new() });
         (own.at, own.spots, own.zk, own.of) = (at, spots, zk, of);
+        if name == "clock" {
+            let wide = plate.width as usize;
+            own.top = outline(plate.pixels(), wide);
+            own.snows(&side.screen);
+        }
         #[cfg(test)]
         if std::env::var_os("GB_REAL").is_none() {
             return tests::DRAWN.with_borrow_mut(|d| d.push((name, at, (plate.width, plate.height), plate.bytes())));
@@ -727,8 +806,15 @@ impl Widgets {
             for w in self.windows() {
                 unsafe { ShowWindow(w, SW_HIDE) };
             }
+            for side in self.sides.values() {
+                snow::clock(&side.screen.name, None);
+            }
         } else {
             self.refresh();
+            // One that is as it was isn't drawn again.
+            for side in self.sides.values() {
+                side.items.values().for_each(|i| i.snows(&side.screen));
+            }
             for w in self.windows() {
                 unsafe { ShowWindow(w, SW_SHOWNOACTIVATE) };
             }
@@ -1221,6 +1307,18 @@ mod tests {
         }
         assert!(widgets.moved.is_none());
         drawn.extend(time("open", &mut widgets));
+        // And snow on the clock.
+        if let (Ok(to), Some((_, _, (w, h), bytes))) = (std::env::var("GB_OUT"), drawn.iter().find(|d| d.0 == "clock")) {
+            let pixels: Vec<[u8; 4]> = bytes.chunks(4).map(|p| [p[0], p[1], p[2], p[3]]).collect();
+            let (mut snow, heights) = snow::tests::on_a_clock(&outline(&pixels, *w as usize), *h, 240);
+            for (i, p) in pixels.iter().enumerate() {
+                let own = &mut snow[(i + 40 * *w as usize) * 4..][..4];
+                let rest = 255 - own[3] as u32;
+                (0..4).for_each(|n| own[n] = (own[n] as u32 + p[n] as u32 * rest / 255).min(255) as u8);
+            }
+            println!("snow on the clock: {w} {} {:?}", h + 60, heights.iter().map(|h| h.round() as i32).collect::<Vec<_>>());
+            std::fs::write(format!("{to}/clock-snow.bin"), snow).unwrap();
+        }
         if let Ok(to) = std::env::var("GB_OUT") {
             let paper = Paper::open(&Lies { path: std::env::var("GB_WALL").unwrap_or_default(), position: 4, color: 0x40_2010, screen: (1920, 1080), offset: (0, 0) });
             let mut all: Vec<u8> = paper.view([0.0, 0.0, 1920.0, 1080.0], 1920, 1080).pixels.iter().flat_map(|c| [c[0] as u8, c[1] as u8, c[2] as u8, 255]).collect();
@@ -1238,6 +1336,24 @@ mod tests {
             }
             std::fs::write(format!("{to}/desk-whole.bin"), all).unwrap();
         }
+    }
+
+    #[test]
+    fn the_outline_is_that_of_what_is_seen() {
+        let mut all = [[0u8; 4]; 6 * 8];
+        let mut set = |x: usize, from: usize, to: usize, a: u8| (from..to).for_each(|y| all[y * 6 + x][3] = a);
+        // A tall one with a shadow above, a low one, a speck over another, and
+        // one that reaches the lower end.
+        (set(0, 0, 2, 60), set(0, 2, 8, 200), set(1, 5, 7, 255));
+        (set(2, 1, 2, 255), set(2, 4, 8, 255), set(3, 0, 8, 90), set(4, 7, 8, 255));
+        assert_eq!(outline(&all, 6), [2, 5, 4, i32::MAX, i32::MAX, i32::MAX]);
+        assert_eq!(outline(&[[0; 4]; 6], 3), [i32::MAX; 3]);
+        // A digit of 20 by 50 in a picture of 64 rows, and a drop above it.
+        let mut all = vec![[0u8; 4]; 40 * 64];
+        (10..60).for_each(|y| (10..30).for_each(|x| all[y * 40 + x][3] = 200));
+        (2..7).for_each(|y| (15..20).for_each(|x| all[y * 40 + x][3] = 255));
+        let top = outline(&all, 40);
+        assert!(top[10..30].iter().all(|y| *y == 10) && top[9] == i32::MAX && top[30] == i32::MAX);
     }
 
     #[test]

@@ -1,4 +1,20 @@
 {
+  "2.13.0": {
+    "ar": [
+      ["notch","ثلج أقرب إلى الحقيقة","يتكدس في تلال ناعمة وعلى ساعة سطح المكتب أيضًا، وإذا حرّكت نافذة سقط ثلجها إلى الأرض."],
+      ["notch","اصنع رجل ثلج","دحرج كرة بالماوس فتكبر، وضع كرة فوق كرة. الكرة الثالثة تلبسه وشاحًا، والرابعة تفتّته كومة ثلج."],
+      ["mishmish","مشمش يلعب بالثلج","إذا رأى ثلجًا متكدسًا ذهب يلعب به، وإذا كثر برد وأشعل الحطب ليتدفأ."],
+      ["notch","غيوم أكثر واقعية","للغيوم تحت نوتشي عمق وظلال في الجو الغائم."],
+      ["desk","استهلاك أقل","صار الثلج ومشمش يستهلكان المعالج أقل من قبل، والبرنامج يحتاج ذاكرة أقل."]
+    ],
+    "en": [
+      ["notch","Snow that looks more real","It lies in soft hills, on the clock of the desktop too, and when you move a window its snow falls to the ground."],
+      ["notch","Build a snowman","Roll a ball with the mouse and it grows, then put one on another. A third ball gives it a scarf, and a fourth makes it crumble to a heap."],
+      ["mishmish","Mishmish plays in the snow","It goes to play where snow has piled up, and when there is a lot of it, it gets cold and lights a fire."],
+      ["notch","Clouds that look more real","In cloudy weather the clouds below Notchi have depth and shade."],
+      ["desk","Lighter on your computer","The snow and Mishmish use the processor less than before, and the program needs less memory."]
+    ]
+  },
   "2.12.0": {
     "ar": [
       ["notch","غيوم على نوتشي","حين يغيم الجو أو يضبّ تمر تحته غيوم صغيرة، ويمكنك اختيار «غيوم» بنفسك."],

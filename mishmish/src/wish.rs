@@ -104,6 +104,12 @@ pub enum Show {
     Bubbles,
     /// Its back hurts: it is old.
     Ache,
+    // When snow lies.
+    /// Makes balls of it and throws them.
+    Snow,
+    Shiver,
+    /// Lights some wood and warms its hands.
+    Fire,
 }
 
 /// What it tries with its whole body.

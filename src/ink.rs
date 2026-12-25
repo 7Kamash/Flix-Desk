@@ -63,8 +63,16 @@ impl Write {
             // Numbers as wide as each other, so that nothing moves with the time.
             let digits = factory.CreateTypography()?;
             digits.AddFontFeature(DWRITE_FONT_FEATURE { nameTag: DWRITE_FONT_FEATURE_TAG_TABULAR_FIGURES, parameter: 1 })?;
-            Ok(Self { own: Self::fonts(&factory).ok(), factory, system, digits: Some(digits) })
+            Ok(Self { own: Self::shared(&factory), factory, system, digits: Some(digits) })
         }
+    }
+
+    /// Unpacked once, for all threads that write: the factory is the same for
+    /// all of them, and what it makes may be used by any.
+    unsafe fn shared(factory: &IDWriteFactory5) -> Option<IDWriteFontCollection1> {
+        static FONTS: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
+        let raw = *FONTS.get_or_init(|| Self::fonts(factory).map_or(0, |f| f.into_raw() as usize));
+        if raw == 0 { None } else { IDWriteFontCollection1::from_raw_borrowed(&(raw as *mut _)).cloned() }
     }
 
     unsafe fn fonts(factory: &IDWriteFactory5) -> Result<IDWriteFontCollection1> {
@@ -883,6 +891,14 @@ pub fn label(text: &str, size: f32, k: f32, taste: &Taste, place: impl Fn(i32, i
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn all_threads_have_the_same_fonts() {
+        let own = || write(|w| Ok(w.own.as_ref().map(|f| (f.as_raw() as usize, unsafe { f.GetFontFamilyCount() })))).unwrap().unwrap();
+        let (here, there) = (own(), std::thread::spawn(own).join().unwrap());
+        assert_eq!(here, there);
+        assert!(here.1 >= 3);
+    }
 
     #[test]
     fn soft_things_keep_their_sum() {

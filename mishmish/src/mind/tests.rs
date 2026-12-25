@@ -633,3 +633,51 @@ fn it_is_old_after_two_weeks_and_stays_so_until_it_begins_anew() {
     assert_eq!(life.event(Event::Anew), None);
     assert!(life.mind.state().in_bed && life.mind.state().asleep);
 }
+
+#[test]
+fn it_plays_with_the_snow_and_warms_itself_when_there_is_much() {
+    let snow = |at: Option<[i32; 2]>, much: f32| Event::Snow { at, much };
+    let count = |did: &[Wish], show: Show| did.iter().filter(|w| **w == Wish::Show(show)).count();
+    let mut life = Life::there(State::default(), Settings::default(), 3);
+    assert_eq!(life.event(snow(Some([1500, 1390]), 0.2)), None, "it isn't disturbed by it");
+    let mut did = Vec::new();
+    for _ in 0..180 {
+        // Said again and again.
+        assert_eq!(life.event(snow(Some([1500, 1390]), 0.2)), None);
+        did.extend(life.live(5.0 / 3600.0));
+    }
+    let first = did.iter().position(|w| *w == Wish::Show(Show::Snow)).expect("it plays with it");
+    assert!(did[..first].iter().any(|w| matches!(w, Wish::Go { place: Place::Floor(0), x, .. } if (x - 1500.0).abs() < 1.0)), "it goes there first");
+    assert!((2..=16).contains(&count(&did, Show::Snow)), "{}", count(&did, Show::Snow));
+    assert_eq!(count(&did, Show::Fire) + count(&did, Show::Shiver), 0, "it isn't cold yet");
+
+    let mut did = Vec::new();
+    for _ in 0..180 {
+        life.event(snow(Some([1500, 1390]), 0.8));
+        did.extend(life.live(5.0 / 3600.0));
+    }
+    let cold = did.iter().position(|w| *w == Wish::Show(Show::Shiver)).expect("it gets cold");
+    assert_eq!(did[cold + 1], Wish::Show(Show::Fire));
+    assert!((1..=4).contains(&count(&did, Show::Fire)));
+
+    // It is gone, and so is what it wanted with it.
+    life.mind.plan = vec![Wish::Show(Show::Snow), Wish::Show(Show::Fire)];
+    life.event(snow(None, 0.0));
+    assert!(life.mind.plan.is_empty());
+    let did = life.live(0.4);
+    assert_eq!(count(&did, Show::Snow) + count(&did, Show::Fire), 0);
+}
+
+#[test]
+fn snow_does_not_wake_it_and_is_nothing_where_it_may_not_walk() {
+    let mut life = Life::there(State::default(), Settings::default(), 5);
+    life.event(Event::Sleep);
+    assert!(life.mind.state().asleep);
+    assert_eq!(life.event(Event::Snow { at: Some([700, 1390]), much: 0.9 }), None);
+    assert!(life.mind.state().asleep);
+    let set = Settings { does: Does { walk: false, ..Does::default() }, ..Settings::default() };
+    let mut life = Life::there(State::default(), set, 5);
+    let far = if life.at.x > 1280.0 { 200 } else { 2300 };
+    life.event(Event::Snow { at: Some([far, 1390]), much: 0.3 });
+    assert!(!life.live(0.3).iter().any(|w| matches!(w, Wish::Go { .. } | Wish::Show(Show::Snow))));
+}

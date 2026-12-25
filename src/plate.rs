@@ -156,6 +156,17 @@ pub fn tint(rgb: u32, alpha: f32) -> D2D1_COLOR_F {
 
 /// A window to look at, over all others: the mouse goes through it.
 pub fn film() -> HWND {
+    clear(0)
+}
+
+/// The same for what the graphics card draws: it has no pixels of its own.
+pub fn sheer() -> HWND {
+    let window = clear(WS_EX_NOREDIRECTIONBITMAP);
+    unsafe { SetLayeredWindowAttributes(window, 0, 255, LWA_ALPHA) };
+    window
+}
+
+fn clear(more: u32) -> HWND {
     static CLASS: Once = Once::new();
     let class = wide("FlixDeskFilm");
     unsafe {
@@ -166,6 +177,6 @@ pub fn film() -> HWND {
             c.lpfnWndProc = Some(DefWindowProcW);
             RegisterClassW(&c);
         });
-        CreateWindowExW(WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_NOACTIVATE, class.as_ptr(), wide("Flix Desk").as_ptr(), WS_POPUP, 0, 0, 1, 1, std::ptr::null_mut(), std::ptr::null_mut(), own, std::ptr::null())
+        CreateWindowExW(more | WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_NOACTIVATE, class.as_ptr(), wide("Flix Desk").as_ptr(), WS_POPUP, 0, 0, 1, 1, std::ptr::null_mut(), std::ptr::null_mut(), own, std::ptr::null())
     }
 }

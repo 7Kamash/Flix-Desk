@@ -48,6 +48,7 @@ struct Shared {
     window: AtomicIsize,
     last: Mutex<Status>,
     in_bed: AtomicBool,
+    scoops: Mutex<Option<[i32; 2]>>,
 }
 
 impl Shared {
@@ -116,6 +117,12 @@ impl Mishmish {
     /// Whether it is there now. This may be asked as often as one likes.
     pub fn in_bed(&self) -> bool {
         self.shared.in_bed.load(Ordering::Acquire)
+    }
+
+    /// Where its feet are while it plays with snow. As often as one likes, too:
+    /// it isn't asked, and nobody waits for it.
+    pub fn scoops(&self) -> Option<[i32; 2]> {
+        *self.shared.scoops.lock().unwrap_or_else(|e| e.into_inner())
     }
 
     /// Takes it out again, at this point of the desktop. While the button of
@@ -265,6 +272,7 @@ impl Desk {
                 self.step();
             }
             self.shared.in_bed.store(self.life.is_in_bed(), Ordering::Release);
+            *self.shared.scoops.lock().unwrap_or_else(|e| e.into_inner()) = self.life.scoops();
         }
     }
 
@@ -383,6 +391,10 @@ impl Desk {
             Order::Event(event) => {
                 let time = self.time();
                 self.life.event(&event, time);
+                if let Event::Snow { .. } = event {
+                    // It sees that when it looks around the next time.
+                    return true;
+                }
                 if matches!(event, Event::Feed { .. } | Event::Wash | Event::Cut | Event::Play | Event::Anew) {
                     if self.resting {
                         self.save();
@@ -570,4 +582,29 @@ impl Drop for Desk {
         self.shared.window.store(0, Ordering::Release);
         let _ = unsafe { CloseHandle(self.timer) };
     }
+}
+
+/// It on the desktop itself, for some seconds: what all of it costs. MM_LOOK
+/// may name the settings of somebody.
+#[cfg(test)]
+#[test]
+#[ignore]
+fn what_it_costs_on_the_desktop() {
+    use windows::Win32::Foundation::FILETIME;
+    use windows::Win32::System::Threading::{GetCurrentProcess, GetProcessTimes};
+    let look = std::env::var("MM_LOOK").ok().and_then(|p| std::fs::read_to_string(p).ok()).and_then(|t| serde_json::from_str::<serde_json::Value>(t.trim_start_matches('\u{feff}')).ok()).and_then(|v| serde_json::from_value(v["mishmish"]["look"].clone()).ok()).unwrap_or_default();
+    let its = start(Settings { look, size: 180, sound: false, ..Settings::default() }, None).unwrap();
+    let busy = || {
+        let mut t = [FILETIME::default(); 4];
+        let [a, b, k, u] = &mut t;
+        unsafe { GetProcessTimes(GetCurrentProcess(), a, b, k, u).unwrap() };
+        [t[2], t[3]].map(|t| ((t.dwHighDateTime as u64) << 32 | t.dwLowDateTime as u64) as f64 / 1e7).iter().sum::<f64>()
+    };
+    std::thread::sleep(Duration::from_secs(1));
+    for _ in 0..12 {
+        let was = busy();
+        std::thread::sleep(Duration::from_secs(2));
+        println!("{:5.1} %  {}", (busy() - was) * 50.0, its.state().doing);
+    }
+    its.stop();
 }
