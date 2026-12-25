@@ -2,6 +2,7 @@
 //! without the graphics card: what stands on the screen for minutes needs no
 //! more than its own few pixels in memory.
 use crate::process::wide;
+use std::cell::OnceCell;
 use std::sync::Once;
 use windows::core::{Interface, Result};
 use windows::Win32::Foundation::RECT as Area;
@@ -26,22 +27,27 @@ pub struct Plate {
     bits: *mut [u8; 4],
     pub width: i32,
     pub height: i32,
-    target: ID2D1DCRenderTarget,
-    /// The same, with all that Direct2D learnt later.
-    d: ID2D1DeviceContext,
+    /// Made the first time Direct2D draws on it, with the same as a device
+    /// context: a plate that is only filled pixel by pixel, as Notchi's shape
+    /// in each step of its growing, needs none.
+    target: OnceCell<(ID2D1DCRenderTarget, ID2D1DeviceContext)>,
+}
+
+fn target() -> Option<(ID2D1DCRenderTarget, ID2D1DeviceContext)> {
+    let kind = D2D1_RENDER_TARGET_PROPERTIES {
+        r#type: D2D1_RENDER_TARGET_TYPE_SOFTWARE,
+        pixelFormat: D2D1_PIXEL_FORMAT { format: DXGI_FORMAT_B8G8R8A8_UNORM, alphaMode: D2D1_ALPHA_MODE_PREMULTIPLIED },
+        dpiX: 96.0,
+        dpiY: 96.0,
+        ..Default::default()
+    };
+    let target = FACTORY.with(|f| unsafe { f.as_ref()?.CreateDCRenderTarget(&kind).ok() })?;
+    let d = target.cast().ok()?;
+    Some((target, d))
 }
 
 impl Plate {
     pub fn new(width: i32, height: i32) -> Option<Self> {
-        let kind = D2D1_RENDER_TARGET_PROPERTIES {
-            r#type: D2D1_RENDER_TARGET_TYPE_SOFTWARE,
-            pixelFormat: D2D1_PIXEL_FORMAT { format: DXGI_FORMAT_B8G8R8A8_UNORM, alphaMode: D2D1_ALPHA_MODE_PREMULTIPLIED },
-            dpiX: 96.0,
-            dpiY: 96.0,
-            ..Default::default()
-        };
-        let target = FACTORY.with(|f| unsafe { f.as_ref()?.CreateDCRenderTarget(&kind).ok() })?;
-        let d = target.cast().ok()?;
         unsafe {
             let mut info: BITMAPINFO = std::mem::zeroed();
             info.bmiHeader = BITMAPINFOHEADER { biSize: size_of::<BITMAPINFOHEADER>() as u32, biWidth: width.max(1), biHeight: -height.max(1), biPlanes: 1, biBitCount: 32, ..std::mem::zeroed() };
@@ -53,18 +59,23 @@ impl Plate {
                 return None;
             }
             let old = SelectObject(dc, bitmap);
-            Some(Self { dc, bitmap, old, bits: bits.cast(), width: width.max(1), height: height.max(1), target, d })
+            Some(Self { dc, bitmap, old, bits: bits.cast(), width: width.max(1), height: height.max(1), target: OnceCell::new() })
         }
     }
 
     /// Draws all of it anew.
     pub fn draw(&self, draw: impl FnOnce(&ID2D1DeviceContext) -> Result<()>) -> Result<()> {
+        if self.target.get().is_none() {
+            let made = target().ok_or_else(|| windows::core::Error::from(windows::Win32::Foundation::E_FAIL))?;
+            let _ = self.target.set(made);
+        }
+        let (target, d) = self.target.get().unwrap();
         unsafe {
-            self.target.BindDC(Dc(self.dc), &Area { left: 0, top: 0, right: self.width, bottom: self.height })?;
-            self.d.BeginDraw();
-            self.d.Clear(None);
-            let drawn = draw(&self.d);
-            self.d.EndDraw(None, None)?;
+            target.BindDC(Dc(self.dc), &Area { left: 0, top: 0, right: self.width, bottom: self.height })?;
+            d.BeginDraw();
+            d.Clear(None);
+            let drawn = draw(d);
+            d.EndDraw(None, None)?;
             drawn
         }
     }
