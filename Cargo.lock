@@ -765,7 +765,7 @@ dependencies = [
 
 [[package]]
 name = "flix-desk"
-version = "2.11.0"
+version = "2.12.0"
 dependencies = [
  "mishmish",
  "pdb",

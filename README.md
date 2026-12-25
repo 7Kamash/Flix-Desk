@@ -134,7 +134,9 @@ A small shape at the top of the screen with two eyes that follow your pointer, a
 
 <p align="center"><img src="docs/readme/en/notchi-eyes.webp" alt="The eight kinds of eyes, looking around" width="860"></p>
 
-**The weather falls from it.** Drops when it rains, flakes when it snows, and a stronger glow when the sun shines, by the weather of your city or whichever you choose. It is off until you turn it on.
+**The weather falls from it.** Drops when it rains, flakes when it snows, small clouds when it is cloudy, and a glow when the sun shines, by the weather of your city, whichever you choose, or at random, changing by itself now and then. It is off until you turn it on.
+
+**And snow that piles up.** With a switch of its own: while the weather is snow, it falls from Notchi and stays on the taskbar and on your windows. Move the mouse through it to push it away and make balls of it, then take a ball and throw it. It stops for games and films.
 
 **A shine of glass.** A soft light in the color of the program falls in from the corner and the edge catches it, as in the window of Flix Desk itself. It has a switch too.
 

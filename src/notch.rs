@@ -20,6 +20,7 @@ use crate::plate::Plate;
 use crate::process::wide;
 use crate::settings::{self, Settings};
 use crate::sky::{self, Sky, Weather};
+use crate::snow;
 use mind::{Act, Mind, News, Said, Slide, Slot, Small, Wish};
 use serde_json::{json, Map, Value};
 use shape::{eyes, Eyes, How, Over, Rim, Shape};
@@ -637,6 +638,11 @@ struct Keeper {
     /// What is asked for again and again: thin, away from full screens, Caps Lock.
     looks: (bool, bool, bool),
     weather: Weather,
+    /// Whether the weather is seen on Notchi, and whether it snows on the screen.
+    snows: (bool, bool),
+    /// The weather by chance: every so many minutes, and the one there is now.
+    chance: Option<u32>,
+    rolled: Option<(Sky, Instant)>,
     /// The city, if its weather is to be seen, or the one that was chosen.
     city: Option<(f64, f64)>,
     chosen: Option<Sky>,
@@ -720,7 +726,7 @@ impl Keeper {
         let mind = Mind::new(shared.clone());
         let now = Instant::now();
         Self {
-            shared, mind, window: std::ptr::null_mut(), screen: None, scale: 100, ear: std::ptr::null_mut(), rest: false, game: None, x: 0.5, held: None, keys: Default::default(), caps: None, looks: (false, true, false), weather: Weather::new(), city: None, chosen: None, falls: 0,
+            shared, mind, window: std::ptr::null_mut(), screen: None, scale: 100, ear: std::ptr::null_mut(), rest: false, game: None, x: 0.5, held: None, keys: Default::default(), caps: None, looks: (false, true, false), weather: Weather::new(), city: None, chosen: None, snows: (false, false), chance: None, rolled: None, falls: 0,
             w: Way::rest(100.0), h: Way::rest(34.0), opens: Way::rest(0.0), icons: Way::rest(0.0), comes: Way::rest(1.0), side: 0, tip: None, inner: None, paged: None, plate: None, dots: Vec::new(), laid: None, warmth: Vec::new(), least: [0.0; 3], of: String::new(), small: 150.0, pointer: None, unfolds: None, sorts: None, press: None, coming: None, turned: now, field: None, tipped: None, label: std::ptr::null_mut(),
             gaze: (0.0, 0.0), goal: (0.0, 0.0), looking: None, beat: None, lid: 1.0, blinks: None, blinked: now, lit: None, lit_next: now, dirty: true, turns: false, lives: None, stirs: false, bed: None, unfolded: -1.0, seconds: now,
             #[cfg(test)]
@@ -737,8 +743,9 @@ impl Keeper {
         let (conf, others, desk) = self.shared.settings.lock().unwrap().clone();
         if !conf.on {
             self.shared.ready.store(false, Ordering::Relaxed);
-            (self.city, self.chosen) = (None, None);
+            (self.city, self.chosen, self.chance) = (None, None, None);
             self.weather.end();
+            snow::set(0);
             if !self.window.is_null() {
                 self.untip();
                 self.field = None;
@@ -783,9 +790,14 @@ impl Keeper {
             self.shared.ready.store(true, Ordering::Release);
         }
         self.looks = (conf.flag("place", "thin"), conf.word("place", "full") != "stay", conf.flag("notice", "caps"));
-        let sky = conf.flag("weather", "effect").then(|| conf.word("weather", "sky").to_owned());
+        self.snows = (conf.flag("weather", "effect"), conf.flag("weather", "snow"));
+        let sky = (self.snows.0 || self.snows.1).then(|| conf.word("weather", "sky").to_owned());
         self.chosen = sky.as_deref().and_then(Sky::named);
-        self.city = if sky.is_some() && self.chosen.is_none() { sky::place(&self.mind.a["place"]) } else { None };
+        let chance = (sky.as_deref() == Some("random")).then(|| conf.number("weather", "every") as u32);
+        if chance != self.chance {
+            (self.chance, self.rolled) = (chance, None);
+        }
+        self.city = if sky.is_some() && self.chosen.is_none() && chance.is_none() { sky::place(&self.mind.a["place"]) } else { None };
         let shown = ["left", "middle", "right"].map(|side| conf.word("small", side).to_owned());
         let used = |name: &str| shown.iter().any(|s| s == name);
         self.shared.pc.watch([
@@ -1658,18 +1670,40 @@ impl Keeper {
                 }
             });
         }
-        let sky = self.chosen.or(out.sky);
+        let real = out.sky;
         drop(out);
-        if calm {
+        let sky = match self.chance {
+            Some(every) => {
+                let before = self.rolled.map(|r| r.0);
+                if self.rolled.is_none_or(|(_, until)| until <= now) {
+                    let (sky, long) = sky::chance(before, every);
+                    self.rolled = Some((sky, now + long));
+                }
+                self.rolled.map(|r| r.0)
+            }
+            None => self.chosen.or(real),
+        };
+        // Where Notchi is going to be: it is there in no time.
+        let shape = self.screen.as_ref().map(|screen| {
+            let k = self.k();
+            let (x, half) = (middle(screen, self.scale, self.x), (self.w.to / 2.0 * k).round() as i32);
+            let top = screen.rect.top + if self.mind.word("look", "shape") == "float" { (shape::GAP * k) as i32 } else { 0 };
+            (RECT { left: x - half, top, right: x + half, bottom: top + (self.h.to * k).round() as i32 }, k)
+        });
+        // The snow that stays on the screen; a game has the computer for itself.
+        let snows = match sky {
+            Some(Sky::Snow(much)) if self.snows.1 && !self.rest && !self.window.is_null() => much,
+            _ => 0,
+        };
+        snow::from(shape.filter(|_| !calm).map(|(r, _)| (r.left, r.right, r.bottom)));
+        snow::set(snows);
+        if calm || !self.snows.0 {
             self.weather.end();
         } else {
-            self.weather.set(sky);
-            if let Some(screen) = &self.screen {
-                // Where it is going to be: it is there in no time.
-                let k = self.k();
-                let (x, half) = (middle(screen, self.scale, self.x), (self.w.to / 2.0 * k).round() as i32);
-                let top = screen.rect.top + if self.mind.word("look", "shape") == "float" { (shape::GAP * k) as i32 } else { 0 };
-                self.weather.follow(RECT { left: x - half, top, right: x + half, bottom: top + (self.h.to * k).round() as i32 }, k);
+            // Not the same flakes twice.
+            self.weather.set(sky.filter(|_| snows == 0));
+            if let Some((r, k)) = shape {
+                self.weather.follow(r, k);
             }
         }
         self.fall();

@@ -1,5 +1,6 @@
 //! The weather outside, on Notchi: a few drops fall off its lower edge when it
-//! rains, flakes when it snows, and on a sunny day it glows. The weather comes
+//! rains, flakes when it snows, small clouds drift below it when it is
+//! cloudy, and on a sunny day it glows. The weather comes
 //! from Open-Meteo, which asks for no name and no key; the place goes there
 //! only to about a kilometre.
 use crate::plate::{film, Plate};
@@ -14,14 +15,18 @@ pub enum Sky {
     Rain(u8),
     Snow(u8),
     Sun,
+    /// From partly, 2, to all of the sky, 3.
+    Clouds(u8),
 }
 
 impl Sky {
-    /// From the numbers that weather services share; nothing for clouds, fog
-    /// and a clear night.
+    /// From the numbers that weather services share; fog is clouds, and
+    /// nothing is for a clear night.
     pub fn of(code: i64, day: bool) -> Option<Sky> {
         Some(match code {
-            0..=2 if day => Sky::Sun,
+            0 | 1 if day => Sky::Sun,
+            2 => Sky::Clouds(2),
+            3 | 45 | 48 => Sky::Clouds(3),
             51..=57 | 61 | 66 | 80 => Sky::Rain(1),
             63 | 81 => Sky::Rain(2),
             65 | 67 | 82 | 95..=99 => Sky::Rain(3),
@@ -37,9 +42,22 @@ impl Sky {
             "rain" => Sky::Rain(2),
             "snow" => Sky::Snow(2),
             "sun" => Sky::Sun,
+            "clouds" => Sky::Clouds(3),
             _ => return None,
         })
     }
+}
+
+/// The weather that comes by chance, never the one that was there before, and
+/// for how long it stays: `every` minutes, or some by chance for 0.
+pub fn chance(before: Option<Sky>, every: u32) -> (Sky, Duration) {
+    let seed = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(1, |t| t.as_nanos() as u32);
+    let mut dice = Dice(seed | 1);
+    dice.roll(0.0, 1.0);
+    let others: Vec<Sky> = [Sky::Rain(2), Sky::Snow(2), Sky::Sun, Sky::Clouds(3)].into_iter().filter(|s| Some(*s) != before).collect();
+    let sky = others[dice.roll(0.0, others.len() as f32) as usize % others.len()];
+    let minutes = if every > 0 { every } else { dice.roll(5.0, 45.0) as u32 };
+    (sky, Duration::from_secs(minutes as u64 * 60))
 }
 
 /// The city of the settings, as it is asked for.
@@ -75,6 +93,41 @@ struct Bit {
     turn: f32,
 }
 
+/// A small cloud that drifts below Notchi.
+struct Cloud {
+    x: f32,
+    y: f32,
+    speed: f32,
+    size: f32,
+    age: f32,
+    life: f32,
+}
+
+impl Cloud {
+    /// How much of it is there: it comes and goes softly.
+    fn much(&self) -> f32 {
+        (self.age / 1.5).min((self.life - self.age) / 1.5).clamp(0.0, 1.0)
+    }
+
+    fn bounds(&self) -> [f32; 4] {
+        let s = self.size;
+        [self.x - 24.0 * s, self.y - 14.0 * s, self.x + 24.0 * s, self.y + 11.0 * s]
+    }
+
+    fn draw(&self, plate: &mut Plate, (x, y): (f32, f32), k: f32) {
+        let (s, much) = (self.size * k, self.much());
+        // A few round puffs over a flat lower side.
+        let puffs = [(-12.0, 1.0, 7.0), (-3.0, -4.0, 9.0), (8.0, -1.0, 8.0), (15.0, 2.0, 5.5), (1.0, 2.0, 8.0)];
+        plate.lay([x - 24.0 * s, y - 14.0 * s, x + 24.0 * s, y + 11.0 * s], |px, py| {
+            let inside = puffs.iter().map(|(cx, cy, r)| r * s - (px - x - cx * s).hypot(py - y - cy * s)).fold(f32::MIN, f32::max);
+            let edge = ((inside + 0.5) / 1.5).clamp(0.0, 1.0) * much;
+            let low = ((py - y) / (10.0 * s) + 0.5).clamp(0.0, 1.0);
+            let mix = |a: f32, b: f32| (a + (b - a) * low) as u8;
+            over_([mix(255.0, 178.0), mix(255.0, 196.0), mix(255.0, 220.0)], 0.94 * edge, [0; 3], 0.0)
+        });
+    }
+}
+
 /// Numbers that look random; nothing depends on them.
 struct Dice(u32);
 
@@ -95,6 +148,7 @@ pub struct Weather {
     shape: RECT,
     scale: f32,
     bits: Vec<Bit>,
+    clouds: Vec<Cloud>,
     /// Until the next one falls, in seconds.
     next: f32,
     last: Instant,
@@ -121,6 +175,7 @@ impl Weather {
             shape: RECT { left: 0, top: 0, right: 0, bottom: 0 },
             scale: 1.0,
             bits: Vec::new(),
+            clouds: Vec::new(),
             next: 0.3,
             last: Instant::now(),
             dice: Dice(0x9E37_79B9),
@@ -155,6 +210,7 @@ impl Weather {
     /// Everything goes at once: a game begins, or Notchi does.
     pub fn end(&mut self) {
         self.bits.clear();
+        self.clouds.clear();
         (self.sky, self.glow, self.done, self.plate, self.drawn) = (None, 0.0, true, None, None);
         if !self.window.is_null() {
             unsafe { DestroyWindow(std::mem::replace(&mut self.window, std::ptr::null_mut())) };
@@ -176,7 +232,7 @@ impl Weather {
         // It waits until Notchi has its new size, and comes softly.
         let to = if sunny && self.still.elapsed() > Duration::from_millis(520) { 1.0 } else { 0.0 };
         self.glow += (to - self.glow).clamp(-dt * 5.0, dt * 1.6);
-        self.done = self.bits.is_empty() && (self.sky.is_none() && self.glow == 0.0 || sunny && self.glow == 1.0);
+        self.done = self.bits.is_empty() && self.clouds.is_empty() && !matches!(self.sky, Some(Sky::Clouds(_))) && (self.sky.is_none() && self.glow == 0.0 || sunny && self.glow == 1.0);
         if self.done && self.sky.is_none() {
             return self.end();
         }
@@ -189,6 +245,7 @@ impl Weather {
             Some(Sky::Snow(n)) => (n, true),
             _ => (0, false),
         };
+        self.drift(dt, half);
         self.next -= dt;
         if more > 0 && self.next <= 0.0 && half > 0.0 {
             let d = &mut self.dice;
@@ -215,6 +272,34 @@ impl Weather {
         self.bits.retain(|b| b.y < DEEP);
     }
 
+    fn drift(&mut self, dt: f32, half: f32) {
+        let want = match self.sky {
+            Some(Sky::Clouds(n)) if half > 0.0 => n as usize + 1,
+            _ => 0,
+        };
+        let reach = half + ASIDE - 30.0;
+        for c in &mut self.clouds {
+            c.age += dt;
+            c.x += c.speed * dt;
+            // It goes when the sky clears, and before it leaves its place.
+            if want == 0 || c.x.abs() > reach {
+                c.life = c.life.min(c.age + 1.5);
+            }
+        }
+        self.clouds.retain(|c| c.age < c.life);
+        if self.clouds.len() < want {
+            let first = self.clouds.is_empty();
+            let d = &mut self.dice;
+            let x = d.roll(-reach, reach);
+            let speed = d.roll(3.0, 9.0) * if d.roll(0.0, 1.0) < 0.5 { -1.0 } else { 1.0 };
+            let new = Cloud { x, y: d.roll(14.0, 44.0), speed, size: d.roll(0.55, 1.05), age: 0.0, life: d.roll(9.0, 22.0) };
+            // Not all of them at once, but for the first.
+            if first || d.roll(0.0, 1.0) < dt * 1.5 {
+                self.clouds.push(new);
+            }
+        }
+    }
+
     fn draw(&mut self, over: HWND, half: f32) {
         let k = self.scale;
         let (wide, tall) = (((half + ASIDE) * 2.0 * k).ceil() as i32, ((DEEP + 6.0) * k).ceil() as i32 + (self.shape.bottom - self.shape.top));
@@ -227,7 +312,7 @@ impl Weather {
         }
         let (middle, edge) = (wide as f32 / 2.0, (self.shape.bottom - self.shape.top) as f32);
         // Only what is new goes to the screen: what was drawn before, and now.
-        let now = self.bits.iter().map(|b| [b.x - 12.0, b.y - 14.0, b.x + 12.0, b.y + 8.0]).reduce(around);
+        let now = self.bits.iter().map(|b| [b.x - 12.0, b.y - 14.0, b.x + 12.0, b.y + 8.0]).chain(self.clouds.iter().map(Cloud::bounds)).reduce(around);
         let both = match (self.drawn, now) {
             (Some(a), Some(b)) => Some(around(a, b)),
             (a, b) => a.or(b),
@@ -248,6 +333,9 @@ impl Weather {
         for b in &self.bits {
             let gone = 1.0 - ((b.y - DEEP * 0.55) / (DEEP * 0.45)).clamp(0.0, 1.0);
             b.draw(plate, (middle + b.x * k, edge + b.y * k), k, gone);
+        }
+        for c in &self.clouds {
+            c.draw(plate, (middle + c.x * k, edge + c.y * k), k);
         }
         self.drawn = now;
         let at = ((self.shape.left + self.shape.right - wide) / 2, self.shape.top);
@@ -316,7 +404,7 @@ mod tests {
 
     #[test]
     fn the_numbers_of_the_weather() {
-        assert_eq!([0, 2, 3, 45, 53, 65, 75, 95].map(|n| Sky::of(n, true)), [Some(Sky::Sun), Some(Sky::Sun), None, None, Some(Sky::Rain(1)), Some(Sky::Rain(3)), Some(Sky::Snow(3)), Some(Sky::Rain(3))]);
+        assert_eq!([0, 2, 3, 45, 53, 65, 75, 95].map(|n| Sky::of(n, true)), [Some(Sky::Sun), Some(Sky::Clouds(2)), Some(Sky::Clouds(3)), Some(Sky::Clouds(3)), Some(Sky::Rain(1)), Some(Sky::Rain(3)), Some(Sky::Snow(3)), Some(Sky::Rain(3))]);
         assert_eq!((Sky::of(0, false), Sky::of(61, false)), (None, Some(Sky::Rain(1))));
     }
 
@@ -335,11 +423,31 @@ mod tests {
         assert!(w.bits.is_empty());
     }
 
+    #[test]
+    fn clouds_drift_and_go_and_chance_is_never_the_same_twice() {
+        let mut w = Weather::new();
+        w.set(Some(Sky::Clouds(3)));
+        for _ in 0..3000 {
+            w.step(1.0 / 60.0, 95.0);
+        }
+        assert!((1..=4).contains(&w.clouds.len()) && w.clouds.iter().all(|c| c.x.abs() < 95.0 + ASIDE));
+        w.set(None);
+        for _ in 0..200 {
+            w.step(1.0 / 60.0, 95.0);
+        }
+        assert!(w.clouds.is_empty());
+        for before in [Sky::Rain(2), Sky::Snow(2), Sky::Sun, Sky::Clouds(3)] {
+            let (sky, long) = chance(Some(before), 10);
+            assert!(sky != before && long.as_secs() == 600);
+            assert!((300..2700).contains(&chance(None, 0).1.as_secs()));
+        }
+    }
+
     /// GB_OUT says where the pictures go.
     #[test]
     #[ignore]
     fn on_the_screen_for_a_moment() {
-        for (name, sky) in [("rain", Sky::Rain(3)), ("snow", Sky::Snow(3)), ("sun", Sky::Sun)] {
+        for (name, sky) in [("rain", Sky::Rain(3)), ("snow", Sky::Snow(3)), ("sun", Sky::Sun), ("clouds", Sky::Clouds(3))] {
             let mut w = Weather::new();
             w.set(Some(sky));
             w.follow(RECT { left: 600, top: 0, right: 790, bottom: 40 }, 1.0);

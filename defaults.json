@@ -938,7 +938,9 @@
       "fahrenheit": false,
       "wind": "km",
       "effect": false,
-      "sky": "auto"
+      "sky": "auto",
+      "every": 30,
+      "snow": false
     },
     "keys": {
       "open": "",

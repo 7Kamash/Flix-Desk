@@ -37,6 +37,7 @@ mod recording;
 mod settings;
 mod setup;
 mod sky;
+mod snow;
 mod symbols;
 mod text;
 mod texts;

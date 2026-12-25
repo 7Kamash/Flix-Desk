@@ -1,4 +1,18 @@
 {
+  "2.12.0": {
+    "ar": [
+      ["notch","غيوم على نوتشي","حين يغيم الجو أو يضبّ تمر تحته غيوم صغيرة، ويمكنك اختيار «غيوم» بنفسك."],
+      ["notch","طقس عشوائي","اختر «عشوائي» فيتغير الطقس وحده كل عدد من الدقائق تحدده، أو في وقت عشوائي."],
+      ["notch","ثلج يتكدس على الشاشة","شغّله من إعدادات الطقس: يتساقط الثلج من نوتشي ويتكدس على شريط المهام وفوق النوافذ."],
+      ["notch","العب بالثلج","مرّر الماوس لتزيحه وتصنع منه طابات، وأمسك طابة وارمها."]
+    ],
+    "en": [
+      ["notch","Clouds at Notchi","When it is cloudy or foggy, small clouds drift below it, and you can choose \"Clouds\" yourself."],
+      ["notch","Random weather","Choose \"Random\" and the weather changes by itself, every so many minutes or now and then."],
+      ["notch","Snow that piles up","Turn it on in the weather settings: snow falls from Notchi and piles up on the taskbar and on your windows."],
+      ["notch","Play with the snow","Move the mouse through it to push it and make balls of it, then take a ball and throw it."]
+    ]
+  },
   "2.11.0": {
     "ar": [
       ["desk","حدّد عدة قطع معًا","في ترتيب سطح المكتب ارسم إطارًا حول القطع أو انقر عليها مع Ctrl، فتنقلها وتكبّرها معًا كأنها شكل واحد."],
