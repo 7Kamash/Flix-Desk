@@ -220,6 +220,8 @@ pub struct Painter {
     pub round: ID2D1StrokeStyle1,
     glows: HashMap<Vec<u32>, ID2D1RadialGradientBrush>,
     lines: HashMap<Vec<u32>, ID2D1LinearGradientBrush>,
+    /// What is written on its yellow sheet.
+    pub(super) script: Option<super::note::Script>,
 }
 
 fn key(stops: &[Stop]) -> Vec<u32> {
@@ -264,6 +266,7 @@ impl Painter {
                 near: Vec::new(),
                 glows: HashMap::new(),
                 lines: HashMap::new(),
+                script: None,
                 dc,
             })
         }
@@ -532,6 +535,11 @@ impl Painter {
 
     /// Everything of it. `view` brings its units to pixels.
     pub fn creature(&mut self, doll: &Doll, pose: &Pose, view: &Matrix3x2) -> Result<()> {
+        self.parts(doll, pose, view, |_| true)
+    }
+
+    /// Only some of its parts: a hand that is before something else, too.
+    pub(super) fn parts(&mut self, doll: &Doll, pose: &Pose, view: &Matrix3x2, which: impl Fn(Part) -> bool) -> Result<()> {
         let fine = (view.M11 * view.M22 - view.M12 * view.M21).abs().sqrt();
         self.hairs(doll.most.0 * fine, doll.most.1 * fine)?;
         let figure = figure(&doll.look, pose);
@@ -566,7 +574,7 @@ impl Painter {
             self.whose = doll.own;
         }
         unsafe {
-            for piece in &figure.pieces {
+            for piece in figure.pieces.iter().filter(|p| which(p.part)) {
                 let (view, light) = if piece.on_head { (&head, lights.1) } else { (&whole, lights.0) };
                 self.dc.SetTransform(view);
                 if self.worn(doll, piece, pose, &shadows, light, view)? {

@@ -39,7 +39,7 @@ pub fn open(at: (i32, i32), language: Language, asleep: bool, tell: impl Fn(Even
     }
 }
 
-fn is_arabic(language: Language) -> bool {
+pub(crate) fn is_arabic(language: Language) -> bool {
     match language {
         Language::Ar => true,
         Language::En => false,
@@ -59,12 +59,13 @@ fn foods() -> [Entry; 4] {
     ]
 }
 
-fn others(asleep: bool) -> [Entry; 7] {
+fn others(asleep: bool) -> [Entry; 8] {
     [
         ("حمّمه", "Wash it", Event::Wash),
         ("قصّ شعره", "Cut its fur", Event::Cut),
         ("العب معه", "Play with it", Event::Play),
         ("دعه يصنع شيئًا من ورق", "Let it fold some paper", Event::Papers),
+        ("دعه يكتب لك شيئًا", "Let it write you something", Event::Note),
         ("دعه يقفز من الأعلى", "Let it jump from high up", Event::Dive),
         ("نادِه إلى هنا", "Call it here", Event::Call { at: None }),
         if asleep { ("أيقظه", "Wake it up", Event::Wake) } else { ("دعه ينام", "Let it sleep", Event::Sleep) },

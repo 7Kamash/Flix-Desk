@@ -46,11 +46,13 @@ Eleven ready-made looks and 40 outfits to begin with. Then choose each thing alo
 
 ### Take care of it, and put it to bed
 
-Right-click it for its card: how it is, four things to eat, a bath, a haircut, a game, or a sheet of paper that it folds into something.
+Right-click it for its card: how it is, four things to eat, a bath, a haircut, a game, a sheet of paper that it folds into something, or a note that it writes you.
 
 **It needs you every two or three days.** Its fur grows beyond the length you chose, and it trips over it. It gets the color of dust, and it asks for a bath. Cut its fur with a comb, a clipper and scissors, and it is as long as before. **And it grows old**: within two weeks its fur turns white, first at its ears and face, it gets white brows, a moustache, a beard, wrinkles and reading glasses, and it gets slower and tires sooner. It walks like an old one, bent and in short shuffling steps, with a cane, and stays with you like that. The button beside its name, on its page, starts its age over.
 
 <p align="center"><img src="docs/readme/en/mishmish-days.webp" alt="Mishmish clean, then with long fur, then dirty, then at its haircut, and old with its cane" width="860"></p>
+
+**Now and then it writes you something**: a saying on a yellow sheet, with who said it. It holds the sheet up to you and pins it to the screen. Drag it where you like, or click it to take it down. In its settings you switch this on or off, set how long a sheet stays and how often one comes, and choose what it writes: verses, hadiths, good wishes, wise words, proverbs, or several of them by chance.
 
 When it is tired, it flies to its bed in Notchi with its balloon, and it comes out again by itself when it is rested. Or put it to bed yourself: drag it to Notchi, and it stays there until you take it out or call it. It lies down and pulls up the blanket. **The room follows the real world**: morning, sunset or night in the window, with the rain, snow or sun of your city. When it is cold the blanket is a thick one up to its chin, and when it is hot there is a fan and no blanket. Click the window to draw the curtains: some of the sun still comes through the cloth, and at night the room gets darker still. The lamp and the ball are yours to play with, too.
 

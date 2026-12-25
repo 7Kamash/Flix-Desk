@@ -3,6 +3,7 @@
 //! soon it wants to go on.
 use crate::body::motion::{Body, Feel, Pace, Sight, ROOM};
 use crate::body::moves::KNOCKS;
+use crate::body::note;
 use crate::body::stunts;
 use crate::body::wear::{hat, thick};
 use crate::draw::props::Bubble;
@@ -14,7 +15,7 @@ use crate::mind::{Mind, Needs, Seen, State, Thought};
 use crate::settings::Settings;
 use crate::sound::Sound;
 use crate::wish::{Felt, Lands, Show, Wish};
-use crate::world::{Bins, Rect, World};
+use crate::world::{Bins, Rect, Screen, World};
 use serde::Serialize;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -59,6 +60,15 @@ pub struct Status {
     pub shows: Option<Show>,
 }
 
+/// A sheet on the glass: which saying, where its middle is on the desktop, and
+/// how wide it is, in pixels.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Hung {
+    pub n: u16,
+    pub at: V2,
+    pub wide: f32,
+}
+
 pub struct Life {
     set: Settings,
     /// Its look, with what its days have done to that.
@@ -82,6 +92,10 @@ pub struct Life {
     sounds: Vec<Sound>,
     /// Where its bed is on the desktop, as long as one can see that.
     bed: Option<Rect>,
+    /// The sheet whose pin is in, while it still stands before that; and then
+    /// for whoever hangs it there.
+    sticks: Option<Hung>,
+    hung: Option<Hung>,
 }
 
 /// The seconds between two pictures while it moves: 60 of them are the most.
@@ -91,7 +105,7 @@ impl Life {
     pub fn new(set: Settings, state: State, seed: u64) -> Life {
         let mut body = Body::new(set.high() / 100.0, seed);
         body.hat = hat(&set.look);
-        let mut life = Life { looks: set.look.clone(), fur: (state.hair, state.needs.dirt()), set, mind: Mind::new(state, seed ^ 0x5eed), body, world: World::default(), time: Time::default(), pointer: V2::default(), think_at: 0.0, shown: None, bubble: None, snored: 0.0, flew: (false, false), skidded: false, sounds: Vec::new(), bed: None };
+        let mut life = Life { looks: set.look.clone(), fur: (state.hair, state.needs.dirt()), set, mind: Mind::new(state, seed ^ 0x5eed), body, world: World::default(), time: Time::default(), pointer: V2::default(), think_at: 0.0, shown: None, bubble: None, snored: 0.0, flew: (false, false), skidded: false, sounds: Vec::new(), bed: None, sticks: None, hung: None };
         life.live();
         life
     }
@@ -336,6 +350,27 @@ impl Life {
         self.body.wish(wish, &self.world);
     }
 
+    /// The screen this point is on.
+    pub fn screen_at(&self, p: V2) -> Option<Screen> {
+        self.world.screens.get(self.world.screen_at(p)).cloned()
+    }
+
+    /// A sheet that hangs on the glass from now on, whatever it does itself.
+    pub fn hung(&mut self) -> Option<Hung> {
+        self.hung.take()
+    }
+
+    /// Once the pin is in, the sheet stays, even if somebody takes it away.
+    fn pins(&mut self) {
+        match self.body.showing() {
+            Some((Show::Note(n), t)) if t < note::HANGS => {
+                let (sheet, u) = (note::sheet(n, note::HANGS), self.unit());
+                self.sticks = (t >= note::STICKS).then(|| Hung { n, at: self.feet() + sheet.at * u, wide: note::HALF.x * 2.0 * sheet.by * u });
+            }
+            _ => self.hung = self.sticks.take().or(self.hung),
+        }
+    }
+
     /// What there was to hear since the last time.
     pub fn sounds(&mut self) -> Vec<Sound> {
         std::mem::take(&mut self.sounds)
@@ -403,6 +438,7 @@ impl Life {
         let mut free = false;
         let all = self.body.felt();
         self.listen(&all);
+        self.pins();
         for felt in all {
             free |= felt == Felt::Done;
             self.ask(|mind, seen, set| mind.felt(felt, seen, set));
@@ -484,6 +520,7 @@ fn voices(show: Show) -> &'static [(f32, Sound)] {
         Show::Snow => &[(1.75, Sound::Comb), (HITS[0], Sound::Puff), (HITS[1], Sound::Puff), (6.0, Sound::Giggle)],
         Show::Shiver => &[(0.65, Sound::Puff), (1.85, Sound::Puff)],
         Show::Fire => &[(LOGS[0], Sound::Knock), (LOGS[1], Sound::Knock), (LOGS[2], Sound::Knock), (2.3, Sound::Puff), (5.2, Sound::Purr), (9.8, Sound::Hum)],
+        Show::Note(_) => &[(0.15, Sound::Rustle), (1.2, Sound::Comb), (2.3, Sound::Comb), (3.5, Sound::Comb), (4.7, Sound::Comb), (6.8, Sound::Rustle), (7.5, Sound::Chirp), (note::STICKS, Sound::Knock), (12.9, Sound::Hum)],
         Show::Rummage(_) => &[(0.95, Sound::Rustle), (1.75, Sound::Rustle), (2.6, Sound::Rustle), (3.2, Sound::Rustle)],
         Show::Fold(_) => &[(0.45, Sound::Rustle), (1.05, Sound::Rustle), (1.65, Sound::Rustle)],
         _ => &[],

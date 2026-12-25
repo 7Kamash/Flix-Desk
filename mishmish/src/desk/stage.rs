@@ -4,7 +4,9 @@ use crate::body::chutes::room;
 use crate::body::motion::Sight;
 use crate::body::wear::{aside, tall};
 use crate::draw::gpu::Gpu;
+use crate::draw::note::hanging;
 use crate::draw::painter::{Doll, Painter};
+use crate::draw::picture::Picture;
 use crate::draw::props::Bubble;
 use crate::geom::{v, V2};
 use crate::look::{EarShape, Look};
@@ -31,6 +33,8 @@ pub fn reach(look: &Look, sight: &Sight) -> (f32, f32, f32) {
         (_, Some((Show::Rummage(_), _))) => (150.0, 118.0, 54.0 + sight.above.unwrap_or(0.0)),
         (_, Some((Show::Butterfly | Show::Bubbles | Show::Juggle | Show::Shiver, _))) => (104.0, 134.0, 0.0),
         (_, Some((Show::Snow | Show::Fire, _))) => (112.0, 146.0, 0.0),
+        // The pin comes from the side, and the sheet hangs a little over the edge.
+        (_, Some((Show::Note(_), _))) => (118.0, up * 1.55 + 8.0, 0.0),
         (_, Some((Show::Fold(_), _))) => (152.0, 142.0, 0.0),
         // It turns over high above the ground, with all that it wears.
         (_, Some((Show::Stunt(..) | Show::Joy, _))) => (0.0, up + 64.0, 0.0),
@@ -118,7 +122,7 @@ impl Stage {
             let at = feet + corner;
             let view = Matrix3x2 { M11: unit, M12: 0.0, M21: 0.0, M22: unit, M31: at.x, M32: at.y };
             let p = &mut self.painter;
-            let drawn = p.shadow(sight, &view).and_then(|_| p.behind(sight, look, &view)).and_then(|_| p.creature(doll, &sight.pose, &view)).and_then(|_| p.around(sight, look, &view)).and_then(|_| bubble.map_or(Ok(()), |b| p.bubble(&b, sight, &view)));
+            let drawn = p.shadow(sight, &view).and_then(|_| p.behind(sight, look, &view)).and_then(|_| p.creature(doll, &sight.pose, &view)).and_then(|_| p.around(sight, look, &view)).and_then(|_| p.over(doll, sight, &view)).and_then(|_| bubble.map_or(Ok(()), |b| p.bubble(&b, sight, &view)));
             dc.SetTransform(&Matrix3x2::identity());
             if within.is_some() {
                 dc.PopAxisAlignedClip();
@@ -128,6 +132,11 @@ impl Stage {
             surface.EndDraw()?;
             drawn
         }
+    }
+
+    /// The sheet it has pinned to the glass, as a picture.
+    pub fn hanging(&mut self, n: u16, wide: f32) -> Result<(Picture, V2)> {
+        hanging(&mut self.painter, n, wide)
     }
 
     /// Puts it on the screen.

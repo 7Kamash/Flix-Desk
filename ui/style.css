@@ -383,11 +383,13 @@ select { height: 38px; min-width: 250px; padding: 0 14px; border-radius: 11px; b
 .n-screen .n-shape.lit::after, .edge-show::after { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 2px; --e: var(--edge, var(--accent)); background: conic-gradient(from 215deg, transparent 55%, var(--e) 92%, #fff); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
 .face, .edge-show { position: relative; display: grid; place-items: center; height: 44px; margin: 12px auto 8px; } .edge-show { width: 96px; height: 34px; border-radius: 17px; background: #000; } .edge-show.twin::after { background: conic-gradient(from 215deg, transparent 5%, var(--e) 42%, #fff 50%, transparent 55%, var(--e) 92%, #fff); } .edge-show.pulse::after { background: var(--e); } .edge-show.pulse { box-shadow: 0 0 16px rgb(var(--a) / .55); } .edge-show.flash::after { background: repeating-conic-gradient(var(--e) 0 8%, transparent 8% 14%); }
 .picks.four { grid-template-columns: repeat(4, 1fr); } .face .eyes { font-size: 15px; } .dot.auto { background: linear-gradient(135deg, #fff 50%, #15171d 50%); } .dot.mine { background: conic-gradient(from 210deg, var(--accent-2), var(--accent), var(--accent-2)); }
-.tabs { display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 8px; }
+.tabs { display: grid; grid-template-columns: repeat(auto-fit, minmax(108px, 1fr)); gap: 8px; }
 .tab { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; height: 60px; border-radius: 14px; color: var(--muted); background: var(--faint); box-shadow: inset 0 0 0 1px var(--line); font-weight: 700; font-size: 12.5px; } .tab span { max-width: 100%; padding: 0 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .tab svg { width: 21px; height: 21px; }
 .tab:hover { background: var(--hover); color: var(--fg); } .tab.on { color: var(--fg); background: rgb(var(--a) / .16); box-shadow: inset 0 0 0 1px rgb(var(--a) / .55); } .tab.on svg { color: var(--accent-2); }
 #notch-body { display: flex; flex-direction: column; gap: 12px; } .tab-head { display: flex; align-items: center; gap: 10px; min-height: 38px; margin-top: 6px; } .tab-head h3 { flex: 1; font-size: 18px; }
 .picks { display: grid; gap: 10px; } .picks.two { grid-template-columns: 1fr 1fr; } .picks.three { grid-template-columns: repeat(3, 1fr); } .picks.off { opacity: .4; pointer-events: none; }
+/* Three in a line, or as many as have room for the whole Notchi in them. */
+.picks.three:has(.n-shape) { grid-template-columns: repeat(auto-fit, minmax(max(250px, calc((100% - 20px) / 3)), 1fr)); }
 .pick { position: relative; min-height: 62px; padding: 0 0 12px; border-radius: 14px; overflow: hidden; background: linear-gradient(160deg, rgb(var(--sky) / .55), rgb(var(--sky-2) / .5)); box-shadow: inset 0 0 0 1px var(--line); } .pick .n-shape { margin: 0 auto; --ink: 255 255 255; } .pick:hover { box-shadow: inset 0 0 0 1px var(--line-strong); } .pick.on { box-shadow: inset 0 0 0 2px var(--accent); }
 .pick > i { display: block; width: 110px; height: 26px; margin: 0 auto 16px; background: #000; border-radius: 0 0 13px 13px; } .pick > i.float { margin: 7px auto 9px; border-radius: 13px; } .pick > b { display: block; } .pick > span { color: var(--muted); font-size: 13px; }
 .pages .mod-badge { width: 34px; height: 34px; } .pages .mod-badge svg { width: 18px; height: 18px; } .step { width: 28px; height: 28px; border-radius: 8px; color: var(--muted); display: grid; place-items: center; } .step svg { width: 16px; height: 16px; } .step:hover { background: var(--hover); color: var(--fg); } .step:disabled { opacity: .2; pointer-events: none; }
@@ -400,7 +402,7 @@ select { height: 38px; min-width: 250px; padding: 0 14px; border-radius: 11px; b
 .friend { display: grid; grid-template-columns: 250px 1fr; border-radius: var(--r); overflow: hidden; background: var(--card); border: 1px solid var(--rim); box-shadow: var(--lift); }
 .friend-room { display: flex; align-items: flex-end; justify-content: center; padding: 14px 10px 10px; min-height: 270px; background: radial-gradient(75% 60% at 50% 100%, rgb(var(--a) / .4), transparent), linear-gradient(180deg, rgb(var(--sky) / .75), rgb(var(--sky-2) / .85)); }
 .friend-room img { height: 235px; filter: drop-shadow(0 7px 7px rgb(0 0 0 / .32)); } .friend-room img:not([src]) { visibility: hidden; }
-.friend-side { display: flex; flex-direction: column; gap: 12px; padding: 18px 20px; min-width: 0; }
+.friend-side { display: flex; flex-direction: column; gap: 12px; padding: 18px 20px; min-width: 0; container-type: inline-size; }
 .friend-head { display: flex; align-items: center; gap: 10px; } .friend-head button { flex: none; white-space: nowrap; }
 .friend-name { flex: 1; min-width: 0; width: 100%; padding: 2px 10px; margin-inline-start: -11px; border: 1px solid transparent; border-radius: 10px; background: none; font-weight: 700; font-size: 24px; user-select: text; } .friend-name:hover { border-color: var(--line); } .friend-name:focus { background: var(--well); border-color: var(--line); }
 #friend-doing { margin-top: -10px; font-size: 14px; }
@@ -410,6 +412,14 @@ select { height: 38px; min-width: 250px; padding: 0 14px; border-radius: 11px; b
 .needs circle:first-child { opacity: .16; } .needs .now { transition: stroke-dasharray .5s; } .needs .now[stroke-dasharray^="0 "] { opacity: 0; } .needs .ring + div { display: flex; flex-direction: column; min-width: 0; } .needs b { min-height: 1.5em; font-size: 16px; } .needs span { color: var(--muted); font-size: 12.5px; }
 .cares .ghost:has(svg) { display: flex; align-items: center; justify-content: center; gap: 7px; } .cares .ghost svg { flex: none; width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .cares { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; } .cares > span { justify-self: start; align-self: center; } .cares .ghost { padding-inline: 6px; } .cares:has(> span) { grid-template-columns: max-content; } .cares.off { opacity: .4; }
+/* In a small window there is no room for words beside the rings, nor for all buttons in one line. */
+@container (max-width: 640px) {
+  .needs { gap: 8px; } .needs > div { flex-direction: column; gap: 5px; padding: 10px 4px 8px; text-align: center; }
+  .needs .ring + div { align-items: center; max-width: 100%; } .needs b { line-height: 1.35; min-height: 1.35em; }
+  .cares { display: flex; flex-wrap: wrap; } .cares .ghost { flex: 1 1 auto; } [dir=ltr] .cares > span { flex: 1 0 100%; }
+}
 .friend-try { margin-top: 10px; width: fit-content; }
 .friend-pieces { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; } .friend-piece { padding: 8px 14px; border-radius: 99px; border: 1px solid var(--line); background: transparent; color: inherit; font: inherit; font-size: 13px; cursor: pointer; } .friend-piece.worn::after { content: ''; display: inline-block; width: 6px; height: 6px; margin-inline-start: 7px; border-radius: 50%; background: var(--accent); vertical-align: middle; } .friend-piece:hover, .friend-piece.on { border-color: var(--accent); }
 .friend-looks { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); } .friend-look { display: flex; flex-direction: column; align-items: center; gap: 6px; padding-top: 12px; } .friend-look img { height: 84px; } .friend-look img:not([src]) { visibility: hidden; }
+/* What it writes on its yellow sheet. */
+.friend-kinds { display: flex; flex-wrap: wrap; gap: 8px; } .friend-kinds .friend-piece.on { background: color-mix(in srgb, var(--accent) 18%, transparent); }

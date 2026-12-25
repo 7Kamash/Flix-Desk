@@ -2,6 +2,7 @@
 //! windows, its eyes and its clock; all others only leave messages there.
 mod keep;
 pub mod menu;
+mod pinned;
 mod stage;
 mod window;
 
@@ -15,6 +16,7 @@ use crate::see;
 use crate::settings::Settings;
 use crate::wish::Wish;
 use crate::world::{rect, Bins, Pane, Rect};
+use pinned::Pinned;
 use stage::{reach, Stage};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicIsize, Ordering};
@@ -200,6 +202,8 @@ struct Desk {
     taken: bool,
     /// How often drawing has failed, one time after the other.
     failed: u32,
+    /// What it has pinned to the glass, and where that is.
+    pinned: Option<Pinned>,
 }
 
 /// Without having to: it writes down how it is.
@@ -243,6 +247,7 @@ impl Desk {
             sought: f64::NEG_INFINITY,
             taken: false,
             failed: 0,
+            pinned: None,
         })
     }
 
@@ -360,6 +365,11 @@ impl Desk {
                     }
                     self.drawn = None;
                 }
+                match &self.pinned {
+                    Some(_) if !set.does.note => self.pinned = None,
+                    Some(pinned) => pinned.stays(set.notes.stays),
+                    None => {}
+                }
                 self.life.set(*set);
             }
             Order::Shelves(all) => {
@@ -391,6 +401,12 @@ impl Desk {
             Order::Event(event) => {
                 let time = self.time();
                 self.life.event(&event, time);
+                if let Event::FullScreen { screen: Some(name), .. } = &event {
+                    // Not over a game or a film.
+                    if self.pinned.as_ref().is_some_and(|p| p.screen == *name) {
+                        self.pinned = None;
+                    }
+                }
                 if let Event::Snow { .. } = event {
                     // It sees that when it looks around the next time.
                     return true;
@@ -462,7 +478,9 @@ impl Desk {
             }
         }
         self.eyes.watch(self.life.clings_to());
-        match self.show(now, hand) {
+        let shown = self.show(now, hand);
+        self.pin();
+        match shown {
             Ok(()) => self.failed = 0,
             Err(_) => {
                 // The graphics card was taken away, or its driver is new.
@@ -539,6 +557,19 @@ impl Desk {
         }
         self.drawn = Some(Drawn { sight, bubble, at, unit, corner, lived: self.life.looks().lived });
         Ok(())
+    }
+
+    /// What it has pinned to the glass stays there without it.
+    fn pin(&mut self) {
+        let Some((hung, screen)) = self.life.hung().and_then(|h| Some((h, self.life.screen_at(h.at)?))) else { return };
+        if let (Some(stage), true) = (&mut self.stage, self.life.settings().does.note || self.pinned.is_none()) {
+            // One can read it, however small it is itself.
+            let wide = hung.wide.max(260.0 * screen.scale);
+            if let Ok((picture, pin)) = stage.hanging(hung.n, wide) {
+                // The one before goes when this one is there.
+                self.pinned = Pinned::new(picture, pin, hung.at, hung.wide / wide, &screen, self.life.settings().notes.stays);
+            }
+        }
     }
 
     /// What it sits on, or the hand that has it, has moved: it goes along at

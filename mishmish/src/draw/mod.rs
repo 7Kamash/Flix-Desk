@@ -7,6 +7,7 @@ mod face;
 mod flyers;
 mod glass;
 pub mod gpu;
+pub mod note;
 pub mod painter;
 mod paper;
 pub mod picture;

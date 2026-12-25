@@ -1,6 +1,7 @@
 //! What the person can choose. A file may leave out anything, and one value
 //! that can't be read doesn't spoil the others.
 use crate::look::Look;
+use crate::sayings::Kind;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -43,6 +44,52 @@ pub struct Does {
     pub tricks: bool,
     /// Now and then a foot slides away, or what carries it down closes.
     pub slip: bool,
+    /// Writes a saying on a yellow sheet now and then, and pins it to the
+    /// screen.
+    pub note: bool,
+}
+
+/// The sheet it pins to the screen.
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Notes {
+    /// For how many seconds it hangs there; 0 is until somebody takes it down.
+    pub stays: u32,
+    /// After how many minutes there is another one, about.
+    pub every: u32,
+    /// What may be on it. If that is several, it is one of them by chance.
+    pub kinds: Kinds,
+}
+
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Kinds {
+    pub verse: bool,
+    pub hadith: bool,
+    pub prayer: bool,
+    pub wisdom: bool,
+    pub proverb: bool,
+}
+
+impl Default for Kinds {
+    fn default() -> Self {
+        Self { verse: true, hadith: true, prayer: true, wisdom: true, proverb: true }
+    }
+}
+
+impl Kinds {
+    /// Those that were chosen; without any it is as if all of them were.
+    pub fn chosen(&self) -> Vec<Kind> {
+        let all = [(Kind::Verse, self.verse), (Kind::Hadith, self.hadith), (Kind::Prayer, self.prayer), (Kind::Wisdom, self.wisdom), (Kind::Proverb, self.proverb)];
+        let none = all.iter().all(|(_, on)| !on);
+        all.into_iter().filter(|(_, on)| *on || none).map(|(kind, _)| kind).collect()
+    }
+}
+
+impl Default for Notes {
+    fn default() -> Self {
+        Self { stays: 180, every: 60, kinds: Kinds::default() }
+    }
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -62,17 +109,18 @@ pub struct Settings {
     pub volume: u32,
     pub language: Language,
     pub does: Does,
+    pub notes: Notes,
 }
 
 impl Default for Does {
     fn default() -> Self {
-        Self { walk: true, climb: true, watch: true, knock: true, dance: true, peek: true, sleep: true, dream: true, think: true, remind: true, paper: true, tricks: true, slip: true }
+        Self { walk: true, climb: true, watch: true, knock: true, dance: true, peek: true, sleep: true, dream: true, think: true, remind: true, paper: true, tricks: true, slip: true, note: true }
     }
 }
 
 impl Default for Settings {
     fn default() -> Self {
-        Self { name: "مشمش".into(), size: 140, look: Look::default(), screen: String::new(), activity: 50, sound: false, volume: 40, language: Language::Auto, does: Does::default() }
+        Self { name: "مشمش".into(), size: 140, look: Look::default(), screen: String::new(), activity: 50, sound: false, volume: 40, language: Language::Auto, does: Does::default(), notes: Notes::default() }
     }
 }
 
@@ -123,9 +171,10 @@ mod tests {
     fn what_is_left_out_or_wrong_is_as_by_default() {
         assert_eq!(Settings::read("{}"), Settings::default());
         assert_eq!(Settings::read("not even json"), Settings::default());
-        let some = Settings::read(r##"{ "name": "Mishmish", "size": "large", "activity": -4, "does": { "peek": false, "walk": "no" }, "look": { "fur": { "color": "#112233", "length": [] }, "eyes": { "shape": "square" } }, "more": 5 }"##);
+        let some = Settings::read(r##"{ "name": "Mishmish", "size": "large", "activity": -4, "does": { "peek": false, "walk": "no" }, "notes": { "stays": 0, "every": "often" }, "look": { "fur": { "color": "#112233", "length": [] }, "eyes": { "shape": "square" } }, "more": 5 }"##);
         assert_eq!((some.name.as_str(), some.size, some.activity), ("Mishmish", 140, 50));
         assert_eq!((some.does.peek, some.does.walk), (false, true));
+        assert_eq!(some.notes, Notes { stays: 0, ..Notes::default() });
         assert_eq!((some.look.fur.color.as_str(), some.look.fur.length, some.look.eyes), ("#112233", Look::default().fur.length, Look::default().eyes));
     }
 

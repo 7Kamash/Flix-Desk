@@ -110,6 +110,9 @@ pub enum Show {
     Shiver,
     /// Lights some wood and warms its hands.
     Fire,
+    /// Writes one of the sayings on a yellow sheet, holds it up, and pins it
+    /// to the glass.
+    Note(u16),
 }
 
 /// What it tries with its whole body.

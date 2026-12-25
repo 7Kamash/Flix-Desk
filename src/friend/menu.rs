@@ -130,6 +130,7 @@ impl Menu {
                 line("scissors", "قصّ شعره", "Cut its fur", Event::Cut),
                 line("ball", "العب معه", "Play with it", Event::Play),
                 line("plane", "دعه يصنع شيئًا من ورق", "Let it fold some paper", Event::Papers),
+                line("memo", "دعه يكتب لك شيئًا", "Let it write you something", Event::Note),
                 line("chute", "دعه يهبط بمظلته", "Let it come down by parachute", Event::Dive),
                 line("call", "نادِه إلى هنا", "Call it here", Event::Call { at: None }),
                 if self.asleep { line("sunny", "أيقظه", "Wake it up", Event::Wake) } else { line("sleep", "دعه ينام", "Let it sleep", Event::Sleep) },
@@ -376,7 +377,7 @@ mod tests {
             m.draw();
             let laid = m.laid.as_ref().unwrap();
             let acts: Vec<Event> = laid.spots.iter().filter_map(|s| s.act.clone()).collect();
-            assert_eq!(acts.len(), 11);
+            assert_eq!(acts.len(), 12);
             assert_eq!((acts.contains(&Event::Sleep), acts.contains(&Event::Wake)), (!asleep, asleep));
             assert!(laid.spots.iter().all(|s| s.at[0] >= 0.0 && s.at[2] <= WIDE && s.at[3] <= m.high));
             // With the keys: all of them, and around again.

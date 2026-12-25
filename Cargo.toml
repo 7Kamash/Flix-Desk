@@ -1,7 +1,7 @@
 # Flix Desk: one program for the look of Windows. GPL-3.0-or-later, as the modules in native/mods are.
 [package]
 name = "flix-desk"
-version = "2.13.0"
+version = "2.14.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
 publish = false

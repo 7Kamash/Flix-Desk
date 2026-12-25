@@ -348,7 +348,7 @@ fn it_stays_where_it_is_sent() {
 
 #[test]
 fn what_it_may_not_do_it_does_not() {
-    let none = Does { walk: false, climb: false, watch: false, knock: false, dance: false, peek: false, sleep: false, dream: false, think: false, remind: false, paper: false, tricks: false, slip: false };
+    let none = Does { walk: false, climb: false, watch: false, knock: false, dance: false, peek: false, sleep: false, dream: false, think: false, remind: false, paper: false, tricks: false, slip: false, note: false };
     let mut life = Life::there(State::default(), Settings { does: none, ..Settings::default() }, 16);
     for event in [Event::Notification, Event::Music { playing: true, tempo: None }, Event::Prayer { name: String::new() }, Event::Battery { percent: 5, charging: false }] {
         assert_eq!(life.event(event), None);
@@ -561,7 +561,7 @@ fn it_does_not_turn_somersaults_without_room_or_when_it_is_hungry_or_may_not() {
         }
         let did: Vec<Wish> = life.did.iter().map(|(_, w)| *w).collect();
         assert!(stunts(&did).is_empty(), "{how}");
-        assert!(how != 0 || !did.iter().any(|w| shows_off(*w)));
+        assert!(how != 0 || !did.iter().any(|w| shows_off(*w)), "{:?}", did.iter().filter(|w| shows_off(**w)).collect::<Vec<_>>());
     }
 }
 
@@ -680,4 +680,48 @@ fn snow_does_not_wake_it_and_is_nothing_where_it_may_not_walk() {
     let far = if life.at.x > 1280.0 { 200 } else { 2300 };
     life.event(Event::Snow { at: Some([far, 1390]), much: 0.3 });
     assert!(!life.live(0.3).iter().any(|w| matches!(w, Wish::Go { .. } | Wish::Show(Show::Snow))));
+}
+
+#[test]
+fn it_writes_as_often_as_was_said_and_never_the_same_soon() {
+    let notes = |did: &[Wish]| did.iter().filter_map(|w| if let Wish::Show(Show::Note(n)) = w { Some(*n) } else { None }).collect::<Vec<_>>();
+    let set = |every, note| Settings { language: crate::settings::Language::Ar, notes: crate::settings::Notes { stays: 60, every, ..Default::default() }, does: Does { note, sleep: false, ..Does::default() }, ..Settings::default() };
+    let mut life = Life::there(State::default(), set(20, true), 11);
+    let did = life.live(8.0);
+    let all = notes(&did);
+    // About 24 in eight hours; other things come between.
+    assert!((14..=30).contains(&all.len()), "{}", all.len());
+    for (i, n) in all.iter().enumerate() {
+        assert!(!all[..i].contains(n) && crate::sayings::get(*n).arabic, "{all:?}");
+    }
+    // It steps out from behind it.
+    let at = did.iter().position(|w| matches!(w, Wish::Show(Show::Note(_)))).unwrap();
+    assert!(matches!(did.get(at + 1), Some(Wish::Go { .. })), "{:?}", did.get(at + 1));
+    assert!(notes(&Life::there(State::default(), set(20, false), 11).live(4.0)).is_empty());
+    // Asked for, it writes one all the same.
+    let mut life = Life::there(State::default(), set(20, false), 11);
+    let first = life.event(Event::Note);
+    let mut did: Vec<Wish> = first.into_iter().collect();
+    did.extend(life.live(0.05));
+    assert_eq!(notes(&did).len(), 1);
+}
+
+#[test]
+fn what_it_writes_is_of_the_kinds_that_were_chosen() {
+    use crate::sayings::{get, Kind};
+    use crate::settings::{Kinds, Notes};
+    let none = Kinds { verse: false, hadith: false, prayer: false, wisdom: false, proverb: false };
+    let kinds = |kinds: Kinds| {
+        let set = Settings { notes: Notes { stays: 60, every: 10, kinds }, does: Does { sleep: false, ..Does::default() }, ..Settings::default() };
+        let all: Vec<Kind> = Life::there(State::default(), set, 4).live(8.0).iter().filter_map(|w| if let Wish::Show(Show::Note(n)) = w { Some(get(*n).kind) } else { None }).collect();
+        assert!(all.len() > 15, "{}", all.len());
+        all
+    };
+    // One kind goes on, even when all of it was there once.
+    assert!(kinds(Kinds { verse: true, ..none }).iter().all(|k| *k == Kind::Verse));
+    let two = kinds(Kinds { prayer: true, proverb: true, ..none });
+    assert!(two.iter().all(|k| matches!(k, Kind::Prayer | Kind::Proverb)) && two.contains(&Kind::Prayer) && two.contains(&Kind::Proverb));
+    for all in [kinds(none), kinds(Kinds::default())] {
+        assert!([Kind::Verse, Kind::Hadith, Kind::Prayer, Kind::Wisdom, Kind::Proverb].iter().all(|k| all.contains(k)), "{all:?}");
+    }
 }

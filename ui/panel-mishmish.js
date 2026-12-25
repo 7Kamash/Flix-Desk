@@ -7,7 +7,7 @@ const FRIEND_TEXT = {
     'm.short': 'الشعر', 'm.cut': 'قصّ شعره', 'm.anew': 'ابدأ عمره من جديد', 'm.anew.note': 'يكبر خلال أسبوعين حتى يصير بطيئًا وسريع التعب، ويبقى كذلك. ومن هنا يعود إلى يومه الأول، وينسى ما تعلّمه من حركات. شكله وملابسه لا تتغير.', 'm.anew.done': 'عاد إلى يومه الأول', 'm.away': 'شغّله ليأتي إلى شاشتك',
     'm.food': 'الشبع', 'm.energy': 'الطاقة', 'm.clean': 'النظافة', 'm.joy': 'المزاج',
     'm.feed.apricot': 'مشمش', 'm.feed.cookie': 'بسكويت', 'm.feed.milk': 'حليب', 'm.feed.candy': 'حلوى', 'm.wash': 'حمّمه', 'm.play': 'العب معه', 'm.sleep': 'دعه ينام', 'm.wake': 'أيقظه',
-    'm.do.stand': 'واقف ينظر حوله', 'm.do.sit': 'جالس', 'm.do.walk': 'يمشي', 'm.do.leap': 'يقفز', 'm.do.fall': 'يقع', 'm.do.climb': 'يتسلق', 'm.do.dazed': 'وقع قبل قليل', 'm.do.held': 'بين يديك', 'm.do.show': 'مشغول', 'm.do.dance': 'يرقص', 'm.do.sleep': 'نائم', 'm.do.leave': 'يغادر الشاشة', 'm.do.peek': 'يطل عليك', 'm.do.away': 'خارج الشاشة', 'm.do.glide': 'يهبط بسرواله مثل المظلة', 'm.do.hang': 'متعلق بنافذة', 'm.do.soar': 'يطير ببالون', 'm.do.bed': 'نائم في سريره في نوتشي', 'm.papers': 'دعه يصنع شيئًا من ورق',
+    'm.do.stand': 'واقف ينظر حوله', 'm.do.sit': 'جالس', 'm.do.walk': 'يمشي', 'm.do.leap': 'يقفز', 'm.do.fall': 'يقع', 'm.do.climb': 'يتسلق', 'm.do.dazed': 'وقع قبل قليل', 'm.do.held': 'بين يديك', 'm.do.show': 'مشغول', 'm.do.dance': 'يرقص', 'm.do.sleep': 'نائم', 'm.do.leave': 'يغادر الشاشة', 'm.do.peek': 'يطل عليك', 'm.do.away': 'خارج الشاشة', 'm.do.glide': 'يهبط بسرواله مثل المظلة', 'm.do.hang': 'متعلق بنافذة', 'm.do.soar': 'يطير ببالون', 'm.do.bed': 'نائم في سريره في نوتشي', 'm.papers': 'دعه يصنع شيئًا من ورق', 'm.write': 'دعه يكتب لك شيئًا', 'm.notes': 'ورقة المقولات', 'm.note': 'يكتب لك مقولة ويعلّقها', 'm.note.note': 'على ورقة صفراء، ومعها قائلها. انقر الورقة لتزول، أو اسحبها لمكان آخر', 'm.stays': 'مدة العرض', 'm.stays.note': 'كم تبقى الورقة معلّقة', 'm.every': 'مدة الظهور', 'm.every.note': 'كل كم يكتب لك ورقة جديدة تقريبًا', 'm.until': 'حتى أزيلها', 'm.kinds': 'ماذا يكتب', 'm.kinds.note': 'إذا اخترت أكثر من نوع، يختار بينها عشوائيًا', 'm.kind.verse': 'آيات', 'm.kind.hadith': 'أحاديث', 'm.kind.prayer': 'أدعية', 'm.kind.wisdom': 'حكم وأقوال', 'm.kind.proverb': 'أمثال', 'm.kind.one': 'اترك نوعًا واحدًا على الأقل', 'm.secs': n => n + ' ثانية', 'm.mins': n => n === 1 ? 'دقيقة' : n === 2 ? 'دقيقتان' : n + (n < 11 ? ' دقائق' : ' دقيقة'), 'm.hours': n => n === 1 ? 'ساعة' : n === 2 ? 'ساعتان' : n + (n < 11 ? ' ساعات' : ' ساعة'),
     'm.tab.look': 'الشكل', 'm.tab.clothes': 'الملابس', 'm.tab.does': 'السلوك', 'm.ready': 'أشكال جاهزة', 'm.fine': 'التفاصيل', 'm.auto': 'تلقائي', 'm.none': 'لا شيء', 'm.color': 'اللون', 'm.second': 'اللون الثاني', 'm.size': 'الحجم',
     'm.fur': 'الفرو', 'm.fur.second': 'اللون الثاني للفرو', 'm.fur.second.note': 'للبطن وداخل الأذنين وطرف الذيل', 'm.belly': 'بطن بلون آخر', 'm.length': 'طول الفرو', 'm.length.note': 'صفر ناعم كالمخمل، و100 كثيف وطويل',
     'm.skin': 'الوجه', 'm.hands': 'اليدان', 'm.feet': 'القدمان', 'm.hair': 'الشعر', 'm.hair.curl': 'لفة صغيرة', 'm.hair.wave': 'موجة', 'm.hair.fringe': 'غرّة', 'm.hair.tuft': 'خصلة واقفة', 'm.hair.leaf': 'ورقة شجر', 'm.hair.none': 'بدون', 'm.hair.color': 'لون الشعر', 'm.hair.size': 'حجم الشعر',
@@ -25,7 +25,7 @@ const FRIEND_TEXT = {
     'm.short': 'Hair', 'm.cut': 'Cut its fur', 'm.anew': 'Start its age over', 'm.anew.note': 'Within two weeks it grows old, slow and quickly tired, and stays that way. From here it goes back to its first day, and forgets the tricks it has learnt. Its look and its clothes stay.', 'm.anew.done': 'It is back on its first day', 'm.away': 'Turn it on, and it comes to your screen',
     'm.food': 'Fed', 'm.energy': 'Energy', 'm.clean': 'Clean', 'm.joy': 'Mood',
     'm.feed.apricot': 'An apricot', 'm.feed.cookie': 'A cookie', 'm.feed.milk': 'Milk', 'm.feed.candy': 'Candy', 'm.wash': 'Wash it', 'm.play': 'Play', 'm.sleep': 'Let it sleep', 'm.wake': 'Wake it up',
-    'm.do.stand': 'Looking around', 'm.do.sit': 'Sitting', 'm.do.walk': 'Walking', 'm.do.leap': 'Leaping', 'm.do.fall': 'Falling', 'm.do.climb': 'Climbing', 'm.do.dazed': 'It has just fallen', 'm.do.held': 'In your hands', 'm.do.show': 'Busy', 'm.do.dance': 'Dancing', 'm.do.sleep': 'Asleep', 'm.do.leave': 'Leaving the screen', 'm.do.peek': 'Peeking at you', 'm.do.away': 'Off the screen', 'm.do.glide': 'Floating down on its shorts', 'm.do.hang': 'Hanging from a window', 'm.do.soar': 'Flying with a balloon', 'm.do.bed': 'Asleep in its bed in Notchi', 'm.papers': 'Let it fold some paper',
+    'm.do.stand': 'Looking around', 'm.do.sit': 'Sitting', 'm.do.walk': 'Walking', 'm.do.leap': 'Leaping', 'm.do.fall': 'Falling', 'm.do.climb': 'Climbing', 'm.do.dazed': 'It has just fallen', 'm.do.held': 'In your hands', 'm.do.show': 'Busy', 'm.do.dance': 'Dancing', 'm.do.sleep': 'Asleep', 'm.do.leave': 'Leaving the screen', 'm.do.peek': 'Peeking at you', 'm.do.away': 'Off the screen', 'm.do.glide': 'Floating down on its shorts', 'm.do.hang': 'Hanging from a window', 'm.do.soar': 'Flying with a balloon', 'm.do.bed': 'Asleep in its bed in Notchi', 'm.papers': 'Let it fold some paper', 'm.write': 'Let it write you something', 'm.notes': 'Its notes', 'm.note': 'Writes you a saying and pins it up', 'm.note.note': 'On a yellow sheet, with who said it. Click the sheet to take it down, or drag it elsewhere', 'm.stays': 'How long it hangs', 'm.stays.note': 'Until the sheet goes by itself', 'm.every': 'How often', 'm.every.note': 'About how long until the next one', 'm.until': 'Until I take it down', 'm.kinds': 'What it writes', 'm.kinds.note': 'Of several kinds, it takes one by chance', 'm.kind.verse': 'Verses', 'm.kind.hadith': 'Hadiths', 'm.kind.prayer': 'Good wishes', 'm.kind.wisdom': 'Wise words', 'm.kind.proverb': 'Proverbs', 'm.kind.one': 'Leave at least one kind', 'm.secs': n => n + ' seconds', 'm.mins': n => n + (n === 1 ? ' minute' : ' minutes'), 'm.hours': n => n + (n === 1 ? ' hour' : ' hours'),
     'm.tab.look': 'Look', 'm.tab.clothes': 'Clothes', 'm.tab.does': 'Behavior', 'm.ready': 'Ready-made looks', 'm.fine': 'Details', 'm.auto': 'Automatic', 'm.none': 'None', 'm.color': 'Color', 'm.second': 'Second color', 'm.size': 'Size',
     'm.fur': 'Fur', 'm.fur.second': 'Second color of the fur', 'm.fur.second.note': 'For the belly, inside the ears and the tip of the tail', 'm.belly': 'Belly in another color', 'm.length': 'Length of the fur', 'm.length.note': '0 is like velvet, 100 long and thick',
     'm.skin': 'Face', 'm.hands': 'Hands', 'm.feet': 'Feet', 'm.hair': 'Hair', 'm.hair.curl': 'A curl', 'm.hair.wave': 'A wave', 'm.hair.fringe': 'A fringe', 'm.hair.tuft': 'A tuft', 'm.hair.leaf': 'A leaf', 'm.hair.none': 'None', 'm.hair.color': 'Color of the hair', 'm.hair.size': 'Size of the hair',
@@ -126,6 +126,27 @@ function fKind(k, path, values) {
   const [get, set] = friendSet(path), words = values.map(v => [v, t(v === 'none' && !T.en[`m.${k}.none`] ? 'm.none' : `m.${k}.${v}`)]);
   return values.length > 4 ? select(words, get, v => { set(v); again(friendBody); }, t('m.' + k)) : seg(words, get, v => { set(v); again(friendBody); });
 }
+/// A length of time, one of these: in seconds, or in so many of them.
+const fTime = secs => !secs ? t('m.until') : secs < 60 ? t('m.secs', secs) : secs < 3600 ? t('m.mins', secs / 60) : t('m.hours', secs / 3600);
+function fLong(k, path, all, of = 1) {
+  const [get, set] = friendSet(path), some = all.includes(get()) ? all : [get(), ...all];
+  return fRow(k, select(some.map(n => [String(n), fTime(n * of)]), () => String(get()), v => set(+v), t('m.' + k)));
+}
+/// The kinds of what it writes: any of them, but at least one.
+function fKinds() {
+  const of = () => S.mishmish.notes.kinds, box = h('div', { className: 'friend-kinds' });
+  box.append(...['verse', 'hadith', 'prayer', 'wisdom', 'proverb'].map(k => {
+    const el = h('button', { className: 'friend-piece' + (of()[k] ? ' on' : ''), ariaPressed: of()[k], textContent: t('m.kind.' + k), onclick: () => {
+      if (of()[k] && Object.values(of()).filter(Boolean).length < 2) return toast(t('m.kind.one'));
+      of()[k] = !of()[k];
+      el.classList.toggle('on', of()[k]);
+      el.ariaPressed = of()[k];
+      changed(true);
+    } });
+    return el;
+  }));
+  return box;
+}
 const fRows = (...kids) => rows('mishmish', ...kids);
 
 /// One to choose, with its picture.
@@ -175,9 +196,11 @@ const friendTabs = {
   },
   does() {
     const where = [['', t('m.anywhere')], ['main', t('mo.primary')], ...screens.filter(s => !s.primary).map(s => [s.name, named(s)])];
-    const [get, set] = friendSet('sound');
+    const [get, set] = friendSet('sound'), [may, let_] = friendSet('does.note');
     return [fRows(screens.length > 1 ? fRow('where', seg(where, ...friendSet('screen'))) : null, fNumber('high', 'size', 60, 300), fNumber('activity', 'activity', 0, 100),
       fRow('sound', toggle(get, v => { set(v); again(friendBody); }, t('m.sound'))), get() ? fNumber('volume', 'volume', 0, 100) : null),
+      group('m.notes'), fRows(fRow('note', toggle(may, v => { let_(v); again(friendBody); }, t('m.note'))), may() ? fLong('stays', 'notes.stays', [15, 30, 60, 120, 180, 300, 600, 1800, 3600, 0]) : null, may() ? fLong('every', 'notes.every', [10, 20, 30, 60, 120, 180, 360, 720, 1440], 60) : null,
+        may() ? fRow('kinds', fKinds()) : null),
       group('m.does'), h('div', { className: 'rows two', 'data-rows': 'mishmish' }, ...['walk', 'climb', 'sleep', 'dream', 'dance', 'watch', 'knock', 'remind', 'peek', 'think', 'paper', 'tricks', 'slip'].map(k => fFlip('does.' + k, 'does.' + k)))];
   },
 };
@@ -241,7 +264,7 @@ function friendPage() {
       h('div', { className: 'friend-side' }, h('div', { className: 'friend-head' }, name, friendAnew()), h('p', { id: 'friend-doing', className: 'muted' }),
         h('div', { className: 'needs' }, ...['food', 'energy', 'clean', 'short', 'joy'].map(k => h('div', { 'data-need': k }, h('div', { className: 'ring', html: `<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="28"/><circle class="now" cx="32" cy="32" r="28" pathLength="100" stroke-dasharray="0 200"/></svg>${pcIcon({ food: 'bowl', energy: 'charge', clean: 'drop', short: 'scissors', joy: 'heart' }[k])}` }), h('div', {}, h('b'), h('span', { textContent: t('m.' + k) }))))),
         h('div', { className: 'cares', 'data-rows': 'mishmish' }, h('span', { className: 'muted', textContent: t('m.feed') }), ...['apricot', 'cookie', 'milk', 'candy'].map(food => act(t('m.feed.' + food), { kind: 'feed', food }, {}, food))),
-        h('div', { className: 'cares', 'data-rows': 'mishmish' }, act(t('m.wash'), { kind: 'wash' }, {}, 'bath'), act(t('m.cut'), { kind: 'cut' }, {}, 'scissors'), act(t('m.play'), { kind: 'play' }, {}, 'ball'), act(t('m.papers'), { kind: 'papers' }, {}, 'plane'), h('button', { id: 'friend-bed', className: 'ghost', value: 'sleep', textContent: t('m.sleep'), onclick: e => tell({ kind: e.target.value }) })))),
+        h('div', { className: 'cares', 'data-rows': 'mishmish' }, act(t('m.wash'), { kind: 'wash' }, {}, 'bath'), act(t('m.cut'), { kind: 'cut' }, {}, 'scissors'), act(t('m.play'), { kind: 'play' }, {}, 'ball'), act(t('m.papers'), { kind: 'papers' }, {}, 'plane'), act(t('m.write'), { kind: 'note' }, {}, 'memo'), h('button', { id: 'friend-bed', className: 'ghost', value: 'sleep', textContent: t('m.sleep'), onclick: e => tell({ kind: e.target.value }) })))),
     h('div', { className: 'tabs', role: 'tablist' }, ...FRIEND_TABS.map(k => h('button', { className: 'tab', role: 'tab', value: k, html: icon('m.' + k) + `<span>${t('m.tab.' + k)}</span>`, onclick: () => { friendTab = k; friendBody(); } }))),
     h('div', { id: 'friend-body', className: 'stack' }),
     h('p', { className: 'foot-note', textContent: t('m.foot') }),

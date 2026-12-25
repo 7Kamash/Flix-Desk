@@ -13,6 +13,7 @@ pub mod geom;
 pub mod life;
 pub mod look;
 pub mod mind;
+pub mod sayings;
 pub mod see;
 pub mod settings;
 pub mod sound;

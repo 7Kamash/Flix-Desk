@@ -10,6 +10,7 @@ pub mod thought;
 
 use crate::event::Event;
 use crate::geom::{Dice, V2};
+use crate::sayings::{self, Kind};
 use crate::settings::{Does, Settings};
 use crate::wish::{Bin, Felt, Food, Lands, Paper, Show, Stunt, Wish};
 use crate::world::{Ledge, Place, Rect, World};
@@ -91,6 +92,11 @@ pub struct Mind {
     papers_at: f64,
     papers_asked: bool,
     folded: Option<Paper>,
+    /// When it wrote something for the last time, how much sooner or later than
+    /// was said the next one comes, and what it wrote lately.
+    noted: f64,
+    noted_by: f32,
+    notes: Vec<u16>,
     thought: Option<(Thought, f64)>,
     /// When it may think of something again.
     think: f64,
@@ -161,6 +167,9 @@ impl Mind {
             papers_at: f64::INFINITY,
             papers_asked: false,
             folded: None,
+            noted: f64::INFINITY,
+            noted_by: 1.0,
+            notes: Vec::new(),
             thought: None,
             think: 0.0,
             dreamt: None,
@@ -237,6 +246,8 @@ impl Mind {
             self.awake = seen.now + 600.0;
             self.think = seen.now + 300.0;
             self.papers_at = seen.now + self.dice.between(240.0, 480.0) as f64;
+            // The first one doesn't take as long.
+            (self.noted, self.noted_by) = (seen.now, 0.25);
         }
         self.state.pass(seen.clock, self.state.asleep || self.outside, self.day);
         if self.thought.is_some_and(|(_, until)| seen.now >= until) {
@@ -546,6 +557,10 @@ impl Mind {
                 (self.papers_at, self.papers_asked) = (seen.now + 1.0, true);
                 self.say(Wish::Stand { secs: 1.1 })
             }
+            Event::Note => {
+                self.rouse(seen);
+                self.note(seen, set)
+            }
             Event::Dive => {
                 self.rouse(seen);
                 self.plan.clear();
@@ -685,6 +700,12 @@ impl Mind {
         if off(|d| d.paper) {
             self.plan.retain(|w| !matches!(w, Wish::Show(Show::Rummage(_) | Show::Fold(_))));
         }
+        if off(|d| d.note) {
+            self.plan.retain(|w| !matches!(w, Wish::Show(Show::Note(_))));
+            if matches!(self.doing, Some(Wish::Show(Show::Note(_)))) {
+                return self.say(Wish::Stand { secs: 2.0 });
+            }
+        }
         // In the air it comes down first: that is its body's business.
         if off(|d| d.tricks) && seen.busy && self.doing.is_some_and(shows_off) {
             return self.say(Wish::Stand { secs: 2.0 });
@@ -742,6 +763,9 @@ impl Mind {
         if let Some(wish) = self.snowy(seen, set) {
             return self.say(wish);
         }
+        if set.does.note && self.note_at(set) <= seen.now {
+            return self.note(seen, set);
+        }
         if set.does.paper && seen.now >= self.papers_at && self.state.needs.energy > 0.25 {
             return self.papers(seen, set);
         }
@@ -755,7 +779,7 @@ impl Mind {
 
     /// Something it is not taken away from by a song.
     fn calm(&self) -> bool {
-        matches!(self.thought, Some((Thought::Mosque, _))) || matches!(self.doing, Some(Wish::Show(Show::Knock | Show::Eat(_) | Show::Wash | Show::Trim | Show::Rummage(_) | Show::Fold(_) | Show::Snow | Show::Shiver | Show::Fire)))
+        matches!(self.thought, Some((Thought::Mosque, _))) || matches!(self.doing, Some(Wish::Show(Show::Knock | Show::Eat(_) | Show::Wash | Show::Trim | Show::Rummage(_) | Show::Fold(_) | Show::Note(_) | Show::Snow | Show::Shiver | Show::Fire)))
     }
 
     fn dance(&mut self, seen: &Seen) -> Option<Wish> {
@@ -847,6 +871,48 @@ impl Mind {
             });
             self.folded = pick(&all, &mut self.dice);
             self.plan.push(Wish::Show(Show::Fold(self.folded?)));
+        }
+        let first = self.plan.remove(0);
+        self.say(first)
+    }
+
+    /// When it writes the next one, if nobody asks before.
+    fn note_at(&self, set: &Settings) -> f64 {
+        self.noted + (set.notes.every.clamp(1, 7 * 24 * 60) as f32 * 60.0 * self.noted_by) as f64
+    }
+
+    /// It writes something, where the sheet has room on the screen, and then
+    /// steps out from behind that.
+    fn note(&mut self, seen: &Seen, set: &Settings) -> Option<Wish> {
+        (self.noted, self.noted_by) = (seen.now, self.dice.between(0.85, 1.15));
+        self.plan.clear();
+        let arabic = crate::desk::menu::is_arabic(set.language);
+        // First which kind, so that one with many of them doesn't come more often.
+        let kinds: Vec<(Kind, f32)> = set.notes.kinds.chosen().into_iter().map(|k| (k, 1.0)).collect();
+        let kind = pick(&kinds, &mut self.dice)?;
+        let all: Vec<u16> = (0u16..).zip(sayings::ALL).filter(|(_, s)| s.arabic == arabic && s.kind == kind).map(|(n, _)| n).collect();
+        // Each of them once, before one comes again; and then not the last one.
+        if all.iter().all(|n| self.notes.contains(n)) {
+            let last = self.notes.iter().rev().copied().find(|n| all.contains(n)).filter(|_| all.len() > 1);
+            self.notes.retain(|n| !all.contains(n) || Some(*n) == last);
+        }
+        let new: Vec<(u16, f32)> = all.iter().filter(|n| !self.notes.contains(n)).map(|n| (*n, 1.0)).collect();
+        let n = pick(&new, &mut self.dice)?;
+        self.notes.push(n);
+        let u = seen.unit;
+        let here = seen.ledges.iter().find(|l| Some(l.place) == seen.place);
+        let fits = |l: &&Ledge| seen.world.screens.get(l.screen).is_some_and(|s| l.y - s.all.top > 170.0 * u);
+        let to = here.filter(fits).cloned().or_else(|| seen.world.floor(self.home(seen, set))).map(|l| (l.place, l.within(seen.at.x, 84.0 * u), l));
+        if let (Some((place, x, ledge)), true) = (to, set.does.walk) {
+            if Some(place) != seen.place || (x - seen.at.x).abs() > 6.0 * u {
+                self.plan.push(Wish::Go { place, x, fast: false });
+            }
+            self.plan.push(Wish::Show(Show::Note(n)));
+            // To the side that has more room.
+            let side = if x - ledge.left > ledge.right - x { -1.0 } else { 1.0 };
+            self.plan.push(Wish::Go { place, x: ledge.within(x + side * self.dice.between(125.0, 220.0) * u, 30.0 * u), fast: false });
+        } else {
+            self.plan.push(Wish::Show(Show::Note(n)));
         }
         let first = self.plan.remove(0);
         self.say(first)

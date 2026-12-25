@@ -1723,7 +1723,7 @@ impl Body {
             Doing::Show(show) => {
                 let mut s = moves::show(show, t);
                 // What takes the whole body can't be done sitting.
-                let whole = matches!(show, Show::Hop | Show::Flip | Show::Spin | Show::Shake | Show::Stretch | Show::Knock | Show::Bow | Show::Fold(_) | Show::Trim | Show::Juggle | Show::Ache | Show::Snow | Show::Shiver | Show::Fire);
+                let whole = matches!(show, Show::Hop | Show::Flip | Show::Spin | Show::Shake | Show::Stretch | Show::Knock | Show::Bow | Show::Fold(_) | Show::Note(_) | Show::Trim | Show::Juggle | Show::Ache | Show::Snow | Show::Shiver | Show::Fire);
                 if self.sits() && !whole {
                     let sit = moves::sit(self.clock, edge);
                     (s.pose.up, s.pose.feet) = (sit.up + s.pose.up, sit.feet);
@@ -1818,7 +1818,7 @@ impl Body {
         }
         target.busy = match self.doing {
             Doing::Climb { .. } | Doing::Over { .. } | Doing::Dangle { .. } | Doing::Up { .. } | Doing::Chute { .. } | Doing::Covered | Doing::Soar { .. } | Doing::Peek { .. } => 1.0,
-            Doing::Show(Show::Rummage(_) | Show::Fold(_) | Show::Eat(_) | Show::Ball | Show::Clap | Show::Wash | Show::Think | Show::Bow | Show::Sulk | Show::Spin | Show::Hop | Show::Flip | Show::Trim | Show::Groom | Show::Dust | Show::Peekaboo | Show::Drum | Show::Bubbles | Show::Juggle | Show::Ache | Show::Snow | Show::Shiver | Show::Fire) => 1.0,
+            Doing::Show(Show::Rummage(_) | Show::Fold(_) | Show::Note(_) | Show::Eat(_) | Show::Ball | Show::Clap | Show::Wash | Show::Think | Show::Bow | Show::Sulk | Show::Spin | Show::Hop | Show::Flip | Show::Trim | Show::Groom | Show::Dust | Show::Peekaboo | Show::Drum | Show::Bubbles | Show::Juggle | Show::Ache | Show::Snow | Show::Shiver | Show::Fire) => 1.0,
             _ => target.busy.max(fear),
         };
 

@@ -55,6 +55,8 @@ pub enum Event {
     },
     /// It should fold something out of paper.
     Papers,
+    /// It should write something for you, and pin that to the screen.
+    Note,
     /// It should go up with its balloon and jump down, to see what it takes
     /// out when it falls.
     Dive,
@@ -73,7 +75,7 @@ mod tests {
     #[test]
     fn events_are_read_from_json() {
         let read = |text: &str| serde_json::from_str::<Event>(text).unwrap();
-        assert_eq!((read(r#"{ "kind": "notification" }"#), read(r#"{ "kind": "papers" }"#)), (Event::Notification, Event::Papers));
+        assert_eq!((read(r#"{ "kind": "note" }"#), read(r#"{ "kind": "papers" }"#)), (Event::Note, Event::Papers));
         assert_eq!(read(r#"{ "kind": "feed", "food": "milk" }"#), Event::Feed { food: Food::Milk });
         assert_eq!(read(r#"{ "kind": "feed" }"#), Event::Feed { food: Food::Apricot });
         assert_eq!(read(r#"{ "kind": "music", "playing": true }"#), Event::Music { playing: true, tempo: None });

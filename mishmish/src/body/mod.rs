@@ -5,6 +5,7 @@ pub mod figure;
 pub mod habits;
 pub mod motion;
 pub mod moves;
+pub mod note;
 pub mod paper;
 pub mod peek;
 pub mod pose;

@@ -448,7 +448,7 @@ mod tests {
             let look = Look { lived, ..Look::default() };
             let doll = Doll::new(&look, 1.4);
             let to = view(1.4, w as f32 / 2.0, h as f32 - 16.0);
-            let one = take(painter, w, h, |p| p.shadow(s, &to).and_then(|_| p.behind(s, &look, &to)).and_then(|_| p.creature(&doll, &s.pose, &to)).and_then(|_| p.around(s, &look, &to))).unwrap();
+            let one = take(painter, w, h, |p| p.shadow(s, &to).and_then(|_| p.behind(s, &look, &to)).and_then(|_| p.creature(&doll, &s.pose, &to)).and_then(|_| p.around(s, &look, &to)).and_then(|_| p.over(&doll, s, &to))).unwrap();
             assert!(one.pixels.iter().skip(3).step_by(4).filter(|a| **a > 0).count() > 3000);
             all.push(one);
         };
@@ -487,6 +487,37 @@ mod tests {
                 }
             }
             sheet.save(std::path::Path::new(&format!("{to}/habits.png"))).unwrap();
+        }
+    }
+
+    /// How it writes, shows and pins its sheet, for the eye.
+    #[test]
+    fn its_note_can_be_drawn() {
+        use crate::body::note;
+        use crate::wish::Show;
+        let (w, h, across) = (400u32, 380u32, 6u32);
+        let mut painter = painter().unwrap();
+        let look = Look::default();
+        let doll = Doll::new(&look, 1.8);
+        let to = view(1.8, w as f32 / 2.0, h as f32 - 60.0);
+        let times = [0.3, 0.6, 1.4, 2.6, 4.0, 5.9, 6.5, 6.9, 7.6, 8.6, 9.9, 10.5, 10.8, 11.1, 11.32, 11.45, 11.8, 12.1, 12.3, 12.6, 12.9, 13.1, 13.3, 13.45];
+        let mut sheet = Picture { width: w * across, height: h * (times.len() as u32).div_ceil(across), pixels: vec![255; (w * across * h * (times.len() as u32).div_ceil(across) * 4) as usize] };
+        for (n, t) in times.into_iter().enumerate() {
+            let s = Sight { pose: note::pose(0, t).pose, above: Some(0.0), show: Some((Show::Note(0), t)), clock: t, ..Sight::default() };
+            let one = take(&mut painter, w, h, |p| p.shadow(&s, &to).and_then(|_| p.behind(&s, &look, &to)).and_then(|_| p.creature(&doll, &s.pose, &to)).and_then(|_| p.around(&s, &look, &to)).and_then(|_| p.over(&doll, &s, &to))).unwrap();
+            // The sheet is yellow, and there from soon after it began.
+            assert!(one.pixels.chunks(4).filter(|p| p[2] > 235 && p[1] > 190 && p[0] < 150).count() > if t > 0.5 { 1200 } else { 0 }, "{t}");
+            let (x, y) = (n as u32 % across * w, n as u32 / across * h);
+            for i in 0..(w * h) as usize {
+                let (from, at) = (i * 4, (((y + i as u32 / w) * w * across + x + i as u32 % w) * 4) as usize);
+                let a = one.pixels[from + 3] as u32;
+                for c in 0..3 {
+                    sheet.pixels[at + c] = (one.pixels[from + c] as u32 + 200 * (255 - a) / 255).min(255) as u8;
+                }
+            }
+        }
+        if let Ok(to) = std::env::var("MM_OUT") {
+            sheet.save(std::path::Path::new(&format!("{to}/note.png"))).unwrap();
         }
     }
 

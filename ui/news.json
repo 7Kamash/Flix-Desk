@@ -1,4 +1,16 @@
 {
+  "2.14.0": {
+    "ar": [
+      ["mishmish","ورقة من مشمش","يكتب لك مقولة على ورقة صفراء، ومعها قائلها، ويثبّتها على الشاشة بدبوس. اسحبها إلى مكان آخر، أو انقر عليها لتزول."],
+      ["mishmish","أنت تختار ماذا يكتب","آيات أو أحاديث أو أدعية أو حكم أو أمثال، أو أكثر من نوع فيختار بينها عشوائيًا. وتحدد كم تبقى الورقة وكل كم تأتي."],
+      ["desk","نافذة الإعدادات وهي صغيرة","لم تعد الأشياء تتكدس فوق بعضها حين تصغّر النافذة."]
+    ],
+    "en": [
+      ["mishmish","A note from Mishmish","It writes you a saying on a yellow sheet, with who said it, and pins it to the screen. Drag it somewhere else, or click it to take it down."],
+      ["mishmish","You choose what it writes","Verses, hadiths, good wishes, wise words or proverbs, or several of them, and it takes one by chance. You also set how long a sheet stays and how often one comes."],
+      ["desk","The settings in a small window","Things no longer pile up on each other when you make the window smaller."]
+    ]
+  },
   "2.13.0": {
     "ar": [
       ["notch","ثلج أقرب إلى الحقيقة","يتكدس في تلال ناعمة وعلى ساعة سطح المكتب أيضًا، وإذا حرّكت نافذة سقط ثلجها إلى الأرض."],
