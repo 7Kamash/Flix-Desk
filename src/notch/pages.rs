@@ -506,11 +506,13 @@ impl Mind {
         let l = &self.look;
         let none = Vec::new();
         let items = self.n["remind"].as_array().unwrap_or(&none).iter().enumerate().map(|(i, r)| {
-            self.item(vec![sign("remind", 18.0, l.ink), self.words(r["text"].as_str().unwrap_or(""), 13.0, 600).cut().grow(), text(self.until(r["next"].as_f64().unwrap_or(0.0)), 11.5, 500, l.soft()), self.cross(Act::Forget("remind", i))])
+            self.item(vec![sign("remind", 18.0, l.ink), self.words(r["text"].as_str().unwrap_or(""), 13.0, 600).cut().grow(), text(self.when(r), 11.5, 500, l.soft()), self.cross(Act::Forget("remind", i))])
         });
         let (every, again) = (self.num("remind", "every") as i64, self.flag("remind", "again"));
-        let min = self.t("min");
-        let how = row(8.0, vec![self.seg([10, 30, 60, 120].map(|n| (every == n, format!("{n} {min}"), Act::RemindEvery(n))).into()), self.seg(vec![(!again, self.t("once").into(), Act::RemindAgain(false)), (again, self.t("again").into(), Act::RemindAgain(true))]).push()]);
+        let (min, random) = (self.t("m"), self.flag("remind", "random"));
+        let mut times: Vec<_> = [10, 30, 60, 120].map(|n| (!random && every == n, format!("{n} {min}"), Act::RemindEvery(n))).into();
+        times.push((random, self.t("random").into(), Act::RemindRandom));
+        let how = row(8.0, vec![self.seg(times), self.seg(vec![(!again, self.t("once").into(), Act::RemindAgain(false)), (again, self.t("again").into(), Act::RemindAgain(true))]).push()]);
         col(6.0, vec![self.field("remind", self.t("addRemind")), how, self.list(items.collect(), self.t("noRemind"), "alarm")])
     }
 

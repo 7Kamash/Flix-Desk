@@ -932,7 +932,10 @@
     },
     "remind": {
       "every": 30,
-      "again": true
+      "again": true,
+      "random": false,
+      "least": 1,
+      "most": 40
     },
     "weather": {
       "fahrenheit": false,

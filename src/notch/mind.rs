@@ -56,6 +56,8 @@ pub enum Act {
     City,
     Ask(bool),
     RemindEvery(i64),
+    /// At any moment between the two from the settings.
+    RemindRandom,
     RemindAgain(bool),
     Allow,
     Privacy,
@@ -884,8 +886,26 @@ impl Mind {
         self.save();
     }
 
+    /// The least and the most minutes until a reminder without a fixed time,
+    /// whichever of the two is which.
+    pub fn span(&self) -> (f64, f64) {
+        let (a, b) = (self.num("remind", "least").max(1.0), self.num("remind", "most").max(1.0));
+        (a.min(b), a.max(b))
+    }
+
     fn reminders(&mut self) {
         let now = calendar::now();
+        let span = self.span();
+        // The most is less than it was: no such reminder waits longer than that.
+        let far = now + span.1 * MINUTE;
+        let mut nearer = false;
+        for r in self.n["remind"].as_array_mut().into_iter().flatten().filter(|r| r["random"] == true && r["next"].as_f64().is_some_and(|next| next > far)) {
+            r["next"] = json!(now + sometime(span) * MINUTE);
+            nearer = true;
+        }
+        if nearer {
+            self.save();
+        }
         let (goal, every, from, to) = (self.num("water", "goal"), self.num("water", "every"), self.num("water", "from"), self.num("water", "to"));
         let hour = calendar::day(None, Kind::Common, now).hour as f64;
         // From ten in the evening to six is fine too.
@@ -910,7 +930,8 @@ impl Mind {
             all.retain_mut(|r| {
                 let late = r["next"].as_f64().unwrap_or(0.0) <= now;
                 if late && r["again"] == true {
-                    r["next"] = json!(now + r["every"].as_f64().unwrap_or(30.0).max(1.0) * MINUTE);
+                    let wait = if r["random"] == true { sometime(span) } else { r["every"].as_f64().unwrap_or(30.0).max(1.0) };
+                    r["next"] = json!(now + wait * MINUTE);
                 }
                 !late || r["again"] == true
             });
@@ -1465,7 +1486,8 @@ impl Mind {
             Act::Month(by) => self.month += by,
             Act::Hush => self.sound = None,
             Act::Ask(on) => self.asking = on,
-            Act::RemindEvery(n) => self.set_(json!({ "remind": { "every": n } })),
+            Act::RemindEvery(n) => self.set_(json!({ "remind": { "every": n, "random": false } })),
+            Act::RemindRandom => self.set_(json!({ "remind": { "random": true } })),
             Act::RemindAgain(on) => self.set_(json!({ "remind": { "again": on } })),
             Act::Allow => self.shared.notes(true),
             Act::Gone(id) => {
@@ -1486,8 +1508,13 @@ impl Mind {
         let (list, one, most, top) = if which == "task" {
             ("tasks", json!({ "text": text, "done": false }), 200, self.flag("tasks", "top"))
         } else {
-            let every = self.num("remind", "every");
-            ("remind", json!({ "text": text, "every": every, "again": self.flag("remind", "again"), "next": calendar::now() + every * MINUTE }), 50, true)
+            let (every, random) = (self.num("remind", "every"), self.flag("remind", "random"));
+            let wait = if random { sometime(self.span()) } else { every };
+            let mut one = json!({ "text": text, "every": every, "again": self.flag("remind", "again"), "next": calendar::now() + wait * MINUTE });
+            if random {
+                one["random"] = json!(true);
+            }
+            ("remind", one, 50, true)
         };
         if !self.n[list].is_array() {
             self.n[list] = json!([]);
@@ -1497,6 +1524,15 @@ impl Mind {
         all.truncate(most);
         self.save();
         self.fresh = true;
+    }
+
+    /// When a reminder comes; of one without a fixed time only about when.
+    pub fn when(&self, r: &Value) -> String {
+        if r["random"] != true {
+            return self.until(r["next"].as_f64().unwrap_or(0.0));
+        }
+        let (least, most) = self.span();
+        if least == most { self.t("in").replace("{t}", &format!("{most} {}", self.t("m"))) } else { self.t("between").replace("{a}", &least.to_string()).replace("{b}", &most.to_string()) }
     }
 
     // ================= small =================
@@ -1597,6 +1633,12 @@ const DHIKR: [(&str, &[&str]); 3] = [
     ("praise", &["سبحان الله وبحمده", "سبحان الله العظيم", "سبحان الله وبحمده، سبحان الله العظيم", "الحمد لله", "لا إله إلا الله", "الله أكبر", "سبحان الله والحمد لله ولا إله إلا الله والله أكبر", "لا حول ولا قوة إلا بالله", "حسبنا الله ونعم الوكيل"]),
     ("salat", &["اللهم صلّ وسلّم على نبينا محمد", "اللهم صلّ على محمد وعلى آل محمد"]),
 ];
+
+/// Minutes between the two, by chance.
+fn sometime((least, most): (f64, f64)) -> f64 {
+    use std::hash::BuildHasher;
+    least + (most - least) * (std::hash::RandomState::new().hash_one(0) as f64 / u64::MAX as f64)
+}
 
 /// The same few notes as in ui/control/ring.js, as samples.
 use crate::voice::RATE;

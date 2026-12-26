@@ -2215,6 +2215,29 @@ mod tests {
         assert_eq!(title(m).as_deref(), Some("اشرب الدواء"));
         assert!(m.n["remind"][0]["next"].as_f64().unwrap() > calendar::now());
         m.say();
+        // One without a fixed time: always between the two, and never the same.
+        m.set_(json!({ "remind": { "random": true, "least": 40, "most": 5 } }));
+        assert_eq!(m.span(), (5.0, 40.0));
+        m.entered("remind", "surprise");
+        let mut waits = Vec::new();
+        for _ in 0..60 {
+            waits.push((m.n["remind"][0]["next"].as_f64().unwrap() - calendar::now()) / 60e3);
+            m.n["remind"][0]["next"] = json!(0);
+            m.second();
+            assert_eq!(title(m).as_deref(), Some("surprise"));
+        }
+        assert!(waits.iter().all(|w| (4.9..=40.0).contains(w)) && waits.iter().any(|w| *w < 17.0) && waits.iter().any(|w| *w > 28.0), "{waits:?}");
+        assert_eq!(m.when(&m.n["remind"][0]), "5 to 40 min");
+        assert_eq!(m.when(&m.n["remind"][1]), m.until(m.n["remind"][1]["next"].as_f64().unwrap()));
+        // With a shorter time in the settings, those that wait come sooner too.
+        m.n["remind"][0]["next"] = json!(calendar::now() + 39.0 * 60e3);
+        m.set_(json!({ "remind": { "least": 1, "most": 3 } }));
+        m.second();
+        assert!(m.n["remind"][0]["next"].as_f64().unwrap() <= calendar::now() + 3.0 * 60e3);
+        m.act(Act::RemindEvery(30));
+        assert!(!m.flag("remind", "random"));
+        m.act(Act::Forget("remind", 0));
+        m.say();
         m.act(Act::Drink(250));
         m.act(Act::Drink(-500));
         assert_eq!(m.drunk(), 0);

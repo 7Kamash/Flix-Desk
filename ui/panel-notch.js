@@ -42,7 +42,7 @@ const NOTCH_TEXT = {
     'prayer.times': 'مواقيت الصلاة', 'prayer.times.': 'المدينة وطريقة الحساب وتعديل الدقائق في صفحة سطح المكتب، ونوتشي يتبعها', 'prayer.city': 'المدينة وطريقة الحساب', 'prayer.city.': 'في صفحة سطح المكتب', 'prayer.go': 'افتحها',
     'control.hidden': 'ماذا يظهر فيها', 'control.foot': 'النقر بالزر الأيمن على أي زر يفتح إعداداته في ويندوز. ما لا يوجد في جهازك لا يظهر.',
     'c.light': 'السطوع', 'c.sound': 'الصوت', 'c.airplane': 'وضع الطيران', 'c.wifi': 'Wi-Fi', 'c.bluetooth': 'بلوتوث', 'c.hotspot': 'نقطة اتصال', 'c.quiet': 'عدم الإزعاج', 'c.media': 'الموسيقى', 'c.lock': 'قفل الشاشة', 'c.capture': 'لقطة شاشة', 'c.power': 'سكون وإعادة تشغيل وإيقاف', 'c.settings': 'إعدادات ويندوز',
-    'remind.every': 'الوقت الأساسي للتذكير الجديد', 'remind.again': 'يتكرر', 'remind.again.': 'بدونه يذكّرك مرة واحدة ثم يختفي',
+    'remind.how': 'متى يأتي التذكير الجديد', 'remind.how.': 'العشوائي يأتي في لحظة لا تتوقعها بين حدّين تختارهما، ثم في لحظة أخرى إن كان يتكرر', 'rh.false': 'بعد وقت ثابت', 'rh.true': 'في وقت عشوائي', 'remind.least': 'أقل مدة', 'remind.most': 'أطول مدة', 'remind.every': 'الوقت الأساسي للتذكير الجديد', 'remind.again': 'يتكرر', 'remind.again.': 'بدونه يذكّرك مرة واحدة ثم يختفي',
     'weather.fahrenheit': 'الحرارة', 'deg.false': 'مئوية', 'deg.true': 'فهرنهايت', 'weather.wind': 'الرياح', 'wind.km': 'كم/س', 'wind.ms': 'م/ث', 'wind.mph': 'ميل/س', 'weather.foot': 'الطقس من Open-Meteo، حسب المدينة في صفحة سطح المكتب.',
     'keys.open': 'افتح نوتشي أو أغلقه', 'keys.stay': 'ثبّته مفتوحًا', 'keys.shelf': 'الرف', 'keys.control': 'التحكم', 'keys.capture': 'لقطة شاشة', 'keys.set': 'حدد', 'keys.wait': 'اضغط الأزرار…', 'keys.taken': 'مستخدم في برنامج آخر، جرّب غيره', 'keys.foot': 'اضغط على الخانة ثم على الأزرار معًا، مثل Ctrl + Alt + N. زر Esc يلغي، و Backspace يمسح. وإذا ضغطت ولم يحدث شيء، فهذه الأزرار محجوزة لبرنامج آخر.',
   },
@@ -87,7 +87,7 @@ const NOTCH_TEXT = {
     'prayer.times': 'Prayer times', 'prayer.times.': 'The city, the calculation and your own minutes are on the Desktop page. Notchi follows them', 'prayer.city': 'City and calculation', 'prayer.city.': 'On the Desktop page', 'prayer.go': 'Open it',
     'control.hidden': 'What is on it', 'control.foot': "Right-click a tile to open its page in Windows' settings. What your computer doesn't have isn't shown.",
     'c.light': 'Brightness', 'c.sound': 'Sound', 'c.airplane': 'Airplane mode', 'c.wifi': 'Wi-Fi', 'c.bluetooth': 'Bluetooth', 'c.hotspot': 'Hotspot', 'c.quiet': 'Do not disturb', 'c.media': 'Music', 'c.lock': 'Lock the screen', 'c.capture': 'Screenshot', 'c.power': 'Sleep, restart and shut down', 'c.settings': "Windows' settings",
-    'remind.every': 'Usual time of a new reminder', 'remind.again': 'Again and again', 'remind.again.': 'Without this it reminds you once and is gone',
+    'remind.how': 'When a new reminder comes', 'remind.how.': 'A random one comes at a moment you do not expect, between two times you choose, and then at another one if it repeats', 'rh.false': 'After a fixed time', 'rh.true': 'At a random time', 'remind.least': 'Shortest time', 'remind.most': 'Longest time', 'remind.every': 'Usual time of a new reminder', 'remind.again': 'Again and again', 'remind.again.': 'Without this it reminds you once and is gone',
     'weather.fahrenheit': 'Temperature', 'deg.false': 'Celsius', 'deg.true': 'Fahrenheit', 'weather.wind': 'Wind', 'wind.km': 'km/h', 'wind.ms': 'm/s', 'wind.mph': 'mph', 'weather.foot': 'The weather is from Open-Meteo, for the city on the Desktop page.',
     'keys.open': 'Open or close Notchi', 'keys.stay': 'Keep it open', 'keys.shelf': 'Shelf', 'keys.control': 'Controls', 'keys.capture': 'Screenshot', 'keys.set': 'Set', 'keys.wait': 'Press the keys…', 'keys.taken': 'Another program has it, try a different one', 'keys.foot': 'Click a box, then press the keys together, such as Ctrl + Alt + N. Esc cancels, Backspace clears. If nothing happens, another program has those keys.',
   },
@@ -219,7 +219,13 @@ const notchTabs = {
       h('div', { className: 'rows two', 'data-rows': 'notch' }, ...['forgive', 'praise', 'salat'].map(k => nFlip('dhikr.' + k))),
       within(row(ot('dhikr.own'), noted('dhikr.own')), h('textarea', { className: 'lines', rows: 2, dir: 'auto', spellcheck: false, ariaLabel: ot('dhikr.own'), value: get(), onchange: e => { set(e.target.value); changed(true); } }))];
   },
-  remind: () => [within(nPick('remind.every', [5, 10, 15, 30, 60, 120, 240], minutes), nFlip('remind.again'))],
+  remind() {
+    const [get, set] = setting('remind.random'), c = S.notch.remind;
+    // The two never cross: the one that is moved takes the other along.
+    const end = (k, other, past) => row(ot('remind.' + k), ot('u_min'), number(1, 240, () => c[k], v => { c[k] = v; if (past(v, c[other])) { c[other] = v; clearTimeout(end.t); end.t = setTimeout(notchBody, 500); } }, ot('remind.' + k)));
+    return [within(row(ot('remind.how'), noted('remind.how'), seg([false, true].map(v => [String(v), ot('rh.' + v)]), () => String(get()), v => { set(v === 'true'); notchBody(); })),
+      ...get() ? [end('least', 'most', (a, b) => a > b), end('most', 'least', (a, b) => a < b)] : [nPick('remind.every', [5, 10, 15, 30, 60, 120, 240], minutes)], nFlip('remind.again'))];
+  },
   weather: () => [within(nFlip('weather.effect'), nFlip('weather.snow'), nChoice('weather.sky', ['auto', 'sun', 'clouds', 'rain', 'snow', 'random'], v => ot('sky.' + v)),
     nPick('weather.every', [0, 5, 10, 15, 30, 60, 120], v => v ? minutes(v) : ot('every.0'))),
     within(nChoice('weather.fahrenheit', [false, true], v => ot('deg.' + v)), nChoice('weather.wind', ['km', 'ms', 'mph'], v => ot('wind.' + v)),

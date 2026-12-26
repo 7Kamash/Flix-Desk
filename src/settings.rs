@@ -108,7 +108,7 @@ const NOTCH_RANGES: &[(&str, f64, f64)] = &[
     ("/notice/seconds", 2.0, 15.0), ("/notice/volume", 0.0, 100.0), ("/music/shift", -50.0, 50.0),
     ("/timer/focus", 1.0, 180.0), ("/timer/short", 1.0, 60.0), ("/timer/long", 1.0, 120.0), ("/timer/rounds", 2.0, 10.0),
     ("/water/goal", 500.0, 6000.0), ("/water/glass", 50.0, 1000.0), ("/water/every", 0.0, 480.0), ("/water/from", 0.0, 24.0), ("/water/to", 0.0, 24.0),
-    ("/shelf/most", 5.0, 100.0), ("/calendar/shift", -2.0, 2.0), ("/prayer/before", 0.0, 60.0), ("/prayer/count", 0.0, 60.0), ("/prayer/volume", 0.0, 100.0), ("/remind/every", 1.0, 1440.0),
+    ("/shelf/most", 5.0, 100.0), ("/calendar/shift", -2.0, 2.0), ("/prayer/before", 0.0, 60.0), ("/prayer/count", 0.0, 60.0), ("/prayer/volume", 0.0, 100.0), ("/remind/every", 1.0, 1440.0), ("/remind/least", 1.0, 1440.0), ("/remind/most", 1.0, 1440.0),
     ("/dhikr/gap", 10.0, 86400.0), ("/dhikr/seconds", 3.0, 120.0), ("/weather/every", 0.0, 1440.0),
 ];
 
