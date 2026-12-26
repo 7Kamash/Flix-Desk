@@ -302,6 +302,82 @@
             "timer": { "type": "boolean", "description": "A timer that runs" },
             "peek": { "type": "integer", "minimum": 0, "maximum": 120, "description": "Shows the date and the like for a moment every so many minutes; 0 is never" }
           }
+        },
+        "weather": {
+          "type": "object",
+          "description": "The weather that falls from it",
+          "properties": {
+            "effect": { "type": "boolean", "description": "Drops, flakes, clouds and a glow at Notchi" },
+            "snow": { "type": "boolean", "description": "Snow piles up on the taskbar and on windows" },
+            "sky": { "enum": ["auto", "sun", "clouds", "rain", "snow", "random"], "description": "auto is the weather outside" },
+            "every": { "type": "integer", "minimum": 0, "maximum": 1440, "description": "With random: another one every so many minutes; 0 is now and then" }
+          }
+        }
+      }
+    },
+    "mishmish": {
+      "type": "object",
+      "description": "Mishmish, the small creature on the screen. Its name, where it lives and what it does stay as the person has them",
+      "properties": {
+        "on": { "type": "boolean", "description": "Whether this part is on" },
+        "size": { "type": "integer", "minimum": 60, "maximum": 300, "description": "Its height in pixels" },
+        "look": {
+          "type": "object",
+          "description": "What it looks like",
+          "properties": {
+            "fur": {
+              "type": "object",
+              "properties": {
+                "color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+                "second": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "description": "Of the belly, inside the ears and the tip of the tail" },
+                "belly": { "type": "boolean", "description": "Whether the belly has the second color" },
+                "length": { "type": "integer", "minimum": 0, "maximum": 100, "description": "0 is like velvet" }
+              }
+            },
+            "skin": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "description": "Of the face, the hands and the feet" },
+            "hands": { "$ref": "#/$defs/own" },
+            "feet": { "$ref": "#/$defs/own" },
+            "hair": {
+              "type": "object",
+              "properties": {
+                "style": { "enum": ["curl", "wave", "fringe", "tuft", "leaf", "none"] },
+                "color": { "$ref": "#/$defs/own" },
+                "size": { "type": "integer", "minimum": 50, "maximum": 160, "description": "In percent" }
+              }
+            },
+            "eyes": {
+              "type": "object",
+              "properties": {
+                "shape": { "enum": ["bead", "oval", "bright"] },
+                "color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+                "size": { "type": "integer", "minimum": 60, "maximum": 150, "description": "In percent" }
+              }
+            },
+            "nose": {
+              "type": "object",
+              "properties": {
+                "on": { "type": "boolean" },
+                "color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" }
+              }
+            },
+            "cheeks": {
+              "type": "object",
+              "properties": {
+                "on": { "type": "boolean" },
+                "color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+                "strength": { "type": "integer", "minimum": 0, "maximum": 100, "description": "In percent" }
+              }
+            },
+            "ears": {
+              "type": "object",
+              "properties": {
+                "shape": { "enum": ["none", "round", "pointed", "long", "floppy"] },
+                "size": { "type": "integer", "minimum": 50, "maximum": 160, "description": "In percent" }
+              }
+            },
+            "tail": { "enum": ["none", "puff", "bushy"] },
+            "clothes": { "$ref": "#/$defs/clothes" }
+          }
         }
       }
     }
@@ -339,6 +415,139 @@
         "g": { "type": "integer", "minimum": 0, "maximum": 255 },
         "b": { "type": "integer", "minimum": 0, "maximum": 255 },
         "a": { "type": "integer", "minimum": 0, "maximum": 255, "description": "255 is solid" }
+      }
+    },
+    "own": { "type": "string", "pattern": "^(#[0-9a-fA-F]{6})?$", "description": "Empty is its usual color" },
+    "clothes": {
+      "type": "object",
+      "description": "What it wears; second is the color of stripes, hems, buttons and the like",
+      "properties": {
+        "hat": {
+          "type": "object",
+          "description": "Hat",
+          "properties": {
+            "kind": { "enum": ["none", "beanie", "cap", "backCap", "visor", "bucket", "straw", "sombrero", "cowboy", "explorer", "topHat", "fedora", "beret", "graduation", "shemagh", "ghutra", "fez", "kufi", "turban", "chef", "hardHat", "helmet", "space", "captain", "pirate", "viking", "wizard", "santa", "nightcap", "party", "propeller", "crown", "halo", "headphones", "earmuffs", "headband", "flowers", "bow", "bunny", "catEars", "antlers"] },
+            "color": { "$ref": "#/$defs/own" },
+            "second": { "$ref": "#/$defs/own" }
+          }
+        },
+        "glasses": {
+          "type": "object",
+          "description": "Glasses",
+          "properties": {
+            "kind": { "enum": ["none", "round", "square", "half", "cat", "sun", "aviator", "heart", "star", "flower", "monocle", "pixel", "threeD", "ski", "swim", "visor", "mask", "eyePatch"] },
+            "color": { "$ref": "#/$defs/own" },
+            "second": { "$ref": "#/$defs/own" }
+          }
+        },
+        "tie": {
+          "type": "object",
+          "description": "Neck",
+          "properties": {
+            "kind": { "enum": ["none", "tie", "dotted", "slim", "bowTie", "medal", "chain", "pearls", "locket", "bell", "badge"] },
+            "color": { "$ref": "#/$defs/own" },
+            "second": { "$ref": "#/$defs/own" }
+          }
+        },
+        "scarf": {
+          "type": "object",
+          "description": "Scarf",
+          "properties": {
+            "kind": { "enum": ["none", "knitted", "snood", "bow", "bandana", "keffiyeh", "lei"] },
+            "color": { "$ref": "#/$defs/own" },
+            "second": { "$ref": "#/$defs/own" }
+          }
+        },
+        "shirt": {
+          "type": "object",
+          "description": "Top",
+          "properties": {
+            "kind": { "enum": ["none", "plain", "star", "smile", "apricot", "rainbow", "striped", "dots", "camo", "raglan", "polo", "tank", "hawaii", "football", "basketball", "hero", "sailor", "formal", "checked", "sweater", "cable", "snow", "turtleneck", "hoodie", "pajama", "dress", "thobe"] },
+            "color": { "$ref": "#/$defs/own" },
+            "second": { "$ref": "#/$defs/own" }
+          }
+        },
+        "jacket": {
+          "type": "object",
+          "description": "Jacket",
+          "properties": {
+            "kind": { "enum": ["none", "suit", "tuxedo", "vest", "denim", "leather", "bomber", "varsity", "track", "cardigan", "puffer", "coat", "raincoat", "bisht", "robe", "doctor", "apron", "safety", "life", "space"] },
+            "color": { "$ref": "#/$defs/own" },
+            "second": { "$ref": "#/$defs/own" }
+          }
+        },
+        "trousers": {
+          "type": "object",
+          "description": "Trousers",
+          "properties": {
+            "kind": { "enum": ["none", "formal", "jeans", "ripped", "cargo", "checked", "camo", "sport", "pajama", "overalls", "shorts", "denimShorts", "sportShorts", "swim", "skirt", "plaidSkirt", "tutu"] },
+            "color": { "$ref": "#/$defs/own" },
+            "second": { "$ref": "#/$defs/own" }
+          }
+        },
+        "socks": {
+          "type": "object",
+          "description": "Socks",
+          "properties": {
+            "kind": { "enum": ["none", "plain", "striped", "dots", "hearts", "argyle", "rainbow", "football", "sport", "wool", "snow", "fluffy", "odd"] },
+            "color": { "$ref": "#/$defs/own" },
+            "second": { "$ref": "#/$defs/own" }
+          }
+        },
+        "gloves": {
+          "type": "object",
+          "description": "Gloves",
+          "properties": {
+            "kind": { "enum": ["none", "knitted", "striped", "leather", "fingerless", "white", "rubber", "boxing", "watch", "bracelets"] },
+            "color": { "$ref": "#/$defs/own" },
+            "second": { "$ref": "#/$defs/own" }
+          }
+        },
+        "shoes": {
+          "type": "object",
+          "description": "Shoes",
+          "properties": {
+            "kind": { "enum": ["none", "sneakers", "highTops", "running", "football", "skates", "iceSkates", "formal", "loafers", "ballet", "babouche", "boots", "hiking", "cowboy", "wellies", "moon", "sandals", "flipFlops", "clogs", "bunny", "dino", "flippers"] },
+            "color": { "$ref": "#/$defs/own" },
+            "second": { "$ref": "#/$defs/own" }
+          }
+        },
+        "back": {
+          "type": "object",
+          "description": "On its back",
+          "properties": {
+            "kind": { "enum": ["none", "backpack", "cape", "wings", "butterfly"] },
+            "color": { "$ref": "#/$defs/own" },
+            "second": { "$ref": "#/$defs/own" }
+          }
+        },
+        "umbrella": {
+          "type": "object",
+          "description": "Umbrella",
+          "properties": {
+            "kind": { "enum": ["none", "plain", "striped", "dots", "rainbow", "clear", "paper", "beach", "cat", "frog", "mushroom", "melon"] },
+            "color": { "$ref": "#/$defs/own" },
+            "second": { "$ref": "#/$defs/own" }
+          }
+        },
+        "hand": {
+          "type": "object",
+          "description": "In its hand",
+          "properties": {
+            "kind": { "enum": ["none", "balloon", "heartBalloon", "flower", "bouquet", "wand", "sword", "flag", "lollipop", "iceCream", "cup", "lantern", "diploma", "teddy"] },
+            "color": { "$ref": "#/$defs/own" },
+            "second": { "$ref": "#/$defs/own" }
+          }
+        },
+        "chute": {
+          "type": "object",
+          "description": "When it falls; none is another one each time",
+          "properties": {
+            "kind": { "enum": ["none", "shorts", "round", "glider", "kite", "umbrella", "blanket", "leaf", "balloons", "bubble", "cloud", "carpet", "jetpack", "propeller", "birds"] },
+            "color": { "$ref": "#/$defs/own" },
+            "second": { "$ref": "#/$defs/own" }
+          }
+        }
       }
     },
     "slot": { "enum": ["none", "eyes", "clock", "date", "weather", "prayer", "battery", "cpu", "ram", "tasks", "water"], "description": "What is in this place" }

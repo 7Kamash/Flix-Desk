@@ -712,7 +712,7 @@ fn what_it_writes_is_of_the_kinds_that_were_chosen() {
     use crate::settings::{Kinds, Notes};
     let none = Kinds { verse: false, hadith: false, prayer: false, wisdom: false, proverb: false };
     let kinds = |kinds: Kinds| {
-        let set = Settings { notes: Notes { stays: 60, every: 10, kinds }, does: Does { sleep: false, ..Does::default() }, ..Settings::default() };
+        let set = Settings { notes: Notes { stays: 60, every: 10, kinds, ..Default::default() }, does: Does { sleep: false, ..Does::default() }, ..Settings::default() };
         let all: Vec<Kind> = Life::there(State::default(), set, 4).live(8.0).iter().filter_map(|w| if let Wish::Show(Show::Note(n)) = w { Some(get(*n).kind) } else { None }).collect();
         assert!(all.len() > 15, "{}", all.len());
         all

@@ -3,8 +3,8 @@
 A look is one JSON file with everything about how Flix Desk draws things: colors, fonts, sizes, corners, the Start menu's rules, the dock, the clock. You can give it to someone else, write it by hand, or ask an AI for it.
 
 - **Save my look** and **Open a look** are on the *Program* page.
-- A saved look has none of your dock icons, city, places on the screen, reminders, sounds or shortcuts in it.
-- Opening one changes only the look. Your own icons, city and places stay. It replaces the look you have, so save yours first if you want it back.
+- A saved look has none of your dock icons, city, places on the screen, reminders, sounds or shortcuts in it, and not the name you gave Mishmish.
+- Opening one changes only the look. Your own icons, city and places stay, and Mishmish keeps its name, its age and its habits. It replaces the look you have, so save yours first if you want it back.
 - *Save a copy* is something else: it has all your settings in it, for yourself.
 
 ## Write one
@@ -31,7 +31,8 @@ Everything can be left out, and what is missing stays as it is. This is a whole 
 | `taskbar`, `glass`, `logo` | Sizes, background, and the Start and Search icons |
 | `start`, `notify`, `settingsApp` | A ready-made theme, and rules for single elements |
 | `explorer` | Background of File Explorer |
-| `battery`, `desk`, `dock`, `control`, `notch` | Those parts |
+| `battery`, `desk`, `dock`, `control`, `notch` | Those parts; `notch` has its weather too |
+| `mishmish` | Its fur, face, clothes and size, and whether it is there |
 
 Lists, such as `rules`, are replaced as a whole. A font has to be installed on the computer that opens the look.
 

@@ -55,6 +55,8 @@ pub struct Does {
 pub struct Notes {
     /// For how many seconds it hangs there; 0 is until somebody takes it down.
     pub stays: u32,
+    /// The same for those the person writes, from when they are pinned.
+    pub own: u32,
     /// After how many minutes there is another one, about.
     pub every: u32,
     /// What may be on it. If that is several, it is one of them by chance.
@@ -88,7 +90,7 @@ impl Kinds {
 
 impl Default for Notes {
     fn default() -> Self {
-        Self { stays: 180, every: 60, kinds: Kinds::default() }
+        Self { stays: 180, own: 0, every: 60, kinds: Kinds::default() }
     }
 }
 

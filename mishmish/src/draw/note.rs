@@ -1,5 +1,6 @@
 //! The yellow sheet it writes on: cut out by hand, with lines and a corner that
-//! curls, what is written there, the pencil, and the pin that holds it.
+//! curls, what is written there, the pencil, and the pin that holds it. The
+//! person can write on one as well.
 use super::gpu::Gpu;
 use super::painter::{placed, point, Doll, Painter};
 use super::picture::{take, Picture};
@@ -12,7 +13,7 @@ use crate::sayings;
 use crate::wish::Show;
 use windows::core::{w, Result, BOOL, HSTRING};
 use windows::Win32::Graphics::Direct2D::Common::D2D_RECT_F;
-use windows::Win32::Graphics::Direct2D::{D2D1_ANTIALIAS_MODE_PER_PRIMITIVE, D2D1_DRAW_TEXT_OPTIONS_NONE};
+use windows::Win32::Graphics::Direct2D::{D2D1_ANTIALIAS_MODE_PER_PRIMITIVE, D2D1_DRAW_TEXT_OPTIONS_ENABLE_COLOR_FONT, D2D1_DRAW_TEXT_OPTIONS_NONE};
 use windows::Win32::Graphics::DirectWrite::*;
 use windows_numerics::Matrix3x2;
 
@@ -40,22 +41,34 @@ pub(super) struct Script {
 const ARABIC: [(&str, f32); 4] = [("Sakkal Majalla", 37.0), ("Arabic Typesetting", 38.0), ("Segoe UI", 23.0), ("Tahoma", 21.0)];
 const LATIN: [(&str, f32); 3] = [("Segoe Print", 19.0), ("Ink Free", 23.0), ("Segoe UI", 21.0)];
 
+/// The first of those fonts that there is, and how large it has to be.
+fn font(factory: &IDWriteFactory, arabic: bool) -> Result<(&'static str, f32)> {
+    let mut fonts = None;
+    unsafe { factory.GetSystemFontCollection(&mut fonts, false)? };
+    let has = |name: &str| {
+        let (mut at, mut there) = (0, BOOL(0));
+        fonts.as_ref().is_some_and(|f| unsafe { f.FindFamilyName(&HSTRING::from(name), &mut at, &mut there) }.is_ok() && there.as_bool())
+    };
+    let all: &[(&str, f32)] = if arabic { &ARABIC } else { &LATIN };
+    Ok(*all.iter().find(|(name, _)| has(name)).unwrap_or(&all[all.len() - 1]))
+}
+
+fn format(factory: &IDWriteFactory, name: &str, size: f32, arabic: bool) -> Result<IDWriteTextFormat> {
+    unsafe {
+        let format = factory.CreateTextFormat(&HSTRING::from(name), None, DWRITE_FONT_WEIGHT_BOLD, DWRITE_FONT_STYLE_NORMAL, DWRITE_FONT_STRETCH_NORMAL, size, if arabic { w!("ar") } else { w!("en") })?;
+        format.SetReadingDirection(if arabic { DWRITE_READING_DIRECTION_RIGHT_TO_LEFT } else { DWRITE_READING_DIRECTION_LEFT_TO_RIGHT })?;
+        Ok(format)
+    }
+}
+
 fn script(n: u16) -> Result<Script> {
     let one = sayings::get(n);
     unsafe {
         let factory: IDWriteFactory = DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED)?;
-        let mut fonts = None;
-        factory.GetSystemFontCollection(&mut fonts, false)?;
-        let has = |name: &str| {
-            let (mut at, mut there) = (0, BOOL(0));
-            fonts.as_ref().is_some_and(|f| f.FindFamilyName(&HSTRING::from(name), &mut at, &mut there).is_ok() && there.as_bool())
-        };
-        let all: &[(&str, f32)] = if one.arabic { &ARABIC } else { &LATIN };
-        let (name, size) = *all.iter().find(|(name, _)| has(name)).unwrap_or(&all[all.len() - 1]);
+        let (name, size) = font(&factory, one.arabic)?;
         let lay = |text: &str, size: f32| -> Result<(IDWriteTextLayout, f32, f32)> {
-            let format = factory.CreateTextFormat(&HSTRING::from(name), None, DWRITE_FONT_WEIGHT_BOLD, DWRITE_FONT_STYLE_NORMAL, DWRITE_FONT_STRETCH_NORMAL, size, if one.arabic { w!("ar") } else { w!("en") })?;
+            let format = format(&factory, name, size, one.arabic)?;
             format.SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP)?;
-            format.SetReadingDirection(if one.arabic { DWRITE_READING_DIRECTION_RIGHT_TO_LEFT } else { DWRITE_READING_DIRECTION_LEFT_TO_RIGHT })?;
             let words = factory.CreateTextLayout(&text.encode_utf16().collect::<Vec<_>>(), &format, 2000.0, 200.0)?;
             let mut m = DWRITE_TEXT_METRICS::default();
             words.GetMetrics(&mut m)?;
@@ -85,6 +98,73 @@ fn script(n: u16) -> Result<Script> {
     }
 }
 
+/// How wide what the person writes can be, where its first row begins, and how
+/// high all the rows are.
+const LETTER: f32 = 212.0;
+const TOP: f32 = -80.0;
+const ROWS: f32 = 160.0;
+
+/// What the person wrote, laid out: the more there is, the smaller it gets and
+/// the closer the lines of the sheet are.
+pub struct Letter {
+    words: IDWriteTextLayout,
+    arabic: bool,
+    rows: usize,
+    /// Its upper left corner on the sheet.
+    corner: V2,
+    pitch: f32,
+}
+
+/// Which way it is read: as its first letter is, or as `else_`.
+pub fn is_arabic(text: &str, else_: bool) -> bool {
+    text.chars().find(|c| c.is_alphabetic()).map_or(else_, |c| matches!(c, '\u{590}'..='\u{8FF}' | '\u{FB1D}'..='\u{FEFC}'))
+}
+
+impl Letter {
+    /// None if there is too much of it for one sheet.
+    pub fn new(text: &[u16], arabic: bool) -> Result<Option<Letter>> {
+        unsafe {
+            let factory: IDWriteFactory = DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED)?;
+            let (name, size) = font(&factory, arabic)?;
+            for rows in 5..=9 {
+                let pitch = ROWS / rows as f32;
+                let (by, base) = (pitch / PITCH, pitch * 0.76);
+                let format = format(&factory, name, size * by, arabic)?;
+                format.SetTextAlignment(DWRITE_TEXT_ALIGNMENT_CENTER)?;
+                format.SetLineSpacing(DWRITE_LINE_SPACING_METHOD_UNIFORM, pitch, base)?;
+                let words = factory.CreateTextLayout(text, &format, LETTER, ROWS)?;
+                let mut m = DWRITE_TEXT_METRICS::default();
+                words.GetMetrics(&mut m)?;
+                let lines = m.lineCount.max(1) as usize;
+                // The corner curls over the last row.
+                if lines < rows {
+                    let from = if rows == 5 && lines < 3 { 1.0 } else { 0.0 };
+                    return Ok(Some(Letter { words, arabic, rows, corner: v(-LETTER / 2.0, TOP + pitch * (from + 1.0) - 3.0 * by - base), pitch }));
+                }
+            }
+            Ok(None)
+        }
+    }
+
+    /// Before which of its letters this point of the sheet is.
+    pub fn at(&self, p: V2) -> u32 {
+        let (p, mut after, mut on, mut m) = (p - self.corner, BOOL(0), BOOL(0), DWRITE_HIT_TEST_METRICS::default());
+        match unsafe { self.words.HitTestPoint(p.x, p.y, &mut after, &mut on, &mut m) } {
+            Ok(()) => m.textPosition + if after.as_bool() { m.length } else { 0 },
+            Err(_) => 0,
+        }
+    }
+}
+
+/// How it looks while somebody writes on it: which letters are chosen, from
+/// one to the other, and whether the caret is seen just now.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Caret {
+    pub from: u32,
+    pub to: u32,
+    pub on: bool,
+}
+
 /// Its edge as scissors leave it that a hand leads: nearly straight, with a
 /// corner where they were set again. Its lower left corner is rolled up.
 fn edge() -> Vec<V2> {
@@ -112,6 +192,57 @@ impl Painter {
         if self.script.as_ref().is_none_or(|s| s.n != n) {
             self.script = Some(script(n)?);
         }
+        let script = self.script.take();
+        let arabic = sayings::get(n).arabic;
+        let drawn = self.paper(arabic, 5, to, |me| {
+            for (i, l) in script.iter().flat_map(|s| &s.lines).enumerate() {
+                let y = FIRST + PITCH * l.row as f32 - 3.0;
+                let (from, till) = match note::written(n, i, t) {
+                    Written::Not => continue,
+                    Written::All => (-HALF.x, HALF.x),
+                    Written::To(x) if arabic => (x, HALF.x),
+                    Written::To(x) => (-HALF.x, x),
+                };
+                // A long name keeps away from the corner that curls.
+                let middle = if l.row == note::LAST { ((l.wide - 110.0) * 0.28).clamp(0.0, 13.0) } else { 0.0 };
+                let ink = me.ink(if l.row == note::LAST { NAME } else { INK }, 1.0);
+                unsafe {
+                    me.dc.PushAxisAlignedClip(&D2D_RECT_F { left: from, top: y - 40.0, right: till, bottom: y + 24.0 }, D2D1_ANTIALIAS_MODE_PER_PRIMITIVE);
+                    me.dc.DrawTextLayout(point(v(middle - l.wide / 2.0, y - l.base)), &l.words, ink, D2D1_DRAW_TEXT_OPTIONS_NONE);
+                    me.dc.PopAxisAlignedClip();
+                }
+            }
+            Ok(())
+        });
+        self.script = script;
+        drawn
+    }
+
+    /// The same with what the person wrote.
+    fn letter(&mut self, letter: &Letter, caret: Caret, to: &Matrix3x2) -> Result<()> {
+        self.paper(letter.arabic, letter.rows, to, |me| unsafe {
+            let (o, words) = (letter.corner, &letter.words);
+            if caret.from < caret.to {
+                let mut all = vec![DWRITE_HIT_TEST_METRICS::default(); 64];
+                let mut count = 0;
+                words.HitTestTextRange(caret.from, caret.to - caret.from, o.x, o.y, Some(&mut all), &mut count)?;
+                for m in &all[..(count as usize).min(all.len())] {
+                    me.dc.FillRectangle(&D2D_RECT_F { left: m.left, top: m.top, right: m.left + m.width.max(3.0), bottom: m.top + m.height }, me.ink(RULE, 0.38));
+                }
+            }
+            me.dc.DrawTextLayout(point(o), words, me.ink(INK, 1.0), D2D1_DRAW_TEXT_OPTIONS_ENABLE_COLOR_FONT);
+            if caret.on && caret.from == caret.to {
+                let (mut x, mut y, mut m) = (0.0, 0.0, DWRITE_HIT_TEST_METRICS::default());
+                words.HitTestTextPosition(caret.to, false, &mut x, &mut y, &mut m)?;
+                let (x, top) = (o.x + x, o.y + y);
+                me.dc.DrawLine(point(v(x, top + letter.pitch * 0.08)), point(v(x, top + letter.pitch * 0.98)), me.ink(NAME, 0.9), 1.6, None);
+            }
+            Ok(())
+        })
+    }
+
+    /// The sheet itself, with so many rows, and `words` on it.
+    fn paper(&mut self, arabic: bool, rows: usize, to: &Matrix3x2, words: impl FnOnce(&Painter) -> Result<()>) -> Result<()> {
         let line = edge();
         let shape = self.corners(&line, true)?;
         let dc = self.dc.clone();
@@ -127,32 +258,16 @@ impl Painter {
             let paper = self.along(v(-60.0, -HALF.y), v(50.0, HALF.y), &still, &[(0.0, hex(0xF6C23A), 1.0), (0.22, hex(0xFBD251), 1.0), (0.62, hex(0xFFE37F), 1.0), (1.0, hex(0xF8D152), 1.0)])?;
             dc.FillGeometry(&shape, &paper, None);
             // Lines, and one down the side where it begins.
-            for row in 0..5 {
-                let y = FIRST + PITCH * row as f32;
+            for row in 1..=rows {
+                let y = TOP + ROWS / rows as f32 * row as f32;
                 let from = if y > 66.0 { -HALF.x + 30.0 + (y - 66.0) * 0.2 } else { -HALF.x + 5.0 };
                 dc.DrawLine(point(v(from, y)), point(v(HALF.x - 4.0, y)), self.ink(RULE, 0.50), 1.1, None);
             }
-            let side = if sayings::get(n).arabic { HALF.x - 13.0 } else { -HALF.x + 13.0 };
+            let side = if arabic { HALF.x - 13.0 } else { -HALF.x + 13.0 };
             dc.DrawLine(point(v(side, -HALF.y + 4.0)), point(v(side, if side > 0.0 { HALF.y - 6.0 } else { HALF.y - 34.0 })), self.ink(hex(0xD9584A), 0.42), 1.1, None);
             dc.DrawGeometry(&shape, self.ink(hex(0xB9831A), 0.55), 0.9, &self.round);
 
-            let script = self.script.take();
-            for (i, l) in script.iter().flat_map(|s| &s.lines).enumerate() {
-                let y = FIRST + PITCH * l.row as f32 - 3.0;
-                let (from, till) = match note::written(n, i, t) {
-                    Written::Not => continue,
-                    Written::All => (-HALF.x, HALF.x),
-                    Written::To(x) if sayings::get(n).arabic => (x, HALF.x),
-                    Written::To(x) => (-HALF.x, x),
-                };
-                dc.PushAxisAlignedClip(&D2D_RECT_F { left: from, top: y - 40.0, right: till, bottom: y + 24.0 }, D2D1_ANTIALIAS_MODE_PER_PRIMITIVE);
-                // A long name keeps away from the corner that curls.
-                let middle = if l.row == note::LAST { ((l.wide - 110.0) * 0.28).clamp(0.0, 13.0) } else { 0.0 };
-                let ink = self.ink(if l.row == note::LAST { NAME } else { INK }, 1.0);
-                dc.DrawTextLayout(point(v(middle - l.wide / 2.0, y - l.base)), &l.words, ink, D2D1_DRAW_TEXT_OPTIONS_NONE);
-                dc.PopAxisAlignedClip();
-            }
-            self.script = script;
+            words(self)?;
 
             // The corner, rolled over: its shadow on the sheet, and its back.
             let (a, b, tip) = (v(-HALF.x + 1.5, HALF.y - 31.0), v(-HALF.x + 34.0, HALF.y), v(-HALF.x + 31.0, HALF.y - 34.0));
@@ -254,12 +369,33 @@ impl Painter {
 /// The sheet as it hangs there, `wide` pixels from side to side, and where in
 /// the picture the point of the pin is.
 pub fn hanging(painter: &mut Painter, n: u16, wide: f32) -> Result<(Picture, V2)> {
+    hung(painter, wide, 0.0, |p, to| p.yellow(n, f32::INFINITY, to))
+}
+
+/// The same with what the person wrote. While they do, `below` pixels are left
+/// under it, and `more` is drawn there.
+pub fn letter(painter: &mut Painter, letter: &Letter, caret: Caret, wide: f32, below: f32, more: impl FnOnce(&mut Painter) -> Result<()>) -> Result<(Picture, V2)> {
+    hung(painter, wide, below, |p, to| p.letter(letter, caret, to).and_then(|_| more(p)))
+}
+
+/// From a point of such a picture to that of the sheet, in its own lengths.
+pub fn on_sheet(p: V2, wide: f32) -> V2 {
+    let by = wide / (HALF.x * 2.0);
+    ((p - (HALF + AROUND) * by) * (1.0 / by)).turned(-ASKEW)
+}
+
+/// Any that can draw, for somebody who has nothing to draw with yet.
+pub fn painter() -> Result<Painter> {
+    Painter::new(&Gpu::new(false).or_else(|_| Gpu::new(true))?)
+}
+
+fn hung(painter: &mut Painter, wide: f32, below: f32, draw: impl FnOnce(&mut Painter, &Matrix3x2) -> Result<()>) -> Result<(Picture, V2)> {
     let by = wide / (HALF.x * 2.0);
     let half = (HALF + AROUND) * by;
-    let size = ((half.x * 2.0).ceil() as u32, (half.y * 2.0).ceil() as u32);
+    let size = ((half.x * 2.0).ceil() as u32, (half.y * 2.0 + below).ceil() as u32);
     let to = placed(half, ASKEW, v(by, by), &Matrix3x2::identity());
     let picture = take(painter, size.0, size.1, |p| {
-        p.yellow(n, f32::INFINITY, &to)?;
+        draw(p, &to)?;
         p.push_pin(1.0, &placed(half + PIN.turned(ASKEW) * by, ASKEW, v(by, by), &Matrix3x2::identity()))
     })?;
     Ok((picture, half + PIN.turned(ASKEW) * by))
@@ -267,7 +403,7 @@ pub fn hanging(painter: &mut Painter, n: u16, wide: f32) -> Result<(Picture, V2)
 
 /// The same by somebody who has nothing to draw with yet.
 pub fn hanging_alone(n: u16, wide: f32) -> Result<(Picture, V2)> {
-    hanging(&mut Painter::new(&Gpu::new(false).or_else(|_| Gpu::new(true))?)?, n, wide)
+    hanging(&mut painter()?, n, wide)
 }
 
 #[cfg(test)]

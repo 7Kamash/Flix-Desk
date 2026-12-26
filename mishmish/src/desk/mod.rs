@@ -1,10 +1,13 @@
 //! Puts it on the desktop. `start` gives it a thread of its own, with its
 //! windows, its eyes and its clock; all others only leave messages there.
+mod film;
 mod keep;
 pub mod menu;
+mod own;
 mod pinned;
 mod stage;
 mod window;
+mod writer;
 
 use crate::body::motion::Sight;
 use crate::draw::props::Bubble;
@@ -16,6 +19,7 @@ use crate::see;
 use crate::settings::Settings;
 use crate::wish::Wish;
 use crate::world::{rect, Bins, Pane, Rect};
+use own::Notes;
 use pinned::Pinned;
 use stage::{reach, Stage};
 use std::path::PathBuf;
@@ -40,6 +44,8 @@ enum Order {
     Bed(Option<Rect>),
     OutOfBed(V2),
     Wish(Wish),
+    /// From one of the sheets the person wrote.
+    Own(own::Word),
     Stop,
 }
 
@@ -204,6 +210,8 @@ struct Desk {
     failed: u32,
     /// What it has pinned to the glass, and where that is.
     pinned: Option<Pinned>,
+    /// Those the person wrote.
+    notes: Notes,
 }
 
 /// Without having to: it writes down how it is.
@@ -224,6 +232,8 @@ impl Desk {
         let state = folder.as_deref().map(keep::read).unwrap_or_default();
         let mut life = Life::new(settings, state, seed);
         life.look(eyes.look());
+        let to = shared.clone();
+        let notes = Notes::new(folder.clone(), menu::is_arabic(life.settings().language), move |word| to.send(Order::Own(word)));
         let timer = unsafe { CreateWaitableTimerExW(None, None, CREATE_WAITABLE_TIMER_HIGH_RESOLUTION, TIMER_ALL_ACCESS.0)? };
         shared.in_bed.store(life.is_in_bed(), Ordering::Release);
         shared.window.store(windows.feel.0 as isize, Ordering::Release);
@@ -248,6 +258,7 @@ impl Desk {
             taken: false,
             failed: 0,
             pinned: None,
+            notes,
         })
     }
 
@@ -370,6 +381,7 @@ impl Desk {
                     Some(pinned) => pinned.stays(set.notes.stays),
                     None => {}
                 }
+                self.notes.arabic(menu::is_arabic(set.language));
                 self.life.set(*set);
             }
             Order::Shelves(all) => {
@@ -398,9 +410,24 @@ impl Desk {
                 self.life.out_of_bed(at, self.taken, self.time());
             }
             Order::Wish(wish) => self.life.wish(wish),
+            Order::Own(word) => {
+                let stays = self.life.settings().notes.own;
+                self.notes.hear(word, stays);
+                return true;
+            }
+            Order::Event(Event::Write) => {
+                // It holds the sheet up; from its bed it only hands it out.
+                let hand = pointer().unwrap_or_default();
+                let at = if self.life.sight().is_some() { self.life.feet() + v(0.0, -260.0) * film::under(self.life.feet()).scale } else { hand };
+                self.notes.write(at);
+                return true;
+            }
             Order::Event(event) => {
                 let time = self.time();
                 self.life.event(&event, time);
+                if let Event::FullScreen { screen, .. } = &event {
+                    self.notes.away(screen.as_deref());
+                }
                 if let Event::FullScreen { screen: Some(name), .. } = &event {
                     // Not over a game or a film.
                     if self.pinned.as_ref().is_some_and(|p| p.screen == *name) {

@@ -6,8 +6,8 @@ use serde_json::{json, Map, Value};
 /// Lets editors, and whoever else writes such a file, know what can be in it.
 const SCHEMA: &str = "https://raw.githubusercontent.com/Sattout-Flix/Flix-Desk/main/docs/look.schema.json";
 
-/// What belongs to a look; with no names, all of that part does. Only what is
-/// named here ever leaves, so a new setting stays private until it is added.
+/// What belongs to a look; with no names, all of that part does, and with a dot
+/// it is one thing further in. Only what is named here ever leaves, so a new setting stays private until it is added.
 const PARTS: &[(&str, &[&str])] = &[
     ("accent", &[]),
     ("theme", &[]),
@@ -24,8 +24,24 @@ const PARTS: &[(&str, &[&str])] = &[
     ("desk", &["on", "color", "accent", "tint", "clock", "date", "prayers", "reminders", "verse", "hadith", "clockStyle", "dateStyle", "dateKind", "prayerView", "verseFont", "verseInfo", "verseButtons"]),
     ("dock", &["on", "edge", "offset", "sideOffset", "size", "gap", "grow", "spread", "labels", "font", "fontSize", "labelColor", "back", "fill", "blur", "radius", "pad", "border", "borderColor", "lineStyle", "lineColor", "lineFill", "lineLength", "lineWidth", "dots", "dotColor", "bounce", "hide"]),
     ("control", &["on", "color", "fill", "blur", "panel", "cover", "scale"]),
-    ("notch", &["on", "scale", "eyes", "look", "border", "small"]),
+    ("notch", &["on", "scale", "eyes", "look", "border", "small", "weather.effect", "weather.sky", "weather.every", "weather.snow"]),
+    // Its name, its screen and its habits stay with the person, and so does its age.
+    ("mishmish", &["on", "size", "look"]),
 ];
+
+/// What has one of these names.
+fn some(from: &Map<String, Value>, names: &[&str]) -> Map<String, Value> {
+    let mut out = Map::new();
+    for (key, value) in from {
+        let within: Vec<&str> = names.iter().filter_map(|n| n.strip_prefix(key.as_str())?.strip_prefix('.')).collect();
+        match value {
+            Value::Object(value) if !within.is_empty() => drop(out.insert(key.clone(), some(value, &within).into())),
+            _ if !within.is_empty() || names.contains(&key.as_str()) => drop(out.insert(key.clone(), value.clone())),
+            _ => {}
+        }
+    }
+    out
+}
 
 /// Only what belongs to a look, out of a look or of a whole copy of settings.
 fn only(all: &Value) -> Map<String, Value> {
@@ -33,8 +49,7 @@ fn only(all: &Value) -> Map<String, Value> {
     for (part, names) in PARTS {
         match all.get(part) {
             Some(Value::Object(from)) if !names.is_empty() => {
-                let some: Map<_, _> = from.iter().filter(|(k, _)| names.contains(&k.as_str())).map(|(k, v)| (k.clone(), v.clone())).collect();
-                out.insert((*part).into(), some.into());
+                out.insert((*part).into(), some(from, names).into());
             }
             // Of another kind than it should be: from_value says so.
             Some(whole) => drop(out.insert((*part).into(), whole.clone())),
@@ -78,7 +93,8 @@ mod tests {
             "battery": {"seats": {"A": {"anchor": "tray", "offsetX": 4, "offsetY": 0}}},
             "desk": {"place": {"en": "Secret City"}, "places": {"A": {"clock": [0.5, 0.1]}}},
             "dock": {"items": [{"name": "Mine", "path": "C:\\Users\\Secret\\a.exe"}], "places": {"A": [0.5, 0.9]}, "sides": {"A": "left"}},
-            "notch": {"prayer": {"file": "C:\\Users\\Secret\\adhan.mp3"}}
+            "notch": {"prayer": {"file": "C:\\Users\\Secret\\adhan.mp3"}, "weather": {"fahrenheit": true, "wind": "ms", "sky": "snow"}},
+            "mishmish": {"on": true, "name": "Secret", "screen": "Secret", "size": 180, "look": {"tail": "puff"}}
         }))
         .unwrap()
     }
@@ -87,7 +103,7 @@ mod tests {
     fn a_look_says_nothing_about_the_person() {
         let look = save(&mine(), "Mine").unwrap();
         assert!(is_look(&look) && !look.to_string().contains("Secret"));
-        for private in ["/lang", "/desk/place", "/desk/places", "/dock/items", "/dock/places", "/dock/sides", "/battery/seats", "/notch/prayer", "/notch/keys"] {
+        for private in ["/lang", "/desk/place", "/desk/places", "/dock/items", "/dock/places", "/dock/sides", "/battery/seats", "/notch/prayer", "/notch/keys", "/notch/weather/fahrenheit", "/notch/weather/wind", "/mishmish/name", "/mishmish/screen", "/mishmish/does", "/mishmish/notes"] {
             assert!(look.pointer(private).is_none(), "{private}");
         }
     }
@@ -98,7 +114,7 @@ mod tests {
         for (part, names) in PARTS {
             assert!(all.get(part).is_some(), "{part}");
             for name in *names {
-                assert!(all[part].get(name).is_some(), "{part}.{name}");
+                assert!(all[part].pointer(&format!("/{}", name.replace('.', "/"))).is_some(), "{part}.{name}");
             }
         }
     }
@@ -112,6 +128,16 @@ mod tests {
         assert_eq!((s.lang.as_str(), s.accent.as_str(), s.desk.color.as_str(), s.dock.fill), ("en", "#ffffff", "#D9D9D9", 0));
         assert_eq!((s.dock.items.len(), s.dock.items[0].name.as_str(), s.desk.place["en"].as_str()), (1, "Mine", Some("Secret City")));
         assert_eq!((s.battery.seats.len(), s.desk.places.len()), (1, 1));
+    }
+
+    #[test]
+    fn mishmish_is_dressed_by_a_look_and_stays_who_it_is() {
+        let look = save(&mine(), "Mine").unwrap();
+        assert_eq!((&look["mishmish"]["size"], &look["mishmish"]["look"]["tail"], &look["notch"]["weather"]["sky"]), (&json!(180), &json!("puff"), &json!("snow")));
+        let theirs = json!({"mishmish": {"name": "Theirs", "screen": "main", "look": {"clothes": {"hat": {"kind": "beanie"}}}}, "notch": {"weather": {"sky": "rain", "fahrenheit": false}}});
+        let s = serde_json::to_value(wear(&mine(), &theirs).unwrap()).unwrap();
+        assert_eq!((&s["mishmish"]["name"], &s["mishmish"]["screen"], &s["mishmish"]["look"]["clothes"]["hat"]["kind"], &s["mishmish"]["look"]["tail"]), (&json!("Secret"), &json!("Secret"), &json!("beanie"), &json!("puff")));
+        assert_eq!((&s["notch"]["weather"]["sky"], &s["notch"]["weather"]["fahrenheit"]), (&json!("rain"), &json!(true)));
     }
 
     #[test]
@@ -145,6 +171,13 @@ mod tests {
         }
         let schema: Value = serde_json::from_str(include_str!("../docs/look.schema.json")).unwrap();
         check(&schema, &schema, &save(&Settings::defaults(), "").unwrap(), "");
+        // And all that Mishmish can wear.
+        for piece in crate::friend::wardrobe()["pieces"].as_array().unwrap() {
+            let known = &schema["$defs"]["clothes"]["properties"][piece["key"].as_str().unwrap()]["properties"]["kind"]["enum"];
+            for kind in piece["kinds"].as_array().unwrap() {
+                assert!(known.as_array().is_some_and(|all| all.contains(&kind["key"])), "{}: {} is not in docs/look.schema.json", piece["key"], kind["key"]);
+            }
+        }
     }
 
     #[test]

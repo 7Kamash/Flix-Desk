@@ -1,28 +1,39 @@
 //! The sheet it has pinned to the glass. That hangs there without it, in a
 //! small window with a thread of its own that sleeps nearly all the time: a
-//! click takes it down, and it can be moved.
+//! click takes it down, and it can be moved. One that the person wrote says
+//! what is done to it instead, and stays until it is told to go.
+use super::film::{hand, inside, under, Film};
 use crate::draw::picture::Picture;
 use crate::geom::{mix, smooth, v, V2};
 use crate::world::Screen;
 use std::cell::RefCell;
 use std::sync::mpsc::channel;
-use std::sync::Once;
 use std::time::Instant;
-use windows::core::{w, Error, Result, PCWSTR};
-use windows::Win32::Foundation::{COLORREF, E_FAIL, HWND, LPARAM, LRESULT, POINT, SIZE, WPARAM};
-use windows::Win32::Graphics::Gdi::*;
-use windows::Win32::System::LibraryLoader::GetModuleHandleW;
+use windows::core::{w, Result};
+use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
 use windows::Win32::System::Threading::INFINITE;
-use windows::Win32::UI::HiDpi::{SetThreadDpiAwarenessContext, DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2};
 use windows::Win32::UI::Input::KeyboardAndMouse::{ReleaseCapture, SetCapture};
 use windows::Win32::UI::WindowsAndMessaging::*;
 
 /// It should go; and how many seconds it stays, in `wParam`.
 const LEAVE: u32 = WM_APP + 1;
 const STAYS: u32 = WM_APP + 2;
+/// Whether anybody sees it, in `wParam`.
+const SEEN: u32 = WM_APP + 3;
 /// How long it takes to come and to go.
 const COMES: f32 = 0.30;
 const GOES: f32 = 0.55;
+
+/// What is done to a sheet that the person wrote.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Done {
+    Clicked,
+    /// Where its pin is now.
+    Moved(V2),
+    /// Its time is over.
+    Over,
+}
+type Tell = Box<dyn Fn(Done) + Send>;
 
 /// It goes when this does, softly, and nobody waits for that.
 pub struct Pinned {
@@ -37,13 +48,19 @@ impl Pinned {
         let size = v(picture.width as f32, picture.height as f32);
         // The pin stays where it went in.
         let corner = at + (pin - size * 0.5) * from - pin;
-        // All of the sheet is on the screen; its shadow need not be.
-        let (all, off) = (screen.all, size * 0.06);
-        let corner = v(corner.x.min(all.right - size.x + off.x).max(all.left - off.x), corner.y.min(all.bottom - size.y + off.y).max(all.top - off.y));
+        Self::hang(picture, pin, inside(&screen.all, corner, size), from, stays, None, screen.name.clone())
+    }
+
+    /// One that the person wrote, with its pin at this point of the desktop.
+    pub fn own(picture: Picture, pin: V2, at: V2, stays: u32, tell: impl Fn(Done) + Send + 'static) -> Option<Pinned> {
+        Self::hang(picture, pin, at - pin, 0.72, stays, Some(Box::new(tell)), under(at).name)
+    }
+
+    fn hang(picture: Picture, pin: V2, corner: V2, from: f32, stays: u32, own: Option<Tell>, screen: String) -> Option<Pinned> {
         let (tell, told) = channel();
-        let run = move || match Sheet::new(picture, pin, corner, from, stays) {
+        let run = move || match Sheet::new(picture, pin, corner, from, stays, own) {
             Ok(mut sheet) => {
-                let _ = tell.send(Some(sheet.window.0 as isize));
+                let _ = tell.send(Some(sheet.film.window.0 as isize));
                 sheet.run();
             }
             Err(_) => {
@@ -51,12 +68,16 @@ impl Pinned {
             }
         };
         std::thread::Builder::new().name("mishmish-note".into()).spawn(run).ok()?;
-        Some(Pinned { window: told.recv().ok()??, screen: screen.name.clone() })
+        Some(Pinned { window: told.recv().ok()??, screen })
     }
 
     fn tell(&self, message: u32, w: usize) {
         // It may be gone already, and then nobody hears this.
         let _ = unsafe { PostMessageW(Some(HWND(self.window as _)), message, WPARAM(w), LPARAM(0)) };
+    }
+
+    pub fn seen(&self, on: bool) {
+        self.tell(SEEN, on as usize);
     }
 
     /// Counted from when it was pinned; 0 is until somebody takes it down.
@@ -86,7 +107,7 @@ unsafe extern "system" fn told(window: HWND, message: u32, w: WPARAM, l: LPARAM)
             let _ = ReleaseCapture();
             return LRESULT(0);
         }
-        WM_MOUSEMOVE | WM_CAPTURECHANGED | WM_RBUTTONUP | WM_DISPLAYCHANGE | LEAVE | STAYS => {}
+        WM_MOUSEMOVE | WM_CAPTURECHANGED | WM_RBUTTONUP | WM_DISPLAYCHANGE | LEAVE | STAYS | SEEN => {}
         WM_MOUSEACTIVATE => return LRESULT(MA_NOACTIVATE as isize),
         WM_SETCURSOR => {
             if let Ok(hand) = LoadCursorW(None, IDC_HAND) {
@@ -102,16 +123,15 @@ unsafe extern "system" fn told(window: HWND, message: u32, w: WPARAM, l: LPARAM)
 }
 
 struct Sheet {
-    window: HWND,
+    film: Film,
     picture: Picture,
-    dc: HDC,
-    bitmap: HBITMAP,
-    before: HGDIOBJ,
-    bits: *mut u8,
     pin: V2,
     corner: V2,
+    /// Where it was put, whatever screens there are just now.
+    home: V2,
     from: f32,
     stays: u32,
+    own: Option<Tell>,
     begun: Instant,
     /// Since when it goes.
     goes: Option<Instant>,
@@ -119,46 +139,28 @@ struct Sheet {
     hand: Option<(V2, V2, bool)>,
 }
 
-fn pointer() -> V2 {
-    let mut p = POINT::default();
-    let _ = unsafe { GetCursorPos(&mut p) };
-    v(p.x as f32, p.y as f32)
-}
-
 impl Sheet {
-    fn new(picture: Picture, pin: V2, corner: V2, from: f32, stays: u32) -> Result<Sheet> {
-        static ONCE: Once = Once::new();
-        const NAME: PCWSTR = w!("Mishmish.Note");
-        unsafe {
-            SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
-            let here = GetModuleHandleW(None)?.into();
-            ONCE.call_once(|| {
-                RegisterClassExW(&WNDCLASSEXW { cbSize: size_of::<WNDCLASSEXW>() as u32, lpfnWndProc: Some(told), hInstance: here, lpszClassName: NAME, ..Default::default() });
-            });
-            let (wide, high) = (picture.width as i32, picture.height as i32);
-            let info = BITMAPINFO { bmiHeader: BITMAPINFOHEADER { biSize: size_of::<BITMAPINFOHEADER>() as u32, biWidth: wide, biHeight: -high, biPlanes: 1, biBitCount: 32, biCompression: BI_RGB.0, ..Default::default() }, ..Default::default() };
-            let mut bits = std::ptr::null_mut();
-            let bitmap = CreateDIBSection(None, &info, DIB_RGB_COLORS, &mut bits, None, 0)?;
-            let dc = CreateCompatibleDC(None);
-            let before = SelectObject(dc, bitmap.into());
-            let window = CreateWindowExW(WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_TOPMOST, NAME, PCWSTR::null(), WS_POPUP, corner.x as i32, corner.y as i32, wide, high, None, None, Some(here), None);
-            // From here on all of it is cleaned up, whatever happens.
-            let sheet = Sheet { window: *window.as_ref().unwrap_or(&HWND::default()), picture, dc, bitmap, before, bits: bits.cast(), pin, corner, from, stays, begun: Instant::now(), goes: None, hand: None };
-            window?;
-            if bits.is_null() {
-                return Err(Error::from(E_FAIL));
-            }
-            sheet.paint(from);
-            sheet.show(1.0, 0.0)?;
-            let _ = ShowWindow(sheet.window, SW_SHOWNOACTIVATE);
-            Ok(sheet)
+    fn new(picture: Picture, pin: V2, corner: V2, from: f32, stays: u32, own: Option<Tell>) -> Result<Sheet> {
+        let film = Film::new(w!("Mishmish.Note"), told, false, corner, (picture.width, picture.height))?;
+        let mut sheet = Sheet { film, picture, pin, corner, home: corner, from, stays, own, begun: Instant::now(), goes: None, hand: None };
+        sheet.fit();
+        sheet.paint(from);
+        sheet.show(1.0, 0.0)?;
+        let _ = unsafe { ShowWindow(sheet.film.window, SW_SHOWNOACTIVATE) };
+        Ok(sheet)
+    }
+
+    /// One of the person's is never lost with a screen.
+    fn fit(&mut self) {
+        if self.own.is_some() {
+            self.corner = inside(&under(self.home + self.pin).all, self.home, v(self.picture.width as f32, self.picture.height as f32));
         }
     }
 
     /// `by` as large, about the pin.
-    fn paint(&self, by: f32) {
+    fn paint(&mut self, by: f32) {
         let (wide, high) = (self.picture.width as usize, self.picture.height as usize);
-        let to = unsafe { std::slice::from_raw_parts_mut(self.bits, wide * high * 4) };
+        let to = self.film.pixels();
         if (by - 1.0).abs() < 1e-3 {
             to.copy_from_slice(&self.picture.pixels);
             return;
@@ -176,10 +178,7 @@ impl Sheet {
     }
 
     fn show(&self, alpha: f32, down: f32) -> Result<()> {
-        let at = POINT { x: self.corner.x.round() as i32, y: (self.corner.y + down).round() as i32 };
-        let size = SIZE { cx: self.picture.width as i32, cy: self.picture.height as i32 };
-        let blend = BLENDFUNCTION { BlendOp: AC_SRC_OVER as u8, BlendFlags: 0, SourceConstantAlpha: (alpha.clamp(0.0, 1.0) * 255.0).round() as u8, AlphaFormat: AC_SRC_ALPHA as u8 };
-        unsafe { UpdateLayeredWindow(self.window, None, Some(&at), Some(&size), Some(self.dc), Some(&POINT::default()), COLORREF(0), Some(&blend), ULW_ALPHA) }
+        self.film.show(self.corner + v(0.0, down), alpha)
     }
 
     /// Until it has gone. It goes upwards: what is on it isn't thrown to the
@@ -200,13 +199,16 @@ impl Sheet {
                     DispatchMessageW(&message);
                 }
             }
-            let mut leaves = left <= 0.0 && self.hand.is_none();
+            let mut leaves = left <= 0.0 && self.hand.is_none() && self.goes.is_none();
+            if let (true, Some(tell)) = (leaves, &self.own) {
+                tell(Done::Over);
+            }
             for (message, w) in TOLD.take() {
                 match message {
-                    WM_LBUTTONDOWN => self.hand = Some((pointer(), self.corner, false)),
+                    WM_LBUTTONDOWN => self.hand = Some((hand(), self.corner, false)),
                     WM_MOUSEMOVE => {
                         if let Some((from, corner, moved)) = &mut self.hand {
-                            let off = pointer() - *from;
+                            let off = hand() - *from;
                             *moved |= off.len() > 5.0;
                             if *moved && self.goes.is_none() {
                                 self.corner = *corner + off;
@@ -214,10 +216,23 @@ impl Sheet {
                             }
                         }
                     }
-                    // A click, and no way.
-                    WM_LBUTTONUP => leaves |= self.hand.take().is_some_and(|(_, _, moved)| !moved),
+                    WM_LBUTTONUP => match (self.hand.take(), &self.own) {
+                        (Some((.., true)), Some(tell)) => {
+                            self.home = self.corner;
+                            tell(Done::Moved(self.corner + self.pin));
+                        }
+                        (Some((.., false)), Some(tell)) => tell(Done::Clicked),
+                        // A click, and no way.
+                        (taken, _) => leaves |= taken.is_some_and(|(_, _, moved)| !moved),
+                    },
                     WM_CAPTURECHANGED => self.hand = None,
                     STAYS => self.stays = w as u32,
+                    SEEN => drop(unsafe { ShowWindow(self.film.window, if w == 0 { SW_HIDE } else { SW_SHOWNOACTIVATE }) }),
+                    WM_RBUTTONUP if self.own.is_some() => self.own.iter().for_each(|tell| tell(Done::Clicked)),
+                    WM_DISPLAYCHANGE if self.own.is_some() => {
+                        self.fit();
+                        let _ = self.show(1.0, 0.0);
+                    }
                     _ => leaves = true,
                 }
             }
@@ -239,19 +254,6 @@ impl Sheet {
     }
 }
 
-impl Drop for Sheet {
-    fn drop(&mut self) {
-        unsafe {
-            if !self.window.is_invalid() {
-                let _ = DestroyWindow(self.window);
-            }
-            SelectObject(self.dc, self.before);
-            let _ = DeleteDC(self.dc);
-            let _ = DeleteObject(self.bitmap.into());
-        }
-    }
-}
-
 /// On the desktop itself: it writes one, and that hangs there without it. The
 /// first is taken down by a click, the second goes by itself.
 #[cfg(test)]
@@ -261,6 +263,7 @@ fn it_hangs_on_the_real_glass() {
     use crate::settings::{Notes, Settings};
     use crate::Event;
     use std::time::Duration;
+    use windows::core::PCWSTR;
     use windows::Win32::Foundation::RECT;
     let nap = |secs: f32| std::thread::sleep(Duration::from_secs_f32(secs));
     let find = || unsafe { FindWindowW(w!("Mishmish.Note"), PCWSTR::null()) }.ok().filter(|w| !w.is_invalid());
