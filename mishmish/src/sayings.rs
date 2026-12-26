@@ -1,6 +1,8 @@
 //! What it writes on its paper: good wishes, wise words, lines of poets and
 //! proverbs, each with who said it. Only what is surely theirs is here; what
 //! many ascribe to someone says so.
+use std::sync::Mutex;
+
 /// What the person chooses among.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Kind {
@@ -12,6 +14,8 @@ pub enum Kind {
     /// Of poets and wise people.
     Wisdom,
     Proverb,
+    /// What it was told to bring; nobody chooses that.
+    Told,
 }
 
 /// `text` has the lines as they are on the paper: four at most.
@@ -143,9 +147,57 @@ pub const ALL: &[Saying] = &[
     en(Proverb, "Well begun\nis half done.", "Proverb"),
 ];
 
+/// What it was told to write, after all of those. The same words are there only
+/// once, so that a reminder that comes every day doesn't fill the memory.
+static TOLD: Mutex<Vec<Saying>> = Mutex::new(Vec::new());
+const MOST: usize = 1000;
+
 /// The one with this number, if there is one.
 pub fn get(n: u16) -> Saying {
-    ALL[(n as usize).min(ALL.len() - 1)]
+    let n = n as usize;
+    let told = || TOLD.lock().unwrap_or_else(|e| e.into_inner()).get(n - ALL.len()).copied();
+    if n < ALL.len() { ALL[n] } else { told().unwrap_or(ALL[ALL.len() - 1]) }
+}
+
+pub fn is_told(n: u16) -> bool {
+    n as usize >= ALL.len()
+}
+
+/// The number of a sheet with these words; none if there are no words.
+pub fn tell(text: &str) -> Option<u16> {
+    let text = on_lines(text);
+    let first = text.chars().find(|c| c.is_alphanumeric())?;
+    let arabic = matches!(text.chars().find(|c| c.is_alphabetic()).unwrap_or(first), '\u{600}'..='\u{6FF}' | '\u{750}'..='\u{77F}' | '\u{FB50}'..='\u{FEFC}');
+    let mut all = TOLD.lock().unwrap_or_else(|e| e.into_inner());
+    let n = all.iter().position(|s| s.text == text).or_else(|| {
+        (all.len() < MOST).then(|| all.push(Saying { text: text.leak(), who: if arabic { "تذكير" } else { "Reminder" }, arabic, kind: Kind::Told }))?;
+        Some(all.len() - 1)
+    })?;
+    Some((ALL.len() + n) as u16)
+}
+
+/// On four lines at most, as short as they can be; what is too much ends in
+/// three dots.
+fn on_lines(text: &str) -> String {
+    let lay = |most: usize| {
+        let mut lines: Vec<String> = Vec::new();
+        for word in text.split_whitespace() {
+            // One without an end is cut.
+            for part in word.chars().collect::<Vec<_>>().chunks(most).map(String::from_iter) {
+                match lines.last_mut() {
+                    Some(line) if letters(line) + 1 + letters(&part) <= most => *line = format!("{line} {part}"),
+                    _ => lines.push(part),
+                }
+            }
+        }
+        lines
+    };
+    let mut lines = [14, 18, 22, 26, 30].into_iter().map(lay).find(|l| l.len() <= 4).unwrap_or_else(|| lay(30));
+    if lines.len() > 4 {
+        lines.truncate(4);
+        lines[3] = lines[3].chars().take(28).collect::<String>().trim_end().to_owned() + "…";
+    }
+    lines.join("\n")
 }
 
 /// How wide a line is about, before anybody has written it: its letters
@@ -157,6 +209,20 @@ pub fn letters(line: &str) -> usize {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn what_it_is_told_is_laid_out_on_the_paper() {
+        let (tea, again) = (tell("اشرب  الدواء\n").unwrap(), tell("اشرب الدواء").unwrap());
+        assert!(tea == again && is_told(tea) && !is_told(0));
+        assert_eq!((get(tea).text, get(tea).who, get(tea).arabic), ("اشرب الدواء", "تذكير", true));
+        let call = get(tell("5 pm: call the bank about the new card").unwrap());
+        assert_eq!((call.text, call.arabic), ("5 pm: call the\nbank about the\nnew card", false));
+        for long in ["word ".repeat(80), "x".repeat(300), "كلمة ".repeat(80)] {
+            let text = get(tell(&long).unwrap()).text;
+            assert!(text.lines().count() == 4 && text.ends_with('…') && text.lines().all(|l| letters(l) <= 30), "{text}");
+        }
+        assert_eq!((tell("  \n"), tell("…")), (None, None));
+    }
 
     #[test]
     fn each_fits_on_the_paper_and_says_who_said_it() {

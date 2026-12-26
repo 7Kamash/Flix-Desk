@@ -363,9 +363,9 @@ impl Life {
     /// Once the pin is in, the sheet stays, even if somebody takes it away.
     fn pins(&mut self) {
         match self.body.showing() {
-            Some((Show::Note(n), t)) if t < note::HANGS => {
+            Some((Show::Note(n), t)) if note::at(n, t) < note::HANGS => {
                 let (sheet, u) = (note::sheet(n, note::HANGS), self.unit());
-                self.sticks = (t >= note::STICKS).then(|| Hung { n, at: self.feet() + sheet.at * u, wide: note::HALF.x * 2.0 * sheet.by * u });
+                self.sticks = (note::at(n, t) >= note::STICKS).then(|| Hung { n, at: self.feet() + sheet.at * u, wide: note::HALF.x * 2.0 * sheet.by * u });
             }
             _ => self.hung = self.sticks.take().or(self.hung),
         }
@@ -520,6 +520,7 @@ fn voices(show: Show) -> &'static [(f32, Sound)] {
         Show::Snow => &[(1.75, Sound::Comb), (HITS[0], Sound::Puff), (HITS[1], Sound::Puff), (6.0, Sound::Giggle)],
         Show::Shiver => &[(0.65, Sound::Puff), (1.85, Sound::Puff)],
         Show::Fire => &[(LOGS[0], Sound::Knock), (LOGS[1], Sound::Knock), (LOGS[2], Sound::Knock), (2.3, Sound::Puff), (5.2, Sound::Purr), (9.8, Sound::Hum)],
+        Show::Note(n) if crate::sayings::is_told(n) => &[(0.15, Sound::Rustle), (1.35, Sound::Rustle), (2.05, Sound::Chirp), (5.9, Sound::Knock), (7.45, Sound::Hum)],
         Show::Note(_) => &[(0.15, Sound::Rustle), (1.2, Sound::Comb), (2.3, Sound::Comb), (3.5, Sound::Comb), (4.7, Sound::Comb), (6.8, Sound::Rustle), (7.5, Sound::Chirp), (note::STICKS, Sound::Knock), (12.9, Sound::Hum)],
         Show::Rummage(_) => &[(0.95, Sound::Rustle), (1.75, Sound::Rustle), (2.6, Sound::Rustle), (3.2, Sound::Rustle)],
         Show::Fold(_) => &[(0.45, Sound::Rustle), (1.05, Sound::Rustle), (1.65, Sound::Rustle)],
@@ -897,6 +898,20 @@ mod tests {
         let at = run.life.body.at;
         run.go(3.0, |life, now| life.touch(Some(at + v(30.0 * (now as f32 * 9.0).sin(), -100.0))));
         assert!(run.life.state().day.strokes > 0, "it felt that");
+    }
+
+    #[test]
+    fn what_it_was_told_hangs_on_the_glass_soon() {
+        let mut run = Run::new(desk(&[]), Settings::default());
+        run.go(5.0, |_, _| {});
+        run.life.event(&Event::Remind { text: "اشرب الدواء".into() }, run.time());
+        let mut hung = None;
+        run.go(20.0, |life, now| hung = hung.or(life.hung().map(|h| (h, now))));
+        let (hung, now) = hung.expect("it is there");
+        assert!(crate::sayings::get(hung.n).text == "اشرب الدواء" && now < 27.0, "{now}");
+        // Its sheet is there when it says so.
+        let sticks = voices(Show::Note(hung.n)).iter().find(|(_, s)| *s == Sound::Knock).unwrap().0;
+        assert!((sticks - note::when(hung.n, note::STICKS)).abs() < 0.01);
     }
 
     #[test]

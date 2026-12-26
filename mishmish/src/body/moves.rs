@@ -528,7 +528,7 @@ pub fn long(show: Show) -> f32 {
         Show::Ball => 6.0,
         Show::Rummage(_) => paper::RUMMAGE,
         Show::Fold(_) => paper::FOLD,
-        Show::Note(_) => note::LONG,
+        Show::Note(n) => note::when(n, note::LONG),
         Show::Spin => 1.7,
         Show::Flip => 1.0,
         _ => stunts::long(show).max(habits::long(show)),
@@ -559,7 +559,7 @@ pub fn show(what: Show, t: f32) -> Stance {
         Show::Love => Pose { tilt: 0.12 * swing(t, 1.4) * k, turn: 0.15 * swing(t, 1.4) * k, arms: [arm(-0.42 * k, 2.55 * k, 0.10 * k); 2], face: Face { blush: 1.6, ..content() }, ..base }.into(),
         // It comes near, its hand hits the glass three times, and then it waits
         // there with its nose on it.
-        Show::Note(n) => note::pose(n, t),
+        Show::Note(n) => note::pose(n, note::at(n, t)),
         Show::Knock => {
             let near = smooth(0.0, 0.55, t) * smooth(all, all - 0.55, t);
             let raised = smooth(0.25, 0.62, t) * smooth(2.25, 1.95, t);

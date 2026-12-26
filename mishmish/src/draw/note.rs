@@ -208,7 +208,7 @@ impl Painter {
                 let ink = me.ink(if l.row == note::LAST { NAME } else { INK }, 1.0);
                 unsafe {
                     me.dc.PushAxisAlignedClip(&D2D_RECT_F { left: from, top: y - 40.0, right: till, bottom: y + 24.0 }, D2D1_ANTIALIAS_MODE_PER_PRIMITIVE);
-                    me.dc.DrawTextLayout(point(v(middle - l.wide / 2.0, y - l.base)), &l.words, ink, D2D1_DRAW_TEXT_OPTIONS_NONE);
+                    me.dc.DrawTextLayout(point(v(middle - l.wide / 2.0, y - l.base)), &l.words, ink, if sayings::is_told(n) { D2D1_DRAW_TEXT_OPTIONS_ENABLE_COLOR_FONT } else { D2D1_DRAW_TEXT_OPTIONS_NONE });
                     me.dc.PopAxisAlignedClip();
                 }
             }
@@ -332,6 +332,7 @@ impl Painter {
         if t < 0.12 {
             return Ok(());
         }
+        let t = note::at(n, t);
         let sheet = note::sheet(n, t);
         let to = |at: V2, turn: f32, by: f32| placed(at, turn, v(by, by), view);
         self.yellow(n, t, &to(sheet.at, sheet.turn, sheet.by))?;
@@ -339,7 +340,7 @@ impl Painter {
         if let Some((at, far)) = pin {
             self.push_pin(far, &to(at, sheet.turn, note::PINNED))?;
         }
-        if (0.7..6.75).contains(&t) {
+        if (0.7..6.75).contains(&t) && !sayings::is_told(n) {
             let tip = note::pencil(n, t).map_or(v(0.0, 0.0), |p| p.at);
             let up = 1.0 - smooth(0.7, 0.95, t) * smooth(6.75, 6.4, t);
             let hand = crate::body::figure::hand(1, &s.pose).times(s.pose.size);

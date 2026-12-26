@@ -906,6 +906,8 @@ impl Mind {
         if due.is_empty() {
             return;
         }
+        // The last of them hangs on the screen for a while.
+        due.iter().filter_map(|r| r["text"].as_str()).for_each(crate::friend::remind);
         if let Some(all) = self.n["remind"].as_array_mut() {
             all.retain_mut(|r| {
                 let late = r["next"].as_f64().unwrap_or(0.0) <= now;

@@ -493,6 +493,11 @@ mod tests {
     /// How it writes, shows and pins its sheet, for the eye.
     #[test]
     fn its_note_can_be_drawn() {
+        note_drawn(0, "note");
+        note_drawn(crate::sayings::tell("اشرب الدواء بعد الأكل 💊").unwrap(), "told");
+    }
+
+    fn note_drawn(saying: u16, name: &str) {
         use crate::body::note;
         use crate::wish::Show;
         let (w, h, across) = (400u32, 380u32, 6u32);
@@ -502,8 +507,8 @@ mod tests {
         let to = view(1.8, w as f32 / 2.0, h as f32 - 60.0);
         let times = [0.3, 0.6, 1.4, 2.6, 4.0, 5.9, 6.5, 6.9, 7.6, 8.6, 9.9, 10.5, 10.8, 11.1, 11.32, 11.45, 11.8, 12.1, 12.3, 12.6, 12.9, 13.1, 13.3, 13.45];
         let mut sheet = Picture { width: w * across, height: h * (times.len() as u32).div_ceil(across), pixels: vec![255; (w * across * h * (times.len() as u32).div_ceil(across) * 4) as usize] };
-        for (n, t) in times.into_iter().enumerate() {
-            let s = Sight { pose: note::pose(0, t).pose, above: Some(0.0), show: Some((Show::Note(0), t)), clock: t, ..Sight::default() };
+        for (n, t) in times.into_iter().map(|t| note::when(saying, t)).enumerate() {
+            let s = Sight { pose: note::pose(saying, note::at(saying, t)).pose, above: Some(0.0), show: Some((Show::Note(saying), t)), clock: t, ..Sight::default() };
             let one = take(&mut painter, w, h, |p| p.shadow(&s, &to).and_then(|_| p.behind(&s, &look, &to)).and_then(|_| p.creature(&doll, &s.pose, &to)).and_then(|_| p.around(&s, &look, &to)).and_then(|_| p.over(&doll, &s, &to))).unwrap();
             // The sheet is yellow, and there from soon after it began.
             assert!(one.pixels.chunks(4).filter(|p| p[2] > 235 && p[1] > 190 && p[0] < 150).count() > if t > 0.5 { 1200 } else { 0 }, "{t}");
@@ -517,7 +522,7 @@ mod tests {
             }
         }
         if let Ok(to) = std::env::var("MM_OUT") {
-            sheet.save(std::path::Path::new(&format!("{to}/note.png"))).unwrap();
+            sheet.save(std::path::Path::new(&format!("{to}/{name}.png"))).unwrap();
         }
     }
 

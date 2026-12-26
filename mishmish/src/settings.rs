@@ -36,6 +36,9 @@ pub struct Does {
     pub think: bool,
     /// Tells when it is time to pray, and when the battery is low.
     pub remind: bool,
+    /// Brings what the person wanted to be reminded of on a yellow sheet, and
+    /// pins it to the screen.
+    pub bring: bool,
     /// Takes paper out of the bin on the desktop, or out of a basket of its
     /// own, and folds something. What is really in the bin stays there.
     pub paper: bool,
@@ -116,7 +119,7 @@ pub struct Settings {
 
 impl Default for Does {
     fn default() -> Self {
-        Self { walk: true, climb: true, watch: true, knock: true, dance: true, peek: true, sleep: true, dream: true, think: true, remind: true, paper: true, tricks: true, slip: true, note: true }
+        Self { walk: true, climb: true, watch: true, knock: true, dance: true, peek: true, sleep: true, dream: true, think: true, remind: true, bring: true, paper: true, tricks: true, slip: true, note: true }
     }
 }
 

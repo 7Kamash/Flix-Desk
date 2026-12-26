@@ -348,7 +348,7 @@ fn it_stays_where_it_is_sent() {
 
 #[test]
 fn what_it_may_not_do_it_does_not() {
-    let none = Does { walk: false, climb: false, watch: false, knock: false, dance: false, peek: false, sleep: false, dream: false, think: false, remind: false, paper: false, tricks: false, slip: false, note: false };
+    let none = Does { walk: false, climb: false, watch: false, knock: false, dance: false, peek: false, sleep: false, dream: false, think: false, remind: false, bring: false, paper: false, tricks: false, slip: false, note: false };
     let mut life = Life::there(State::default(), Settings { does: none, ..Settings::default() }, 16);
     for event in [Event::Notification, Event::Music { playing: true, tempo: None }, Event::Prayer { name: String::new() }, Event::Battery { percent: 5, charging: false }] {
         assert_eq!(life.event(event), None);

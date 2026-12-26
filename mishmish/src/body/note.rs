@@ -25,6 +25,20 @@ pub const STICKS: f32 = 11.35;
 pub const HANGS: f32 = 13.0;
 pub const LONG: f32 = 13.5;
 
+/// What it was told is written already: it takes that out and holds it up, and
+/// between these two moments nothing is seen of it.
+const SKIPS: (f32, f32) = (0.95, 6.40);
+
+/// Where it is with that sheet, `t` seconds after it began.
+pub fn at(n: u16, t: f32) -> f32 {
+    if sayings::is_told(n) && t > SKIPS.0 { t + SKIPS.1 - SKIPS.0 } else { t }
+}
+
+/// When it gets to there, and how long all of it takes.
+pub fn when(n: u16, at: f32) -> f32 {
+    if sayings::is_told(n) && at > SKIPS.1 { at - SKIPS.1 + SKIPS.0 } else { at }
+}
+
 /// The line with who said it.
 pub const LAST: usize = 4;
 
@@ -77,7 +91,7 @@ pub struct Pencil {
 }
 
 pub fn pencil(saying: u16, t: f32) -> Option<Pencil> {
-    if !(WRITES.0..WRITES.1).contains(&t) {
+    if sayings::is_told(saying) || !(WRITES.0..WRITES.1).contains(&t) {
         return None;
     }
     let one = sayings::get(saying);
@@ -109,7 +123,7 @@ pub fn written(saying: u16, n: usize, t: f32) -> Written {
         Some(p) if p.n == n && p.down => Written::To(p.at.x),
         Some(p) if p.n < n => Written::Not,
         Some(_) => Written::All,
-        None if t < WRITES.0 => Written::Not,
+        None if t < WRITES.0 && !sayings::is_told(saying) => Written::Not,
         None => Written::All,
     }
 }
@@ -207,6 +221,20 @@ mod tests {
                     assert!((hands[1] - pin(n, t).unwrap().0).len() < 12.0, "{n} at {t}: the pin is {:?} away", hands[1] - pin(n, t).unwrap().0);
                 }
             }
+        }
+    }
+
+    #[test]
+    fn what_it_was_told_is_there_at_once_and_held_up_sooner() {
+        let n = sayings::tell("water the plants").unwrap();
+        assert!(matches!(written(n, 0, 0.3), Written::All) && pencil(n, 3.0).is_none());
+        assert!(when(n, LONG) < 8.1 && when(0, LONG) == LONG && (at(n, when(n, STICKS)) - STICKS).abs() < 1e-4);
+        // Nothing jumps where that is left out.
+        let (a, b) = (sheet(n, at(n, 0.949)), sheet(n, at(n, 0.951)));
+        assert!((a.at - b.at).len() < 0.5 && (a.by - b.by).abs() < 0.01, "{a:?} {b:?}");
+        let hands = |t: f32| { let p = pose(n, at(n, t)).pose; [0, 1].map(|i| hand(i, &p)) };
+        for i in 0..2 {
+            assert!((hands(0.949)[i] - hands(0.951)[i]).len() < 3.0, "{:?} {:?}", hands(0.949), hands(0.951));
         }
     }
 

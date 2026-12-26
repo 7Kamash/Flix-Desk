@@ -377,7 +377,7 @@ impl Desk {
                     self.drawn = None;
                 }
                 match &self.pinned {
-                    Some(_) if !set.does.note => self.pinned = None,
+                    Some(_) if !set.does.note && self.life.settings().does.note => self.pinned = None,
                     Some(pinned) => pinned.stays(set.notes.stays),
                     None => {}
                 }
@@ -589,7 +589,7 @@ impl Desk {
     /// What it has pinned to the glass stays there without it.
     fn pin(&mut self) {
         let Some((hung, screen)) = self.life.hung().and_then(|h| Some((h, self.life.screen_at(h.at)?))) else { return };
-        if let (Some(stage), true) = (&mut self.stage, self.life.settings().does.note || self.pinned.is_none()) {
+        if let (Some(stage), true) = (&mut self.stage, self.life.settings().does.note || self.pinned.is_none() || crate::sayings::is_told(hung.n)) {
             // One can read it, however small it is itself.
             let wide = hung.wide.max(260.0 * screen.scale);
             if let Ok((picture, pin)) = stage.hanging(hung.n, wide) {

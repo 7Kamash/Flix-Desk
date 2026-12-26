@@ -505,6 +505,11 @@ impl Mind {
                 self.thought = Some((Thought::Mosque, seen.now + 20.0));
                 self.show(Show::Think)
             }
+            Event::Remind { text } if set.does.bring => {
+                let n = sayings::tell(text)?;
+                self.rouse(seen);
+                self.stick(n, seen, set)
+            }
             Event::Battery { percent, charging } => {
                 let low = !charging && *percent <= 15;
                 let new = low && !self.low;
@@ -701,8 +706,16 @@ impl Mind {
             self.plan.retain(|w| !matches!(w, Wish::Show(Show::Rummage(_) | Show::Fold(_))));
         }
         if off(|d| d.note) {
-            self.plan.retain(|w| !matches!(w, Wish::Show(Show::Note(_))));
-            if matches!(self.doing, Some(Wish::Show(Show::Note(_)))) {
+            let own = |w: &Wish| matches!(w, Wish::Show(Show::Note(n)) if !sayings::is_told(*n));
+            self.plan.retain(|w| !own(w));
+            if self.doing.as_ref().is_some_and(own) {
+                return self.say(Wish::Stand { secs: 2.0 });
+            }
+        }
+        if off(|d| d.bring) {
+            let told = |w: &Wish| matches!(w, Wish::Show(Show::Note(n)) if sayings::is_told(*n));
+            self.plan.retain(|w| !told(w));
+            if self.doing.as_ref().is_some_and(told) {
                 return self.say(Wish::Stand { secs: 2.0 });
             }
         }
@@ -881,11 +894,9 @@ impl Mind {
         self.noted + (set.notes.every.clamp(1, 7 * 24 * 60) as f32 * 60.0 * self.noted_by) as f64
     }
 
-    /// It writes something, where the sheet has room on the screen, and then
-    /// steps out from behind that.
+    /// It writes something.
     fn note(&mut self, seen: &Seen, set: &Settings) -> Option<Wish> {
         (self.noted, self.noted_by) = (seen.now, self.dice.between(0.85, 1.15));
-        self.plan.clear();
         let arabic = crate::desk::menu::is_arabic(set.language);
         // First which kind, so that one with many of them doesn't come more often.
         let kinds: Vec<(Kind, f32)> = set.notes.kinds.chosen().into_iter().map(|k| (k, 1.0)).collect();
@@ -899,6 +910,13 @@ impl Mind {
         let new: Vec<(u16, f32)> = all.iter().filter(|n| !self.notes.contains(n)).map(|n| (*n, 1.0)).collect();
         let n = pick(&new, &mut self.dice)?;
         self.notes.push(n);
+        self.stick(n, seen, set)
+    }
+
+    /// This on a sheet, where that has room on the screen; and then it steps out
+    /// from behind it.
+    fn stick(&mut self, n: u16, seen: &Seen, set: &Settings) -> Option<Wish> {
+        self.plan.clear();
         let u = seen.unit;
         let here = seen.ledges.iter().find(|l| Some(l.place) == seen.place);
         let fits = |l: &&Ledge| seen.world.screens.get(l.screen).is_some_and(|s| l.y - s.all.top > 170.0 * u);

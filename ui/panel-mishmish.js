@@ -2,6 +2,7 @@
 // do with it, how it looks and what it may do. Used by app.js.
 const FRIEND_TEXT = {
   ar: {
+    'm.does.bring': 'يعلّق لك تذكيرات نوتشي على ورقة',
     mishmish: 'مشمش', 'mishmish.lead': 'كائن صغير من فرو يعيش على شاشتك: يمشي على شريط المهام، ويجلس فوق نوافذك، ويكبر معك.',
     'm.call': 'نادِه إليك', 'm.name': 'اسمه', 'm.feed': 'أطعمه', 'm.age': n => n === 1 ? 'يومه الأول معك' : n === 2 ? 'يومه الثاني معك' : `معك منذ ${n} ${n <= 10 ? 'أيام' : 'يومًا'}`, 'm.old': 'كبير في السن',
     'm.short': 'الشعر', 'm.cut': 'قصّ شعره', 'm.anew': 'ابدأ عمره من جديد', 'm.anew.note': 'يكبر خلال أسبوعين حتى يصير بطيئًا وسريع التعب، ويبقى كذلك. ومن هنا يعود إلى يومه الأول، وينسى ما تعلّمه من حركات. شكله وملابسه لا تتغير.', 'm.anew.done': 'عاد إلى يومه الأول', 'm.away': 'شغّله ليأتي إلى شاشتك',
@@ -20,6 +21,7 @@ const FRIEND_TEXT = {
     'm.foot': 'اسحبه بالفأرة لتحمله وترميه، وانقر عليه بالزر الأيمن لتطعمه. يغادر الشاشة عندما تفتح لعبة أو فيلمًا. ومن الإشعارات لا يعرف إلا أن واحدًا قد وصل.',
   },
   en: {
+    'm.does.bring': 'Brings Notchi\'s reminders on a sheet',
     mishmish: 'Mishmish', 'mishmish.lead': 'A small furry creature that lives on your screen: it walks on the taskbar, sits on your windows, and grows up with you.',
     'm.call': 'Call it to you', 'm.name': 'Its name', 'm.feed': 'Feed it', 'm.age': n => n === 1 ? 'Its first day with you' : `With you for ${n} days`, 'm.old': 'Grown old',
     'm.short': 'Hair', 'm.cut': 'Cut its fur', 'm.anew': 'Start its age over', 'm.anew.note': 'Within two weeks it grows old, slow and quickly tired, and stays that way. From here it goes back to its first day, and forgets the tricks it has learnt. Its look and its clothes stay.', 'm.anew.done': 'It is back on its first day', 'm.away': 'Turn it on, and it comes to your screen',
@@ -203,7 +205,7 @@ const friendTabs = {
         fLong('own.stays', 'notes.own', [900, 1800, 3600, 10800, 21600, 43200, 86400, 259200, 604800, 0], 1, 'm.never')),
       group('m.notes'), fRows(fRow('note', toggle(may, v => { let_(v); again(friendBody); }, t('m.note'))), may() ? fLong('stays', 'notes.stays', [15, 30, 60, 120, 180, 300, 600, 1800, 3600, 0]) : null, may() ? fLong('every', 'notes.every', [10, 20, 30, 60, 120, 180, 360, 720, 1440], 60) : null,
         may() ? fRow('kinds', fKinds()) : null),
-      group('m.does'), h('div', { className: 'rows two', 'data-rows': 'mishmish' }, ...['walk', 'climb', 'sleep', 'dream', 'dance', 'watch', 'knock', 'remind', 'peek', 'think', 'paper', 'tricks', 'slip'].map(k => fFlip('does.' + k, 'does.' + k)))];
+      group('m.does'), h('div', { className: 'rows two', 'data-rows': 'mishmish' }, ...['walk', 'climb', 'sleep', 'dream', 'dance', 'watch', 'knock', 'remind', 'bring', 'peek', 'think', 'paper', 'tricks', 'slip'].map(k => fFlip('does.' + k, 'does.' + k)))];
   },
 };
 function friendBody() {

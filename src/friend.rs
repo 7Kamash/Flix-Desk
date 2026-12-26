@@ -48,6 +48,13 @@ pub fn there() -> bool {
     SHELVES.lock().unwrap().1.strong_count() > 0
 }
 
+/// It brings this on a sheet, if it is there and may.
+pub fn remind(text: &str) {
+    if let Some(its) = alive() {
+        its.event(Event::Remind { text: text.into() });
+    }
+}
+
 /// Where the most snow lies, and how much there is of it, from 0 to 1.
 pub fn snow(at: Option<[i32; 2]>, much: f32) {
     if let Some(its) = alive() {
