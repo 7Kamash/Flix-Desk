@@ -458,7 +458,10 @@ impl Life {
         let comes = self.bubble.is_some_and(|b| b.shown < 1.0 || self.mind.thought() != Some(b.what));
         let think = if comes { think.min(FRAME * 2.0) } else { think };
         think.min(match self.body.pace() {
+            // In your hand it is as smooth as ever.
+            Pace::Fast if self.mind.saves(&self.set) && !self.is_held() => FRAME * 2.0,
             Pace::Fast => FRAME,
+            Pace::Gentle if self.mind.saves(&self.set) => FRAME * 3.0,
             Pace::Gentle => FRAME * 2.0,
             Pace::Slow(secs) => secs as f64,
             Pace::Never => f64::INFINITY,
@@ -919,6 +922,22 @@ mod tests {
         run.life.event(&Event::Prayer { name: String::new() }, run.time());
         run.go(0.5, |_, _| {});
         assert!(run.life.bubble().unwrap().at.y > -20.0);
+    }
+
+    #[test]
+    fn on_the_battery_it_takes_half_as_many_pictures() {
+        let drawn = |saves: bool, charging: bool| {
+            let mut run = Run::new(desk(&[]), Settings { saves, ..Settings::default() });
+            run.go(5.0, |_, _| {});
+            run.life.event(&Event::Battery { percent: 60, charging }, run.time());
+            run.life.wish(Wish::Dance { tempo: 110.0 });
+            run.go(1.0, |_, _| {});
+            run.drawn = 0;
+            run.go(4.0, |_, _| {});
+            run.drawn
+        };
+        let (saves, plugged, asked_not_to) = (drawn(true, false), drawn(true, true), drawn(false, false));
+        assert!(plugged > 220 && asked_not_to == plugged && (100..=125).contains(&saves), "{saves} {plugged} {asked_not_to}");
     }
 
     #[test]

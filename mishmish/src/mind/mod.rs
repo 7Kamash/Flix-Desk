@@ -107,6 +107,8 @@ pub struct Mind {
     /// The last thing it showed off with.
     stunt: Option<Show>,
     low: bool,
+    /// The computer runs on its battery.
+    unplugged: bool,
     /// What it was allowed to do when it was last asked.
     may: Option<Does>,
     /// Where most of the snow lies, when it plays with that, and when it is
@@ -178,6 +180,7 @@ impl Mind {
             walked: false,
             stunt: None,
             low: false,
+            unplugged: false,
             may: None,
             snow: None,
             romps: f64::INFINITY,
@@ -434,6 +437,7 @@ impl Mind {
                 self.asked = seen.now;
             }
             Event::Play => self.state.play(),
+            Event::Battery { charging, .. } => self.unplugged = !charging,
             _ => {}
         }
         match event {
@@ -773,6 +777,16 @@ impl Mind {
         self.say(wish)
     }
 
+    /// Whether it spares the battery now.
+    pub fn saves(&self, set: &Settings) -> bool {
+        self.unplugged && set.saves
+    }
+
+    /// How lively it is, from 0 to 1: half as much while it spares the battery.
+    fn lively(&self, set: &Settings) -> f32 {
+        set.activity.min(100) as f32 / if self.saves(set) { 200.0 } else { 100.0 }
+    }
+
     fn dances(&self, set: &Settings) -> bool {
         self.music.is_some() && set.does.dance && !self.state.asleep && self.state.needs.energy > 0.12
     }
@@ -854,7 +868,7 @@ impl Mind {
 
     /// It gets some paper, and folds one thing or a few of it.
     fn papers(&mut self, seen: &Seen, set: &Settings) -> Option<Wish> {
-        let lively = set.activity.min(100) as f32 / 100.0;
+        let lively = self.lively(set);
         self.papers_at = seen.now + (self.dice.between(9.0, 18.0) * (1.5 - lively) * 60.0) as f64;
         self.papers_asked = false;
         self.plan.clear();
@@ -987,7 +1001,7 @@ impl Mind {
     }
 
     fn idle(&mut self, seen: &Seen, set: &Settings) -> Wish {
-        let lively = set.activity.min(100) as f32 / 100.0;
+        let lively = self.lively(set);
         let needs = self.state.needs;
         // Tired it does less, and glad it does more.
         // Old it does much less.
