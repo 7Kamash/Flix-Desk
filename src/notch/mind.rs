@@ -51,6 +51,10 @@ pub enum Act {
     Tick(usize),
     /// A task or a reminder, by its place in the list.
     Forget(&'static str, usize),
+    /// This one of those that have just come: once more after so many minutes,
+    /// or it is fine.
+    Later(usize, i64),
+    Heard(usize),
     Month(i32),
     Hush,
     City,
@@ -237,6 +241,8 @@ pub struct Mind {
     /// It closes then, if nobody comes back.
     pub leaves: Option<Instant>,
     pub said: Option<Said>,
+    /// The reminders that came lately, and when: they can come once more.
+    pub rang: Vec<(String, f64)>,
     waiting: VecDeque<Said>,
     pub says: Option<Instant>,
     /// Awake all of a sudden, until then.
@@ -369,7 +375,7 @@ impl Mind {
             shared, c: Value::Null, a: Value::Null, desk: settings::Settings::defaults().desk, english: false, taste: Taste::default(),
             look: Look { back: Color(0, 1.0), ink: crate::ink::WHITE, a, a2: a, light: false },
             pc: Map::new(), held: HashMap::new(), prayers: json!({}), n: json!({}), page: "home", open: false, inside: false, hidden: false, gaming: false, filled: false,
-            closed: None, leaves: None, said: None, waiting: VecDeque::new(), says: None, wide: None,
+            closed: None, leaves: None, said: None, rang: Vec::new(), waiting: VecDeque::new(), says: None, wide: None,
             timers: Timers { kind: "focus", phase: "focus", round: 0, focus: Count::new(25.0), count: Count::new(10.0), sum: 0.0, from: 0.0 },
             shelf: Shelf { side: "texts", texts: Vec::new(), files: Vec::new() }, copied: None, typing: None, rolled: 0.0, month: 0, asking: false, drags: None, photo: None, photo_of: 0,
             logos: RefCell::default(), sky: Outside::default(), notes: None, noted: None, newest: None, devices: Value::Null, devices_at: None, sung: Sung::default(), song: String::new(), song_at: None, tries: None, switched: None,
@@ -902,6 +908,9 @@ impl Mind {
         if self.word("tasks", "done") == "day" {
             self.keep_only("tasks", |x| !(x["done"] == true && x["on"].as_str().is_some_and(|on| on != today)));
         }
+        let before = self.rang.len();
+        self.rang.retain(|(_, at)| now - at < RANG * MINUTE);
+        self.fresh |= self.rang.len() != before;
         let due: Vec<Value> = self.n["remind"].as_array().into_iter().flatten().filter(|r| r["next"].as_f64().unwrap_or(0.0) <= now).cloned().collect();
         if due.is_empty() {
             return;
@@ -917,6 +926,10 @@ impl Mind {
         }
         self.save();
         for r in due {
+            let text = r["text"].as_str().unwrap_or("").to_owned();
+            self.rang.retain(|(t, _)| *t != text);
+            self.rang.insert(0, (text, now));
+            self.rang.truncate(3);
             self.tell(Said { icon: "remind", title: r["text"].as_str().unwrap_or("").into(), page: "remind", ring: true, own: true, ..Default::default() });
         }
     }
@@ -1454,6 +1467,17 @@ impl Mind {
                     self.save();
                 }
             }
+            Act::Later(i, minutes) if i < self.rang.len() => {
+                let (text, _) = self.rang.remove(i);
+                if !self.n["remind"].is_array() {
+                    self.n["remind"] = json!([]);
+                }
+                // One that repeats goes on beside it.
+                self.n["remind"].as_array_mut().unwrap().insert(0, json!({ "text": text, "every": minutes, "again": false, "next": calendar::now() + minutes as f64 * MINUTE }));
+                self.save();
+            }
+            Act::Heard(i) if i < self.rang.len() => drop(self.rang.remove(i)),
+            Act::Later(..) | Act::Heard(_) => {}
             // He is taken out by dragging him.
             Act::Bed => {}
             Act::Lamp => self.lives.lamp = Some(!self.room().lit()),
@@ -1591,6 +1615,9 @@ fn song(m: &Value) -> String {
 pub fn strings(from: &Value) -> Vec<String> {
     from.as_array().into_iter().flatten().filter_map(|x| x.as_str().map(str::to_owned)).collect()
 }
+
+/// For how many minutes a reminder that came can be put off.
+const RANG: f64 = 30.0;
 
 const DHIKR: [(&str, &[&str]); 3] = [
     ("forgive", &["أستغفر الله", "أستغفر الله وأتوب إليه", "رب اغفر لي وتب عليّ إنك أنت التواب الرحيم", "أستغفر الله الذي لا إله إلا هو الحي القيوم وأتوب إليه"]),

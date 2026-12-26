@@ -2218,6 +2218,30 @@ mod tests {
         m.act(Act::Drink(250));
         m.act(Act::Drink(-500));
         assert_eq!(m.drunk(), 0);
+        // It can come once more, beside the one that repeats.
+        m.rang.clear();
+        while m.said.is_some() {
+            m.say();
+        }
+        m.n["remind"][0]["next"] = json!(0);
+        m.second();
+        m.say();
+        assert_eq!((m.rang.len(), m.rang[0].0.as_str()), (1, "اشرب الدواء"));
+        m.act(Act::Later(0, 5));
+        assert!(m.rang.is_empty() && m.n["remind"].as_array().unwrap().len() == 2);
+        let soon = m.n["remind"][0]["next"].as_f64().unwrap() - calendar::now();
+        assert!((4.9..=5.0).contains(&(soon / 60e3)));
+        m.n["remind"][0]["next"] = json!(0);
+        m.second();
+        assert_eq!((title(m).as_deref(), m.n["remind"].as_array().unwrap().len()), (Some("اشرب الدواء"), 1));
+        m.act(Act::Heard(0));
+        m.act(Act::Later(0, 5));
+        assert!(m.rang.is_empty() && m.n["remind"].as_array().unwrap().len() == 1);
+        // After a while nobody asks anymore.
+        m.rang.push(("old".into(), calendar::now() - 31.0 * 60e3));
+        m.second();
+        assert!(m.rang.is_empty());
+        m.say();
         // Pages that were taken off keep their place.
         m.c["order"] = json!(["home", "music", "timer"]);
         m.c["hidden"] = json!(["music"]);
@@ -2309,6 +2333,7 @@ mod tests {
         if let Ok(kind) = std::env::var("GB_SCALE") {
             k.scale = kind.parse().unwrap();
         }
+        k.mind.rang = vec![("اتصل بالبنك".into(), calendar::now())];
         let mut all = Vec::new();
         let begun = Instant::now();
         for (page, _) in pages::PAGES {
