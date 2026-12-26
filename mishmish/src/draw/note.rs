@@ -11,6 +11,7 @@ use crate::color::{hex, Rgb};
 use crate::geom::{smooth, v, Dice, V2};
 use crate::sayings;
 use crate::wish::Show;
+use serde::{Deserialize, Serialize};
 use windows::core::{w, Result, BOOL, HSTRING};
 use windows::Win32::Graphics::Direct2D::Common::D2D_RECT_F;
 use windows::Win32::Graphics::Direct2D::{D2D1_ANTIALIAS_MODE_PER_PRIMITIVE, D2D1_DRAW_TEXT_OPTIONS_ENABLE_COLOR_FONT, D2D1_DRAW_TEXT_OPTIONS_NONE};
@@ -22,6 +23,53 @@ const NAME: Rgb = hex(0x7E2410);
 const RULE: Rgb = hex(0x5E93BE);
 /// What a picture of it has around it, for its shadow and the pin.
 const AROUND: V2 = v(22.0, 26.0);
+
+/// What color the paper is.
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub enum Tone {
+    #[default]
+    Yellow,
+    Pink,
+    Green,
+    Blue,
+    White,
+}
+
+impl Tone {
+    pub const ALL: [Tone; 5] = [Tone::Yellow, Tone::Pink, Tone::Green, Tone::Blue, Tone::White];
+
+    /// What the yellow one has there, on this one: as light, in its own color.
+    pub fn of(self, yellow: Rgb) -> Rgb {
+        let (strong, which) = match self {
+            Tone::Yellow => return yellow,
+            Tone::Pink => (0.62, 5.0),
+            Tone::Green => (0.66, 145.0),
+            Tone::Blue => (0.52, 235.0),
+            Tone::White => (0.10, 90.0),
+        };
+        let [light, much, _] = yellow.lch();
+        Rgb::from_lch([light + (1.0 - light) * if self == Tone::White { 0.6 } else { 0.0 }, much * strong, which])
+    }
+}
+
+/// Before a line of a list: to be done, and done.
+pub const BOX: u16 = 0x2610;
+pub const TICK: u16 = 0x2611;
+
+/// Where each line begins, and where it ends without its line break.
+fn lines(text: &[u16]) -> impl Iterator<Item = (usize, usize)> + '_ {
+    let mut from = 0;
+    text.split_inclusive(|c| *c == 10).map(move |line| {
+        let at = from;
+        from += line.len();
+        (at, at + line.iter().rposition(|c| !matches!(c, 10 | 13)).map_or(0, |n| n + 1))
+    })
+}
+
+pub fn is_box(c: u16) -> bool {
+    matches!(c, BOX | TICK)
+}
 
 /// One line, laid out, with its middle at 0.
 struct Line {
@@ -130,9 +178,17 @@ impl Letter {
                 let pitch = ROWS / rows as f32;
                 let (by, base) = (pitch / PITCH, pitch * 0.76);
                 let format = format(&factory, name, size * by, arabic)?;
-                format.SetTextAlignment(DWRITE_TEXT_ALIGNMENT_CENTER)?;
+                let list = lines(text).any(|(from, to)| from < to && is_box(text[from]));
+                format.SetTextAlignment(if list { DWRITE_TEXT_ALIGNMENT_LEADING } else { DWRITE_TEXT_ALIGNMENT_CENTER })?;
                 format.SetLineSpacing(DWRITE_LINE_SPACING_METHOD_UNIFORM, pitch, base)?;
                 let words = factory.CreateTextLayout(text, &format, LETTER, ROWS)?;
+                for (from, to) in lines(text).filter(|(from, to)| from < to && is_box(text[*from])) {
+                    // Both in ink and as wide as each other, and not a picture.
+                    words.SetFontFamilyName(w!("Segoe UI Symbol"), DWRITE_TEXT_RANGE { startPosition: from as u32, length: 1 })?;
+                    if text[from] == TICK && from + 2 < to {
+                        words.SetStrikethrough(true, DWRITE_TEXT_RANGE { startPosition: from as u32 + 2, length: (to - from) as u32 - 2 })?;
+                    }
+                }
                 let mut m = DWRITE_TEXT_METRICS::default();
                 words.GetMetrics(&mut m)?;
                 let lines = m.lineCount.max(1) as usize;
@@ -153,6 +209,18 @@ impl Letter {
             Ok(()) => m.textPosition + if after.as_bool() { m.length } else { 0 },
             Err(_) => 0,
         }
+    }
+
+    /// Which of its letters is the box at this point, if there is one; `text`
+    /// is what was laid out.
+    pub fn box_at(&self, text: &[u16], p: V2) -> Option<usize> {
+        let n = self.at(p) as usize;
+        let (from, _) = lines(text).find(|(from, to)| from < to && is_box(text[*from]) && (*from..=from + 1).contains(&n))?;
+        let (mut x, mut y, mut m) = (0.0, 0.0, DWRITE_HIT_TEST_METRICS::default());
+        unsafe { self.words.HitTestTextPosition(from as u32, false, &mut x, &mut y, &mut m) }.ok()?;
+        let p = p - self.corner;
+        // A little beside it is fine, but not anywhere in its row.
+        ((m.left - 8.0..m.left + m.width + 5.0).contains(&p.x) && (m.top..m.top + m.height).contains(&p.y)).then_some(from)
     }
 }
 
@@ -194,7 +262,7 @@ impl Painter {
         }
         let script = self.script.take();
         let arabic = sayings::get(n).arabic;
-        let drawn = self.paper(arabic, 5, to, |me| {
+        let drawn = self.paper(Tone::Yellow, arabic, 5, to, |me| {
             for (i, l) in script.iter().flat_map(|s| &s.lines).enumerate() {
                 let y = FIRST + PITCH * l.row as f32 - 3.0;
                 let (from, till) = match note::written(n, i, t) {
@@ -219,8 +287,8 @@ impl Painter {
     }
 
     /// The same with what the person wrote.
-    fn letter(&mut self, letter: &Letter, caret: Caret, to: &Matrix3x2) -> Result<()> {
-        self.paper(letter.arabic, letter.rows, to, |me| unsafe {
+    fn letter(&mut self, letter: &Letter, tone: Tone, caret: Caret, to: &Matrix3x2) -> Result<()> {
+        self.paper(tone, letter.arabic, letter.rows, to, |me| unsafe {
             let (o, words) = (letter.corner, &letter.words);
             if caret.from < caret.to {
                 let mut all = vec![DWRITE_HIT_TEST_METRICS::default(); 64];
@@ -242,7 +310,7 @@ impl Painter {
     }
 
     /// The sheet itself, with so many rows, and `words` on it.
-    fn paper(&mut self, arabic: bool, rows: usize, to: &Matrix3x2, words: impl FnOnce(&Painter) -> Result<()>) -> Result<()> {
+    fn paper(&mut self, tone: Tone, arabic: bool, rows: usize, to: &Matrix3x2, words: impl FnOnce(&Painter) -> Result<()>) -> Result<()> {
         let line = edge();
         let shape = self.corners(&line, true)?;
         let dc = self.dc.clone();
@@ -255,7 +323,7 @@ impl Painter {
             dc.FillGeometry(&shape, self.ink(hex(0x2B1C05), 0.20), None);
             dc.SetTransform(to);
             let still = Matrix3x2::identity();
-            let paper = self.along(v(-60.0, -HALF.y), v(50.0, HALF.y), &still, &[(0.0, hex(0xF6C23A), 1.0), (0.22, hex(0xFBD251), 1.0), (0.62, hex(0xFFE37F), 1.0), (1.0, hex(0xF8D152), 1.0)])?;
+            let paper = self.along(v(-60.0, -HALF.y), v(50.0, HALF.y), &still, &[(0.0, 0xF6C23A), (0.22, 0xFBD251), (0.62, 0xFFE37F), (1.0, 0xF8D152)].map(|(at, c)| (at, tone.of(hex(c)), 1.0)))?;
             dc.FillGeometry(&shape, &paper, None);
             // Lines, and one down the side where it begins.
             for row in 1..=rows {
@@ -265,7 +333,7 @@ impl Painter {
             }
             let side = if arabic { HALF.x - 13.0 } else { -HALF.x + 13.0 };
             dc.DrawLine(point(v(side, -HALF.y + 4.0)), point(v(side, if side > 0.0 { HALF.y - 6.0 } else { HALF.y - 34.0 })), self.ink(hex(0xD9584A), 0.42), 1.1, None);
-            dc.DrawGeometry(&shape, self.ink(hex(0xB9831A), 0.55), 0.9, &self.round);
+            dc.DrawGeometry(&shape, self.ink(tone.of(hex(0xB9831A)), 0.55), 0.9, &self.round);
 
             words(self)?;
 
@@ -274,10 +342,10 @@ impl Painter {
             let roll = |off: V2, more: f32| [a + off, a.to(tip, 0.5) + v(-3.0, -5.0) * more + off, tip + off + v(2.0, -2.0) * more, tip.to(b, 0.5) + v(5.0, 3.0) * more + off, b + off, a.to(b, 0.5) + v(2.0, -2.0) + off];
             for (off, more, dark) in [(v(3.0, -3.0), 1.5, 0.06), (v(2.0, -2.0), 1.3, 0.08), (v(1.0, -1.0), 1.1, 0.10)] {
                 let shade = self.through(&roll(off, more), true)?;
-                dc.FillGeometry(&shade, self.ink(hex(0x6B4405), dark), None);
+                dc.FillGeometry(&shade, self.ink(tone.of(hex(0x6B4405)), dark), None);
             }
             let back = self.through(&roll(v(0.0, 0.0), 1.0), true)?;
-            let sheen = self.along(a.to(b, 0.5), tip, &still, &[(0.0, hex(0xE0A62C), 1.0), (0.35, hex(0xFFEFAE), 1.0), (0.70, hex(0xFFE58C), 1.0), (1.0, hex(0xEDBB43), 1.0)])?;
+            let sheen = self.along(a.to(b, 0.5), tip, &still, &[(0.0, 0xE0A62C), (0.35, 0xFFEFAE), (0.70, 0xFFE58C), (1.0, 0xEDBB43)].map(|(at, c)| (at, tone.of(hex(c)), 1.0)))?;
             dc.FillGeometry(&back, &sheen, None);
         }
         Ok(())
@@ -374,8 +442,8 @@ pub fn hanging(painter: &mut Painter, n: u16, wide: f32) -> Result<(Picture, V2)
 
 /// The same with what the person wrote. While they do, `below` pixels are left
 /// under it, and `more` is drawn there.
-pub fn letter(painter: &mut Painter, letter: &Letter, caret: Caret, wide: f32, below: f32, more: impl FnOnce(&mut Painter) -> Result<()>) -> Result<(Picture, V2)> {
-    hung(painter, wide, below, |p, to| p.letter(letter, caret, to).and_then(|_| more(p)))
+pub fn letter(painter: &mut Painter, letter: &Letter, tone: Tone, caret: Caret, wide: f32, below: f32, more: impl FnOnce(&mut Painter) -> Result<()>) -> Result<(Picture, V2)> {
+    hung(painter, wide, below, |p, to| p.letter(letter, tone, caret, to).and_then(|_| more(p)))
 }
 
 /// From a point of such a picture to that of the sheet, in its own lengths.

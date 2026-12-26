@@ -3,7 +3,7 @@
 //! do everywhere; nobody sees that one, and what is in it is drawn here.
 use super::film::{hand, inside, under, Film};
 use crate::color::{hex, Rgb};
-use crate::draw::note::{is_arabic, letter, on_sheet, painter, Caret, Letter};
+use crate::draw::note::{is_arabic, is_box, letter, on_sheet, painter, Caret, Letter, Tone, BOX, TICK};
 use crate::draw::painter::{point, Painter};
 use crate::draw::picture::Picture;
 use crate::geom::{v, V2};
@@ -14,9 +14,9 @@ use std::time::{Duration, Instant};
 use windows::core::{w, Result, PCWSTR};
 use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
 use windows::Win32::Graphics::Direct2D::Common::D2D_RECT_F;
-use windows::Win32::Graphics::Direct2D::{D2D1_DRAW_TEXT_OPTIONS_NONE, D2D1_ROUNDED_RECT};
+use windows::Win32::Graphics::Direct2D::{D2D1_DRAW_TEXT_OPTIONS_NONE, D2D1_ELLIPSE, D2D1_ROUNDED_RECT};
 use windows::Win32::Graphics::DirectWrite::*;
-use windows::Win32::UI::Controls::{EM_GETSEL, EM_SETLIMITTEXT, EM_SETSEL};
+use windows::Win32::UI::Controls::{EM_GETSEL, EM_REPLACESEL, EM_SETLIMITTEXT, EM_SETSEL};
 use windows::Win32::UI::Input::KeyboardAndMouse::*;
 use windows::Win32::UI::WindowsAndMessaging::*;
 use windows_numerics::Matrix3x2;
@@ -29,7 +29,9 @@ const WM_MOUSELEAVE: u32 = 0x02A3;
 /// at 100%, and the room for the buttons.
 const WIDE: f32 = 380.0;
 pub const HANGS: f32 = 260.0;
-const BELOW: f32 = 46.0;
+const BELOW: f32 = 86.0;
+/// From the row with the colors to the one below it.
+const NEXT: f32 = 40.0;
 const BUTTON: f32 = 34.0;
 /// More than that never fits, however small it is written.
 const MOST: usize = 400;
@@ -39,7 +41,7 @@ const BLINK: Duration = Duration::from_millis(530);
 pub enum Answer {
     /// What was written, the sheet as it will hang there, where in that its
     /// pin is, and where the pin goes on the desktop.
-    Pin { text: String, picture: Picture, pin: V2, at: V2 },
+    Pin { text: String, tone: Tone, picture: Picture, pin: V2, at: V2 },
     /// The one it was about shall be gone.
     Remove,
     /// All stays as it was.
@@ -55,11 +57,11 @@ pub struct Writer {
 impl Writer {
     /// About the middle of the sheet `at`. With `known` it hung there before,
     /// and can be taken down.
-    pub fn new(text: String, arabic: bool, known: bool, at: V2, tell: impl Fn(Answer) + Send + 'static) -> Writer {
+    pub fn new(text: String, tone: Tone, arabic: bool, known: bool, at: V2, tell: impl Fn(Answer) + Send + 'static) -> Writer {
         let (window, gone) = (Arc::new(AtomicIsize::new(0)), Arc::new(AtomicBool::new(false)));
         let its = (window.clone(), gone.clone());
         let run = move || {
-            let answer = Page::new(&text, arabic, known, at).and_then(|mut page| {
+            let answer = Page::new(&text, tone, arabic, known, at).and_then(|mut page| {
                 its.0.store(page.film.window.0 as isize, SeqCst);
                 if its.1.load(SeqCst) {
                     return Ok(None);
@@ -136,11 +138,15 @@ enum Act {
     Pin,
     Cancel,
     Remove,
+    Tone(Tone),
+    /// A box before each line, or none anymore.
+    List,
 }
 
 struct Button {
     act: Act,
-    words: IDWriteTextLayout,
+    /// None on a color.
+    words: Option<IDWriteTextLayout>,
     /// Left, top, right and bottom in the picture.
     at: [f32; 4],
 }
@@ -161,8 +167,36 @@ fn words(text: &str, size: f32, arabic: bool) -> Result<(IDWriteTextLayout, f32)
     }
 }
 
-/// Side by side below the sheet, the first one where the reading starts.
+/// The colors and the list, right below the sheet; and what ends it, below that.
 fn buttons(arabic: bool, known: bool, wide: f32, top: f32, k: f32) -> Result<Vec<Button>> {
+    let mut all = tools(arabic, wide, top, k)?;
+    all.extend(ends(arabic, known, wide, top + NEXT * k, k)?);
+    Ok(all)
+}
+
+fn tools(arabic: bool, wide: f32, top: f32, k: f32) -> Result<Vec<Button>> {
+    let dot = BUTTON * k;
+    let mut row: Vec<Button> = Tone::ALL.map(|tone| Button { act: Act::Tone(tone), words: None, at: [0.0, top, dot, top + dot] }).into();
+    let (words, long) = words(if arabic { "قائمة مهام" } else { "To-do list" }, 14.0 * k, arabic)?;
+    row.push(Button { act: Act::List, words: Some(words), at: [0.0, top, long + 32.0 * k, top + dot] });
+    if arabic {
+        row.reverse();
+    }
+    place(&mut row, wide, 3.0 * k);
+    Ok(row)
+}
+
+/// Beside each other, in the middle.
+fn place(row: &mut [Button], wide: f32, gap: f32) {
+    let mut x = (wide - row.iter().map(|b| b.at[2] + gap).sum::<f32>() + gap) / 2.0;
+    for b in row {
+        (b.at[0], b.at[2]) = (x, x + b.at[2]);
+        x = b.at[2] + gap;
+    }
+}
+
+/// The first one where the reading starts.
+fn ends(arabic: bool, known: bool, wide: f32, top: f32, k: f32) -> Result<Vec<Button>> {
     let mut all = vec![(Act::Pin, if arabic { "علّقها" } else { "Pin it" })];
     if known {
         all.push((Act::Remove, if arabic { "أزلها" } else { "Take it down" }));
@@ -171,13 +205,9 @@ fn buttons(arabic: bool, known: bool, wide: f32, top: f32, k: f32) -> Result<Vec
     if arabic {
         all.reverse();
     }
-    let gap = 8.0 * k;
-    let mut row = all.into_iter().map(|(act, text)| words(text, 14.0 * k, arabic).map(|(words, long)| Button { act, words, at: [0.0, top, long + 32.0 * k, top + BUTTON * k] })).collect::<Result<Vec<_>>>()?;
-    let mut x = (wide - row.iter().map(|b| b.at[2] + gap).sum::<f32>() + gap) / 2.0;
-    for b in &mut row {
-        (b.at[0], b.at[2]) = (x, x + b.at[2]);
-        x = b.at[2] + gap;
-    }
+
+    let mut row = all.into_iter().map(|(act, text)| words(text, 14.0 * k, arabic).map(|(words, long)| Button { act, words: Some(words), at: [0.0, top, long + 32.0 * k, top + BUTTON * k] })).collect::<Result<Vec<_>>>()?;
+    place(&mut row, wide, 8.0 * k);
     Ok(row)
 }
 
@@ -191,21 +221,32 @@ impl Button {
         (l..r).contains(&p.x) && (t..b).contains(&p.y)
     }
 
-    fn draw(&self, p: &Painter, near: bool) {
+    /// `on` is the color of the sheet.
+    fn draw(&self, p: &Painter, near: bool, on: Tone) {
         let [left, top, right, bottom] = self.at;
         let round = (bottom - top) / 2.0;
         let shape = D2D1_ROUNDED_RECT { rect: D2D_RECT_F { left, top, right, bottom }, radiusX: round, radiusY: round };
         let first = self.act == Act::Pin;
         let (back, ink) = if first { (YELLOW, DARK) } else { (DARK, LIGHT) };
         unsafe {
-            let mut m = DWRITE_TEXT_METRICS::default();
-            let _ = self.words.GetMetrics(&mut m);
             p.dc.SetTransform(&Matrix3x2::identity());
+            if let Act::Tone(tone) = self.act {
+                let disc = |by: f32| D2D1_ELLIPSE { point: point(v(left + right, top + bottom) * 0.5), radiusX: round * by, radiusY: round * by };
+                // The one it has now has a ring around it.
+                p.dc.FillEllipse(&disc(if tone == on || near { 0.86 } else { 0.72 }), p.ink(if tone == on { LIGHT } else { DARK }, 0.96));
+                p.dc.FillEllipse(&disc(if tone == on { 0.70 } else { 0.64 }), p.ink(tone.of(YELLOW), 1.0));
+                if tone == on {
+                    p.dc.DrawEllipse(&disc(0.86), p.ink(DARK, 0.85), round * 0.10, None);
+                }
+            }
+            let Some(words) = &self.words else { return };
+            let mut m = DWRITE_TEXT_METRICS::default();
+            let _ = words.GetMetrics(&mut m);
             p.dc.FillRoundedRectangle(&shape, p.ink(back, 0.96));
             if near {
                 p.dc.FillRoundedRectangle(&shape, p.ink(LIGHT, if first { 0.35 } else { 0.14 }));
             }
-            p.dc.DrawTextLayout(point(v((left + right - m.width) / 2.0, (top + bottom - m.height) / 2.0)), &self.words, p.ink(ink, 1.0), D2D1_DRAW_TEXT_OPTIONS_NONE);
+            p.dc.DrawTextLayout(point(v((left + right - m.width) / 2.0, (top + bottom - m.height) / 2.0)), words, p.ink(ink, 1.0), D2D1_DRAW_TEXT_OPTIONS_NONE);
         }
     }
 }
@@ -215,6 +256,7 @@ struct Page {
     field: HWND,
     painter: Painter,
     letter: Letter,
+    tone: Tone,
     /// What is in the field, and it is on the sheet.
     text: Vec<u16>,
     /// The language of the program, for a sheet without a word.
@@ -234,7 +276,7 @@ struct Page {
 }
 
 impl Page {
-    fn new(text: &str, arabic: bool, known: bool, at: V2) -> Result<Page> {
+    fn new(text: &str, tone: Tone, arabic: bool, known: bool, at: V2) -> Result<Page> {
         let mut painter = painter()?;
         let on = under(at);
         let (k, wide) = (on.scale, WIDE * on.scale);
@@ -244,7 +286,7 @@ impl Page {
             Some(letter) => (text, letter),
             None => (Vec::new(), empty()?),
         };
-        let (first, _) = self::letter(&mut painter, &letter, Caret::default(), wide, BELOW * k, |_| Ok(()))?;
+        let (first, _) = self::letter(&mut painter, &letter, tone, Caret::default(), wide, BELOW * k, |_| Ok(()))?;
         let size = v(first.width as f32, first.height as f32);
         let sheet = v(size.x, size.y - BELOW * k);
         let corner = inside(&on.all, at - sheet * 0.5, size);
@@ -255,7 +297,7 @@ impl Page {
         let field = unsafe { CreateWindowExW(WINDOW_EX_STYLE(0), w!("EDIT"), PCWSTR::null(), how, sheet.x as i32 / 2, sheet.y as i32 / 2, 1, 1, Some(film.window), None, None, None)? };
         unsafe { SendMessageW(field, EM_SETLIMITTEXT, Some(WPARAM(MOST)), None) };
         let buttons = buttons(arabic, known, size.x, sheet.y + 4.0 * k, k)?;
-        let mut page = Page { film, field, painter, letter, text, arabic, known, k, wide, size, corner, buttons, near: None, chosen: (long, long), since: Instant::now(), hand: None };
+        let mut page = Page { film, field, painter, letter, tone, text, arabic, known, k, wide, size, corner, buttons, near: None, chosen: (long, long), since: Instant::now(), hand: None };
         page.put();
         page.draw()?;
         unsafe {
@@ -299,13 +341,42 @@ impl Page {
         unsafe { SendMessageW(self.field, EM_SETSEL, Some(WPARAM(from as usize)), Some(LPARAM(to as isize))) };
     }
 
-    /// What was typed since then. What finds no room on the sheet isn't taken.
-    fn read(&mut self) -> Result<bool> {
+    /// What is in the field just now, and what is chosen of it.
+    fn typed(&self) -> (Vec<u16>, u32, u32) {
         let mut text = vec![0u16; MOST + 2];
         let long = unsafe { GetWindowTextW(self.field, &mut text) } as usize;
         text.truncate(long);
         let (mut from, mut to) = (0u32, 0u32);
         unsafe { SendMessageW(self.field, EM_GETSEL, Some(WPARAM(&raw mut from as usize)), Some(LPARAM(&raw mut to as isize))) };
+        (text, from, to)
+    }
+
+    /// Puts this there instead, as if it was typed: it can be undone.
+    fn instead(&self, (from, to): (usize, usize), new: &[u16]) {
+        self.choose((from as u32, to as u32));
+        let new: Vec<u16> = new.iter().copied().chain([0]).collect();
+        unsafe { SendMessageW(self.field, EM_REPLACESEL, Some(WPARAM(1)), Some(LPARAM(new.as_ptr() as isize))) };
+    }
+
+    /// A new line of a list has a box as well; an empty one ends the list.
+    fn next(&self) -> bool {
+        let (text, from, to) = self.typed();
+        let (from, to) = (from as usize, to as usize);
+        let begins = text[..from].iter().rposition(|c| *c == 10).map_or(0, |n| n + 1);
+        if from < begins + 2 || !is_box(text[begins]) {
+            return false;
+        }
+        if text[begins + 1..from].iter().all(|c| *c == 32) {
+            self.instead((begins, to), &[]);
+        } else {
+            self.instead((from, to), &[13, 10, BOX, 32]);
+        }
+        true
+    }
+
+    /// What was typed since then. What finds no room on the sheet isn't taken.
+    fn read(&mut self) -> Result<bool> {
+        let (text, from, to) = self.typed();
         if text != self.text {
             let laid = |text: &[u16]| Letter::new(text, is_arabic(&String::from_utf16_lossy(text), self.arabic));
             match laid(&text)? {
@@ -350,9 +421,9 @@ impl Page {
 
     fn draw(&mut self) -> Result<()> {
         let caret = Caret { from: self.chosen.0, to: self.chosen.1, on: self.blinks().0 };
-        let (buttons, near) = (&self.buttons, self.near);
-        let (picture, _) = letter(&mut self.painter, &self.letter, caret, self.wide, BELOW * self.k, |p| {
-            buttons.iter().for_each(|b| b.draw(p, near == Some(b.act)));
+        let (buttons, near, tone) = (&self.buttons, self.near, self.tone);
+        let (picture, _) = letter(&mut self.painter, &self.letter, tone, caret, self.wide, BELOW * self.k, |p| {
+            buttons.iter().for_each(|b| b.draw(p, near == Some(b.act), tone));
             Ok(())
         })?;
         self.film.pixels().copy_from_slice(&picture.pixels);
@@ -368,6 +439,7 @@ impl Page {
         match VIRTUAL_KEY(key) {
             VK_ESCAPE => Some(Some(Act::Cancel)),
             VK_RETURN if ctrl => Some(Some(Act::Pin)),
+            VK_RETURN if self.next() => Some(None),
             VK_A if ctrl => {
                 self.choose((0, self.text.len() as u32));
                 Some(None)
@@ -381,13 +453,22 @@ impl Page {
         Ok(Some(match act {
             Act::Cancel => Answer::Cancel,
             Act::Remove => Answer::Remove,
+            Act::Tone(tone) => {
+                self.tone = tone;
+                return Ok(None);
+            }
+            Act::List => {
+                let new = listed(&self.text);
+                self.instead((0, self.text.len()), &new);
+                return Ok(None);
+            }
             // Nothing is on it: then there is nothing to pin.
-            Act::Pin if text.trim().is_empty() => if self.known { Answer::Remove } else { Answer::Cancel },
+            Act::Pin if text.encode_utf16().all(|c| is_box(c) || c <= 32) => if self.known { Answer::Remove } else { Answer::Cancel },
             Act::Pin => {
-                let (picture, pin) = drawn(&mut self.painter, &text, self.arabic, self.k)?;
+                let (picture, pin) = drawn(&mut self.painter, &text, self.tone, self.arabic, self.k)?;
                 let middle = self.corner + v(self.size.x, self.size.y - BELOW * self.k) * 0.5;
                 let at = middle - v(picture.width as f32, picture.height as f32) * 0.5 + pin;
-                Answer::Pin { text, picture, pin, at }
+                Answer::Pin { text, tone: self.tone, picture, pin, at }
             }
         }))
     }
@@ -403,7 +484,9 @@ impl Page {
                     match self.key(message.wParam.0 as u16) {
                         Some(Some(act)) => {
                             self.read()?;
-                            return self.done(act);
+                            if let Some(answer) = self.done(act)? {
+                                return Ok(Some(answer));
+                            }
                         }
                         Some(None) => continue,
                         None => {}
@@ -438,11 +521,18 @@ impl Page {
                     WM_MOUSELEAVE => new |= self.near.take().is_some(),
                     WM_LBUTTONUP => {
                         if let Some((_, _, false)) = self.hand.take() {
+                            let on = on_sheet(p, self.wide);
                             if let Some(act) = self.button(p) {
-                                return self.done(act);
+                                if let Some(answer) = self.done(act)? {
+                                    return Ok(Some(answer));
+                                }
+                                new = true;
+                            } else if let Some(n) = self.letter.box_at(&self.text, on) {
+                                self.instead((n, n + 1), &[other(self.text[n])]);
+                            } else {
+                                let at = self.letter.at(on).min(self.text.len() as u32);
+                                self.choose((at, at));
                             }
-                            let at = self.letter.at(on_sheet(p, self.wide)).min(self.text.len() as u32);
-                            self.choose((at, at));
                             new |= self.read()?;
                         }
                     }
@@ -459,18 +549,51 @@ impl Page {
     }
 }
 
-/// A sheet with this on it, as it hangs there, and where its pin is.
-pub fn drawn(painter: &mut Painter, text: &str, arabic: bool, scale: f32) -> Result<(Picture, V2)> {
+/// The other one of the two boxes.
+fn other(c: u16) -> u16 {
+    if c == BOX { TICK } else { BOX }
+}
+
+/// With a box before each line that has none; if all of them have one, without.
+fn listed(text: &[u16]) -> Vec<u16> {
+    let lines: Vec<&[u16]> = text.split_inclusive(|c| *c == 10).collect();
+    let words = |l: &[u16]| l.iter().any(|c| *c > 32);
+    let has = |l: &[u16]| l.first().is_some_and(|c| is_box(*c));
+    if !lines.iter().any(|l| words(l)) {
+        return vec![BOX, 32];
+    }
+    let all = lines.iter().all(|l| has(l) || !words(l));
+    lines.into_iter().flat_map(|l| match (has(l), all) {
+        (true, true) => l[if l.get(1) == Some(&32) { 2 } else { 1 }..].to_vec(),
+        (false, false) if words(l) => [&[BOX, 32][..], l].concat(),
+        _ => l.to_vec(),
+    }).collect()
+}
+
+/// Another font may need more room than the one it was written with.
+fn laid(text: &str, arabic: bool) -> Result<(Letter, Vec<u16>)> {
     let mut text: Vec<u16> = text.encode_utf16().collect();
     let arabic = is_arabic(&String::from_utf16_lossy(&text), arabic);
-    let laid = loop {
-        // Another font may need more room than the one it was written with.
+    loop {
         match Letter::new(&text, arabic)? {
-            Some(laid) => break laid,
+            Some(letter) => return Ok((letter, text)),
             None => text.truncate(text.len() * 9 / 10),
         }
-    };
-    letter(painter, &laid, Caret::default(), HANGS * scale, 0.0, |_| Ok(()))
+    }
+}
+
+/// A sheet with this on it, as it hangs there, and where its pin is.
+pub fn drawn(painter: &mut Painter, text: &str, tone: Tone, arabic: bool, scale: f32) -> Result<(Picture, V2)> {
+    letter(painter, &laid(text, arabic)?.0, tone, Caret::default(), HANGS * scale, 0.0, |_| Ok(()))
+}
+
+/// What is on it after a click there, if that was on one of its boxes.
+pub fn ticked(text: &str, arabic: bool, scale: f32, p: V2) -> Option<String> {
+    let (letter, on) = laid(text, arabic).ok()?;
+    let n = letter.box_at(&on, on_sheet(p, HANGS * scale))?;
+    let mut all: Vec<u16> = text.encode_utf16().collect();
+    all[n] = other(all[n]);
+    Some(String::from_utf16_lossy(&all))
 }
 
 #[cfg(test)]
@@ -482,9 +605,9 @@ mod tests {
     fn it_can_be_written_on_and_hung_up() {
         let mut painter = painter().unwrap();
         let out = std::env::var("MM_OUT").ok();
-        let texts = [("empty", ""), ("short", "اشترِ الخبز"), ("list", "• مراجعة الفصل الثالث\n• الاتصال بأحمد\n• دفع فاتورة الكهرباء\n• موعد الطبيب ٥ مساءً\n• شراء هدية لأمي 🎁"), ("english", "Call the bank\nbefore 3 pm"), ("mixed", "ابعت الـ PR على GitHub قبل بكرة"), ("long", &"كلمة وكلمة أخرى ثم كلمة ".repeat(9))];
-        for (name, text) in texts {
-            let (one, pin) = drawn(&mut painter, text, true, 1.5).unwrap();
+        let texts = [("empty", ""), ("tasks", "☑ مراجعة الفصل الثالث\n☐ الاتصال بأحمد\n☐ دفع فاتورة الكهرباء والماء والإنترنت قبل الخميس\n☑ شراء هدية"), ("todo", "☑ Call the bank\n☐ Buy bread"), ("short", "اشترِ الخبز"), ("list", "• مراجعة الفصل الثالث\n• الاتصال بأحمد\n• دفع فاتورة الكهرباء\n• موعد الطبيب ٥ مساءً\n• شراء هدية لأمي 🎁"), ("english", "Call the bank\nbefore 3 pm"), ("mixed", "ابعت الـ PR على GitHub قبل بكرة"), ("long", &"كلمة وكلمة أخرى ثم كلمة ".repeat(9))];
+        for ((name, text), tone) in texts.into_iter().zip(Tone::ALL.into_iter().cycle()) {
+            let (one, pin) = drawn(&mut painter, text, tone, true, 1.5).unwrap();
             assert!(one.width == 462 && pin.x > 0.0 && pin.y < one.height as f32 / 3.0, "{name}: {} {pin:?}", one.width);
             if let Some(to) = &out {
                 one.save(std::path::Path::new(&format!("{to}/own-{name}.png"))).unwrap();
@@ -497,18 +620,38 @@ mod tests {
             let (k, wide) = (1.5, WIDE * 1.5);
             let end = text.len() as u32;
             let caret = Caret { from: if arabic { end } else { 4 }, to: end, on: true };
-            let size = letter(&mut painter, &laid, caret, wide, BELOW * k, |_| Ok(())).unwrap().0;
+            let size = letter(&mut painter, &laid, Tone::Yellow, caret, wide, BELOW * k, |_| Ok(())).unwrap().0;
             let all = buttons(arabic, known, size.width as f32, size.height as f32 - (BELOW - 4.0) * k, k).unwrap();
-            assert_eq!(all.len(), if known { 3 } else { 2 });
-            assert!(all[0].at[0] > 0.0 && all.last().unwrap().at[2] < size.width as f32 && all[0].at[3] < size.height as f32);
-            let (one, _) = letter(&mut painter, &laid, caret, wide, BELOW * k, |p| {
-                all.iter().for_each(|b| b.draw(p, b.act == Act::Cancel));
+            assert_eq!(all.len(), if known { 9 } else { 8 });
+            assert!(all.iter().all(|b| b.at[0] > 0.0 && b.at[2] < size.width as f32 && b.at[3] < size.height as f32));
+            let tone = if arabic { Tone::Blue } else { Tone::Yellow };
+            let (one, _) = letter(&mut painter, &laid, tone, caret, wide, BELOW * k, |p| {
+                all.iter().for_each(|b| b.draw(p, b.act == Act::Cancel, tone));
                 Ok(())
             }).unwrap();
             if let Some(to) = &out {
                 one.save(std::path::Path::new(&format!("{to}/paper-{arabic}.png"))).unwrap();
             }
         }
+    }
+
+    #[test]
+    fn a_list_is_made_and_ticked_off() {
+        let list = |text: &str| String::from_utf16_lossy(&listed(&text.encode_utf16().collect::<Vec<_>>()));
+        assert_eq!((list(""), list("a\r\n\r\nb")), ("☐ ".into(), "☐ a\r\n\r\n☐ b".into()));
+        assert_eq!((list("☑ a\r\nb"), list("☑ a\r\n☐ b")), ("☑ a\r\n☐ b".into(), "a\r\nb".into()));
+        for (text, arabic) in [("☐ خبز\n☑ حليب", true), ("☐ bread\n☑ milk", false)] {
+            let mut found = std::collections::BTreeMap::new();
+            for (x, y) in (0..80).flat_map(|x| (0..70).map(move |y| (x as f32 * 4.0, y as f32 * 4.0))) {
+                if let Some(new) = ticked(text, arabic, 1.0, v(x, y)) {
+                    *found.entry(new).or_insert(0) += 1;
+                }
+            }
+            // Each box by itself, large enough to be hit, and nothing else.
+            let both = [text.replace('☐', "☑"), text.replace('☑', "☐")];
+            assert!(found.len() == 2 && both.iter().all(|t| found.get(t).is_some_and(|n| (40..200).contains(n))), "{found:?}");
+        }
+        assert_eq!(ticked("no list", false, 1.0, v(140.0, 100.0)), None);
     }
 
     #[test]
@@ -523,6 +666,23 @@ mod tests {
         assert!(on_sheet(half, 480.0).len() < 0.01);
     }
 
+    /// A new line of a list begins with a box, and an empty one ends the list.
+    #[test]
+    #[ignore]
+    fn a_real_list_goes_on() {
+        let nap = |ms| std::thread::sleep(Duration::from_millis(ms));
+        let writer = Writer::new("☐ خبز".into(), Tone::Pink, true, false, v(700.0, 400.0), |_| {});
+        nap(1200);
+        let field = unsafe { GetWindow(HWND(writer.window.load(SeqCst) as _), GW_CHILD) }.unwrap();
+        for now in ["☐ خبز\r\n☐ ", "☐ خبز\r\n"] {
+            unsafe { PostMessageW(Some(field), WM_KEYDOWN, WPARAM(VK_RETURN.0 as usize), LPARAM(0)) }.unwrap();
+            nap(300);
+            let mut long = [0u16; 64];
+            let n = unsafe { SendMessageW(field, WM_GETTEXT, Some(WPARAM(64)), Some(LPARAM(long.as_mut_ptr() as isize))) }.0 as usize;
+            assert_eq!(String::from_utf16_lossy(&long[..n]), now);
+        }
+    }
+
     /// The real window, without the keyboard: it is typed into by messages.
     #[test]
     #[ignore]
@@ -531,7 +691,7 @@ mod tests {
         let (tell, told) = std::sync::mpsc::channel();
         for (text, key) in [("مرحبا", VK_RETURN), ("", VK_ESCAPE)] {
             let tell = tell.clone();
-            let writer = Writer::new(text.into(), true, false, v(700.0, 400.0), move |a| drop(tell.send(a)));
+            let writer = Writer::new(text.into(), Tone::Green, true, false, v(700.0, 400.0), move |a| drop(tell.send(a)));
             let begun = Instant::now();
             while writer.window.load(SeqCst) == 0 {
                 assert!(begun.elapsed().as_secs() < 10);

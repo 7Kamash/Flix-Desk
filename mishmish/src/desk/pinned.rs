@@ -8,6 +8,7 @@ use crate::geom::{mix, smooth, v, V2};
 use crate::world::Screen;
 use std::cell::RefCell;
 use std::sync::mpsc::channel;
+use std::sync::{Arc, Mutex};
 use std::time::Instant;
 use windows::core::{w, Result};
 use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
@@ -20,6 +21,8 @@ const LEAVE: u32 = WM_APP + 1;
 const STAYS: u32 = WM_APP + 2;
 /// Whether anybody sees it, in `wParam`.
 const SEEN: u32 = WM_APP + 3;
+/// There is another picture of it.
+const ANEW: u32 = WM_APP + 4;
 /// How long it takes to come and to go.
 const COMES: f32 = 0.30;
 const GOES: f32 = 0.55;
@@ -27,7 +30,10 @@ const GOES: f32 = 0.55;
 /// What is done to a sheet that the person wrote.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Done {
-    Clicked,
+    /// Where on its picture.
+    Clicked(V2),
+    /// With the right button.
+    Asked,
     /// Where its pin is now.
     Moved(V2),
     /// Its time is over.
@@ -39,6 +45,7 @@ type Tell = Box<dyn Fn(Done) + Send>;
 pub struct Pinned {
     window: isize,
     pub screen: String,
+    anew: Arc<Mutex<Option<Picture>>>,
 }
 
 impl Pinned {
@@ -58,7 +65,9 @@ impl Pinned {
 
     fn hang(picture: Picture, pin: V2, corner: V2, from: f32, stays: u32, own: Option<Tell>, screen: String) -> Option<Pinned> {
         let (tell, told) = channel();
-        let run = move || match Sheet::new(picture, pin, corner, from, stays, own) {
+        let anew = Arc::new(Mutex::new(None));
+        let its = anew.clone();
+        let run = move || match Sheet::new(picture, pin, corner, from, stays, own, its) {
             Ok(mut sheet) => {
                 let _ = tell.send(Some(sheet.film.window.0 as isize));
                 sheet.run();
@@ -68,12 +77,18 @@ impl Pinned {
             }
         };
         std::thread::Builder::new().name("mishmish-note".into()).spawn(run).ok()?;
-        Some(Pinned { window: told.recv().ok()??, screen })
+        Some(Pinned { window: told.recv().ok()??, screen, anew })
     }
 
     fn tell(&self, message: u32, w: usize) {
         // It may be gone already, and then nobody hears this.
         let _ = unsafe { PostMessageW(Some(HWND(self.window as _)), message, WPARAM(w), LPARAM(0)) };
+    }
+
+    /// The same sheet with something else on it; it stays where it is.
+    pub fn redraw(&self, picture: Picture) {
+        *self.anew.lock().unwrap_or_else(|e| e.into_inner()) = Some(picture);
+        self.tell(ANEW, 0);
     }
 
     pub fn seen(&self, on: bool) {
@@ -107,7 +122,7 @@ unsafe extern "system" fn told(window: HWND, message: u32, w: WPARAM, l: LPARAM)
             let _ = ReleaseCapture();
             return LRESULT(0);
         }
-        WM_MOUSEMOVE | WM_CAPTURECHANGED | WM_RBUTTONUP | WM_DISPLAYCHANGE | LEAVE | STAYS | SEEN => {}
+        WM_MOUSEMOVE | WM_CAPTURECHANGED | WM_RBUTTONUP | WM_DISPLAYCHANGE | LEAVE | STAYS | SEEN | ANEW => {}
         WM_MOUSEACTIVATE => return LRESULT(MA_NOACTIVATE as isize),
         WM_SETCURSOR => {
             if let Ok(hand) = LoadCursorW(None, IDC_HAND) {
@@ -132,6 +147,7 @@ struct Sheet {
     from: f32,
     stays: u32,
     own: Option<Tell>,
+    anew: Arc<Mutex<Option<Picture>>>,
     begun: Instant,
     /// Since when it goes.
     goes: Option<Instant>,
@@ -140,9 +156,9 @@ struct Sheet {
 }
 
 impl Sheet {
-    fn new(picture: Picture, pin: V2, corner: V2, from: f32, stays: u32, own: Option<Tell>) -> Result<Sheet> {
+    fn new(picture: Picture, pin: V2, corner: V2, from: f32, stays: u32, own: Option<Tell>, anew: Arc<Mutex<Option<Picture>>>) -> Result<Sheet> {
         let film = Film::new(w!("Mishmish.Note"), told, false, corner, (picture.width, picture.height))?;
-        let mut sheet = Sheet { film, picture, pin, corner, home: corner, from, stays, own, begun: Instant::now(), goes: None, hand: None };
+        let mut sheet = Sheet { film, picture, pin, corner, home: corner, from, stays, own, anew, begun: Instant::now(), goes: None, hand: None };
         sheet.fit();
         sheet.paint(from);
         sheet.show(1.0, 0.0)?;
@@ -221,14 +237,24 @@ impl Sheet {
                             self.home = self.corner;
                             tell(Done::Moved(self.corner + self.pin));
                         }
-                        (Some((.., false)), Some(tell)) => tell(Done::Clicked),
+                        (Some((from, corner, false)), Some(tell)) => tell(Done::Clicked(from - corner)),
                         // A click, and no way.
                         (taken, _) => leaves |= taken.is_some_and(|(_, _, moved)| !moved),
                     },
                     WM_CAPTURECHANGED => self.hand = None,
                     STAYS => self.stays = w as u32,
+                    ANEW => {
+                        let new = self.anew.lock().unwrap_or_else(|e| e.into_inner()).take();
+                        if let Some(new) = new.filter(|n| (n.width, n.height) == (self.picture.width, self.picture.height)) {
+                            self.picture = new;
+                            if grown && self.goes.is_none() {
+                                self.paint(1.0);
+                                let _ = self.show(1.0, 0.0);
+                            }
+                        }
+                    }
                     SEEN => drop(unsafe { ShowWindow(self.film.window, if w == 0 { SW_HIDE } else { SW_SHOWNOACTIVATE }) }),
-                    WM_RBUTTONUP if self.own.is_some() => self.own.iter().for_each(|tell| tell(Done::Clicked)),
+                    WM_RBUTTONUP if self.own.is_some() => self.own.iter().for_each(|tell| tell(Done::Asked)),
                     WM_DISPLAYCHANGE if self.own.is_some() => {
                         self.fit();
                         let _ = self.show(1.0, 0.0);

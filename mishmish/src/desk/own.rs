@@ -3,8 +3,8 @@
 //! creature gives the paper, and has nothing more to do with them.
 use super::film::under;
 use super::pinned::{Done, Pinned};
-use super::writer::{drawn, Answer, Writer};
-use crate::draw::note::painter;
+use super::writer::{drawn, ticked, Answer, Writer};
+use crate::draw::note::{painter, Tone};
 use crate::draw::picture::Picture;
 use crate::geom::{v, V2};
 use serde::{Deserialize, Serialize};
@@ -17,6 +17,8 @@ const FILE: &str = "notes.json";
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 struct Kept {
     text: String,
+    #[serde(default)]
+    tone: Tone,
     /// Where its pin is on the desktop, in pixels.
     at: [i32; 2],
     /// When it goes, in seconds since 1970; without that somebody takes it down.
@@ -32,7 +34,8 @@ struct One {
 
 /// What comes back from the sheets, each of which has a thread of its own.
 pub enum Word {
-    Drawn { id: u32, picture: Picture, pin: V2 },
+    /// With this on it: that may be another by now.
+    Drawn { id: u32, text: String, picture: Picture, pin: V2 },
     Done(u32, Done),
     Answer(u32, Answer),
 }
@@ -96,16 +99,16 @@ impl Notes {
 
     /// What is needed to draw takes a moment, and nobody waits for that.
     fn draw(&self, ids: Vec<u32>) {
-        let some: Vec<(u32, String, f32)> = self.all.iter().filter(|o| ids.contains(&o.id)).map(|o| (o.id, o.kept.text.clone(), under(place(o.kept.at)).scale)).collect();
+        let some: Vec<(u32, String, Tone, f32)> = self.all.iter().filter(|o| ids.contains(&o.id)).map(|o| (o.id, o.kept.text.clone(), o.kept.tone, under(place(o.kept.at)).scale)).collect();
         if some.is_empty() {
             return;
         }
         let (tell, arabic) = (self.tell.clone(), self.arabic);
         let run = move || {
             let Ok(mut painter) = painter() else { return };
-            for (id, text, scale) in some {
-                if let Ok((picture, pin)) = drawn(&mut painter, &text, arabic, scale) {
-                    tell(Word::Drawn { id, picture, pin });
+            for (id, text, tone, scale) in some {
+                if let Ok((picture, pin)) = drawn(&mut painter, &text, tone, arabic, scale) {
+                    tell(Word::Drawn { id, text, picture, pin });
                 }
             }
         };
@@ -119,28 +122,42 @@ impl Notes {
         }
         let id = self.next;
         self.next += 1;
-        self.open(id, String::new(), false, at);
+        // Of the same color as the last one.
+        self.open(id, String::new(), self.all.last().map(|o| o.kept.tone).unwrap_or_default(), false, at);
     }
 
-    fn open(&mut self, id: u32, text: String, known: bool, at: V2) {
+    fn open(&mut self, id: u32, text: String, tone: Tone, known: bool, at: V2) {
         let tell = self.tell.clone();
-        self.writer = Some((id, Writer::new(text, self.arabic, known, at, move |answer| tell(Word::Answer(id, answer)))));
+        self.writer = Some((id, Writer::new(text, tone, self.arabic, known, at, move |answer| tell(Word::Answer(id, answer)))));
     }
 
     /// `stays` is for how many seconds a sheet hangs that is pinned now.
     pub fn hear(&mut self, word: Word, stays: u32) {
         match word {
-            Word::Drawn { id, picture, pin } => self.hang(id, picture, pin),
-            Word::Done(id, Done::Clicked) => {
+            Word::Drawn { id, text, picture, pin } => match self.all.iter().find(|o| o.id == id) {
+                Some(one) if one.kept.text != text => {}
+                Some(One { hangs: Some(hangs), .. }) => hangs.redraw(picture),
+                _ => self.hang(id, picture, pin),
+            },
+            Word::Done(id, Done::Clicked(p)) => {
+                let Some(one) = self.all.iter_mut().find(|o| o.id == id) else { return };
+                let Some(text) = ticked(&one.kept.text, self.arabic, under(place(one.kept.at)).scale, p) else {
+                    return self.hear(Word::Done(id, Done::Asked), stays);
+                };
+                one.kept.text = text;
+                self.save();
+                self.draw(vec![id]);
+            }
+            Word::Done(id, Done::Asked) => {
                 if let Some((_, writer)) = &self.writer {
                     return writer.front();
                 }
                 let Some(one) = self.all.iter_mut().find(|o| o.id == id) else { return };
                 one.hangs = None;
-                let (text, at) = (one.kept.text.clone(), place(one.kept.at));
+                let (text, tone, at) = (one.kept.text.clone(), one.kept.tone, place(one.kept.at));
                 // The pin is near the upper edge, and the sheet below that.
                 let middle = at + v(-0.07, 0.35) * super::writer::HANGS * under(at).scale;
-                self.open(id, text, true, middle);
+                self.open(id, text, tone, true, middle);
             }
             Word::Done(id, Done::Moved(to)) => {
                 if let Some(one) = self.all.iter_mut().find(|o| o.id == id) {
@@ -158,9 +175,9 @@ impl Notes {
                     self.draw(vec![id]);
                 }
             }
-            Word::Answer(id, Answer::Pin { text, picture, pin, at }) => {
+            Word::Answer(id, Answer::Pin { text, tone, picture, pin, at }) => {
                 self.closed(id);
-                let kept = Kept { text, at: [at.x.round() as i32, at.y.round() as i32], until: (stays > 0).then(|| now() + stays as i64) };
+                let kept = Kept { text, tone, at: [at.x.round() as i32, at.y.round() as i32], until: (stays > 0).then(|| now() + stays as i64) };
                 match self.all.iter_mut().find(|o| o.id == id) {
                     Some(one) => one.kept = kept,
                     None => self.all.push(One { id, kept, hangs: None }),
@@ -216,11 +233,13 @@ mod tests {
         assert!(read(&folder).is_empty());
         let start = || Notes::new(Some(folder.clone()), true, |_| {});
         let mut notes = start();
-        let pin = |text: &str, x: f32| Answer::Pin { text: text.into(), picture: picture(), pin: v(2.0, 1.0), at: v(x, 90.0) };
+        let pin = |text: &str, x: f32| Answer::Pin { text: text.into(), tone: Tone::Pink, picture: picture(), pin: v(2.0, 1.0), at: v(x, 90.0) };
         notes.hear(Word::Answer(1, pin("خبز\nوحليب", 300.0)), 0);
         notes.hear(Word::Answer(2, pin("later", 700.0)), 3600);
         let kept = read(&folder);
-        assert_eq!((kept[0].text.as_str(), kept[0].at, kept[0].until), ("خبز\nوحليب", [300, 90], None));
+        assert_eq!((kept[0].text.as_str(), kept[0].tone, kept[0].at, kept[0].until), ("خبز\nوحليب", Tone::Pink, [300, 90], None));
+        // One from before there were colors.
+        assert_eq!(serde_json::from_str::<Kept>(r#"{ "text": "a", "at": [1, 2] }"#).unwrap().tone, Tone::Yellow);
         assert!(kept[1].until.is_some_and(|t| (3598..=3600).contains(&(t - now()))));
         // Moved, and written anew: it is still the same one.
         notes.hear(Word::Done(1, Done::Moved(v(310.4, 95.0))), 0);
@@ -252,8 +271,8 @@ mod tests {
         let words = Arc::new(Mutex::new(Vec::new()));
         let to = words.clone();
         let mut notes = Notes::new(None, true, move |word| to.lock().unwrap().push(word));
-        let (one, pin) = drawn(&mut painter().unwrap(), "اشترِ الخبز", true, 1.0).unwrap();
-        notes.hear(Word::Answer(1, Answer::Pin { text: "اشترِ الخبز".into(), picture: one, pin, at: v(500.0, 300.0) }), 3);
+        let (one, pin) = drawn(&mut painter().unwrap(), "☐ اشترِ الخبز", Tone::Yellow, true, 1.0).unwrap();
+        notes.hear(Word::Answer(1, Answer::Pin { text: "☐ اشترِ الخبز".into(), tone: Tone::Yellow, picture: one, pin, at: v(500.0, 300.0) }), 3);
         nap(800);
         // Not one that the person has on the desktop.
         let mut window = None;
@@ -268,6 +287,15 @@ mod tests {
         let window = window.unwrap();
         let seen = || unsafe { IsWindowVisible(window) }.as_bool();
         assert!(seen());
+        // Ticked off, it is the same window.
+        let hit = (0..260).map(|x| v(x as f32, 0.0)).flat_map(|x| (60..200).step_by(4).map(move |y| x + v(0.0, y as f32))).find(|p| ticked("☐ اشترِ الخبز", true, under(v(500.0, 300.0)).scale, *p).is_some());
+        notes.hear(Word::Done(1, Done::Clicked(hit.expect("there is a box"))), 3);
+        assert_eq!(notes.all[0].kept.text, "☑ اشترِ الخبز");
+        nap(400);
+        let new = words.lock().unwrap().pop().unwrap();
+        assert!(matches!(&new, Word::Drawn { text, .. } if text.starts_with('☑')));
+        notes.hear(new, 3);
+        assert!(seen() && notes.writer.is_none());
         let screen = under(v(500.0, 300.0)).name;
         notes.away(Some(&screen));
         nap(200);
@@ -275,7 +303,7 @@ mod tests {
         notes.away(None);
         nap(200);
         assert!(seen());
-        nap(2600);
+        nap(2300);
         assert!(!seen());
         assert!(matches!(words.lock().unwrap()[..], [Word::Done(1, Done::Over)]));
     }
